@@ -1,7 +1,7 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Alert, Image, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Alert, Image, Linking, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
@@ -338,6 +338,7 @@ export default function Account() {
           <Text style={s.cardTitle}>{t("session")}</Text>
           <Text style={s.cardText}>{t("sessionSub")}</Text>
           <Pressable style={s.secondary} onPress={sendPasswordReset}><Text style={s.secondaryText}>{language==="sv"?"Skicka länk för lösenordsåterställning":"Send password reset link"}</Text></Pressable>
+          <Pressable style={s.secondary} onPress={()=>Linking.openURL("https://github.com/yazoniplay/snapstudy/blob/main/docs/privacy.md")}><Text style={s.secondaryText}>Privacy policy</Text></Pressable>
           <Pressable style={s.secondary} onPress={exportStudyData}><Text style={s.secondaryText}>{language==="sv"?"Exportera mina studiedata":"Export my study data"}</Text></Pressable>
           <Text style={s.cardText}>{language==="sv"?"Exporten innehåller lokalt sparade SnapStudy-inställningar och studiedata.":"This export contains local preferences and study data only. Full cloud profile and chat export is not yet available."}</Text>
           <Pressable style={s.danger} onPress={()=>setConfirmDeleteData(true)}><Text style={s.dangerText}>Delete my data</Text></Pressable>
