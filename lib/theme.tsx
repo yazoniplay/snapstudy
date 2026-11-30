@@ -10,27 +10,27 @@ export type ThemeColors = {
 
 const palettes: Record<ThemeMode, ThemeColors> = {
   dark: {
-    bg:"#0B0E16", surface:"#151A26", surfaceAlt:"#1D2433", border:"#343E52",
-    text:"#FAFBFF", muted:"#C1C9D8", subtle:"#A0AAC0", accent:"#A78BFA",
-    accentSoft:"#2B2246", input:"#101521", onAccent:"#FFFFFF",
-    danger:"#FF9AAA", dangerBorder:"#593342",
+    bg: "#071827", surface: "#0D263B", surfaceAlt: "#12334C", border: "#23465F",
+    text: "#F4FAFF", muted: "#B7CBD9", subtle: "#86A4B8", accent: "#20BFC0",
+    accentSoft: "#123E50", input: "#091F31", onAccent: "#052333",
+    danger: "#FF9AAA", dangerBorder: "#593342",
   },
   light: {
-    bg:"#F4F5FA", surface:"#FFFFFF", surfaceAlt:"#F9FAFD", border:"#E6E8F0",
-    text:"#191827", muted:"#656579", subtle:"#85859A", accent:"#7651E8",
-    accentSoft:"#EEE9FF", input:"#F8F8FC", onAccent:"#FFFFFF",
-    danger:"#B42345", dangerBorder:"#F1CAD3",
+    bg: "#F2F8FC", surface: "#FFFFFF", surfaceAlt: "#EAF4F9", border: "#D7E6EF",
+    text: "#102B50", muted: "#526D82", subtle: "#7891A3", accent: "#167FA6",
+    accentSoft: "#DDF3F7", input: "#F7FBFD", onAccent: "#FFFFFF",
+    danger: "#B42345", dangerBorder: "#F1CAD3",
   },
 };
 
 type ThemeContextValue = { mode: ThemeMode; colors: ThemeColors; setMode: (mode: ThemeMode) => void; accentColor: string; setAccentColor: (color: string) => void };
 const ThemeContext = createContext<ThemeContextValue>({
-  mode:"dark", colors:palettes.dark, setMode:()=>{}, accentColor:"#8B5CF6", setAccentColor:()=>{},
+  mode: "dark", colors: palettes.dark, setMode: () => {}, accentColor: "#20BFC0", setAccentColor: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>("dark");
-  const [accentColor, setAccentColorState] = useState("#8B5CF6");
+  const [accentColor, setAccentColorState] = useState("#20BFC0");
   useEffect(() => {
     AsyncStorage.multiGet(["snapstudy:theme", "snapstudy:accent"]).then(values => {
       const savedMode = values[0]?.[1];
@@ -51,9 +51,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   };
   const mix = (hex: string, target: string, amount: number) => {
     const channel = (start: number, end: number) => Math.round(start + (end - start) * amount);
-    const rgb = (value: string) => [parseInt(value.slice(1,3),16),parseInt(value.slice(3,5),16),parseInt(value.slice(5,7),16)];
+    const rgb = (value: string) => [parseInt(value.slice(1, 3), 16), parseInt(value.slice(3, 5), 16), parseInt(value.slice(5, 7), 16)];
     const a = rgb(hex), b = rgb(target);
-    return "#" + a.map((v,i)=>channel(v,b[i]).toString(16).padStart(2,"0")).join("").toUpperCase();
+    return "#" + a.map((v, i) => channel(v, b[i]).toString(16).padStart(2, "0")).join("").toUpperCase();
   };
   const colors = useMemo(() => ({
     ...palettes[mode],
