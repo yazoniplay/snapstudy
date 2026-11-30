@@ -2,7 +2,7 @@ import { Stack, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
 import { View } from "react-native";
-import BottomNav from "../components/BottomNav";
+import SidebarNav from "../components/SidebarNav";
 import MessageNotification from "../components/MessageNotification";
 import XPRewardSplash from "../components/XPRewardSplash";
 import { ThemeProvider, useTheme } from "../lib/theme";
@@ -13,7 +13,7 @@ function AppStack() {
   const { mode, colors } = useTheme();
   const pathname = usePathname();
   const presenceRef = useRef<any>(null);
-  const showBottomNav = pathname !== "/" && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study";
+  const showSidebar = pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study";
 
   useEffect(() => {
     let disposed = false;
@@ -47,16 +47,18 @@ function AppStack() {
   }, []);
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          animation: "fade",
-          contentStyle: { backgroundColor: colors.bg },
-        }}
-      />
-      {showBottomNav ? <BottomNav /> : null}
+      {showSidebar ? <SidebarNav /> : null}
+      <View style={{ flex: 1, minWidth: 0, backgroundColor: colors.bg }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            animation: "fade",
+            contentStyle: { backgroundColor: colors.bg },
+          }}
+        />
+      </View>
       <MessageNotification />
       <XPRewardSplash />
     </View>
