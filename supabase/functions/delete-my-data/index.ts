@@ -32,12 +32,8 @@ serve(async(req:Request)=>{
   if(avatarListError)throw avatarListError;
   if(avatars?.length){const {error:avatarRemoveError}=await admin.storage.from("avatars").remove(avatars.map((file:any)=>userId+"/"+file.name));if(avatarRemoveError)throw avatarRemoveError;}
 
-  const {error:reactionError}=await admin.from("message_reactions").delete().eq("user_id",userId);
-  if(reactionError)throw reactionError;
-  const {error:friendDeleteError}=await admin.from("friendships").delete().or("user_a.eq."+userId+",user_b.eq."+userId);
-  if(friendDeleteError)throw friendDeleteError;
-  const {error:profileError}=await admin.from("profiles").delete().eq("id",userId);
-  if(profileError)throw profileError;
+  // Auth-user deletion is one Postgres-backed operation; configured ON DELETE CASCADE
+  // foreign keys remove the profile, friendships, messages, and message reactions together.
   const {error:deleteError}=await admin.auth.admin.deleteUser(userId);
   if(deleteError)throw deleteError;
   return json({success:true});
