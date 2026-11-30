@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, View, useWindowDimensions } from "react-native";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import SidebarNav from "../components/SidebarNav";
+import BottomNav from "../components/BottomNav";
 import MessageNotification from "../components/MessageNotification";
 import XPRewardSplash from "../components/XPRewardSplash";
 import { ThemeProvider, useTheme } from "../lib/theme";
@@ -40,7 +41,9 @@ function AppStack() {
     return () => { active = false; authListener.subscription.unsubscribe(); };
   }, []);
   const screenMotion = useRef(new Animated.Value(1)).current;
-  const showSidebar = authResolved && authenticated && !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
+  const primaryAppRoute = !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
+  const showSidebar = authResolved && authenticated && !mobile && primaryAppRoute;
+  const showBottomNav = authResolved && authenticated && mobile && primaryAppRoute;
   useEffect(() => {
     screenMotion.setValue(0);
     Animated.spring(screenMotion, { toValue: 1, useNativeDriver: true, friction: 10, tension: 85 }).start();
@@ -78,7 +81,7 @@ function AppStack() {
   }, []);
 
   return (
-    <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, flexDirection: mobile ? "column" : "row", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} safeTop={insets.top} /> : null}
       <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: mobile && Platform.OS === "android" ? Math.max(insets.top, 12) : 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
@@ -90,6 +93,7 @@ function AppStack() {
           }}
         />
       </Animated.View>
+      {showBottomNav ? <BottomNav safeBottom={insets.bottom} /> : null}
       <MessageNotification />
       <XPRewardSplash />
     </View>
