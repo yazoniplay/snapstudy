@@ -93,3 +93,35 @@ export async function saveStudyData<T>(key: string, value: T): Promise<void> {
     console.warn("Cloud study data save failed; retained local copy:", key, error);
   }
 }
+
+
+/** Remove a saved study session and its per-session cloud/device payload. */
+export async function deleteStudySession(sessionId: string): Promise<void> {
+  const localKeys = [
+    "snapstudy:session:" + sessionId,
+    "snapstudy:session-language:" + sessionId,
+  ];
+  for (const key of localKeys) {
+    try { await AsyncStorage.removeItem(key); } catch (error) {
+      console.warn("Could not remove local study session data:", error);
+    }
+  }
+  await AsyncStorage.removeItem("snapstudy:session:" + sessionId).catch(() => {});
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    if (authData.user) {
+      const { error } = await supabase.from("user_study_data")
+        .delete().eq("user_id", authData.user.id).eq("data_key", "session:" + sessionId);
+      if (error) throw error;
+      const { error: languageError } = await supabase.from("user_study_data")
+        .delete().eq("user_id", authData.user.id).eq("data_key", "session-language:" + sessionId);
+      if (languageError) throw languageError;
+      const { error: rowError } = await supabase.from("study_sessions")
+        .delete().eq("id", sessionId).eq("user_id", authData.user.id);
+      if (rowError) throw rowError;
+    }
+  } catch (error) {
+    console.warn("Cloud study session deletion failed:", error);
+    throw error;
+  }
+}
