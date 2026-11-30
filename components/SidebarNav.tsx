@@ -1,4 +1,4 @@
-import { Animated, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
@@ -20,6 +20,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   const drawerMountedRef = useRef(false);
   const sidebarWidth = useRef(new Animated.Value(244)).current;
   const drawerProgress = useRef(new Animated.Value(0)).current;
+  const backdropProgress = useRef(new Animated.Value(0)).current;
   const drawerWidth = Math.max(260, Math.min(310, width - 44));
   const mobile = width < 820;
   const compact = !mobile && collapsed;
@@ -32,17 +33,30 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
     Animated.spring(sidebarWidth, { toValue: compact ? 68 : 244, useNativeDriver: false, friction: 9, tension: 95 }).start();
   }, [compact, sidebarWidth]);
   useEffect(() => {
-    if (!mobile) { drawerMountedRef.current = false; setDrawerMounted(false); drawerProgress.setValue(0); return; }
+    if (!mobile) {
+      drawerMountedRef.current = false;
+      setDrawerMounted(false);
+      drawerProgress.setValue(0);
+      backdropProgress.setValue(0);
+      return;
+    }
     if (mobileOpen) {
       if (!drawerMountedRef.current) { drawerMountedRef.current = true; setDrawerMounted(true); }
       drawerProgress.setValue(0);
-      Animated.spring(drawerProgress, { toValue: 1, useNativeDriver: true, speed: 22, bounciness: 5 }).start();
+      backdropProgress.setValue(0);
+      Animated.parallel([
+        Animated.spring(drawerProgress, { toValue: 1, useNativeDriver: true, stiffness: 220, damping: 25, mass: 0.9 }),
+        Animated.timing(backdropProgress, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      ]).start();
     } else if (drawerMountedRef.current) {
-      Animated.timing(drawerProgress, { toValue: 0, duration: 190, useNativeDriver: true }).start(({ finished }) => {
+      Animated.parallel([
+        Animated.timing(drawerProgress, { toValue: 0, duration: 230, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }),
+        Animated.timing(backdropProgress, { toValue: 0, duration: 190, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      ]).start(({ finished }) => {
         if (finished) { drawerMountedRef.current = false; setDrawerMounted(false); }
       });
     }
-  }, [mobile, mobileOpen, drawerProgress]);
+  }, [mobile, mobileOpen, drawerProgress, backdropProgress]);
   const toggleSidebar = () => {
     const next = !collapsed;
     setCollapsed(next);
@@ -66,11 +80,13 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   const renderItem = (item: Item) => {
     const active = isActive(item);
     return (
-      <Pressable key={item.href} onPress={() => { router.replace(item.href); if (mobile) onMobileClose?.(); }} accessibilityRole="button" accessibilityLabel={label(item.label)} style={[s.item, active && s.activeItem, compact && s.compactItem]}>
-        <View style={[s.iconWrap, active && s.activeIcon]}><Ionicons name={item.icon} size={19} color={active ? c.accent : c.subtle} /></View>
-        {!compact ? <Text numberOfLines={1} style={[s.itemLabel, { color: active ? c.accent : c.muted }, active && s.activeLabel]}>{label(item.label)}</Text> : null}
-        {!compact && active ? <View style={s.activeMark} /> : null}
-      </Pressable>
+      <Animated.View key={item.href} style={mobile ? { opacity: drawerProgress, transform: [{ translateX: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] } : undefined}>
+        <Pressable onPress={() => { router.replace(item.href); if (mobile) onMobileClose?.(); }} accessibilityRole="button" accessibilityLabel={label(item.label)} style={[s.item, active && s.activeItem, compact && s.compactItem]}>
+          <View style={[s.iconWrap, active && s.activeIcon]}><Ionicons name={item.icon} size={19} color={active ? c.accent : c.subtle} /></View>
+          {!compact ? <Text numberOfLines={1} style={[s.itemLabel, { color: active ? c.accent : c.muted }, active && s.activeLabel]}>{label(item.label)}</Text> : null}
+          {!compact && active ? <View style={s.activeMark} /> : null}
+        </Pressable>
+      </Animated.View>
     );
   };
 
@@ -78,8 +94,8 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
 
   return (
     <>
-    {mobile ? <Animated.View pointerEvents={mobileOpen ? "auto" : "none"} style={[s.mobileBackdrop, { opacity: drawerProgress }]}><Pressable onPress={onMobileClose} accessibilityRole="button" accessibilityLabel="Close navigation" style={StyleSheet.absoluteFill} /></Animated.View> : null}
-    <Animated.View style={[s.sidebar, mobile && s.mobileDrawer, { width: mobile ? drawerWidth : sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface, opacity: mobile ? drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) : 1, transform: mobile ? [{ translateX: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth - 12, 0] }) }, { scale: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.975, 1] }) }] : undefined }]}>
+    {mobile ? <Animated.View pointerEvents={mobileOpen ? "auto" : "none"} style={[s.mobileBackdrop, { opacity: backdropProgress }]}><Pressable onPress={onMobileClose} accessibilityRole="button" accessibilityLabel="Close navigation" style={StyleSheet.absoluteFill} /></Animated.View> : null}
+    <Animated.View style={[s.sidebar, mobile && s.mobileDrawer, { width: mobile ? drawerWidth : sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface, opacity: mobile ? drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) : 1, transform: mobile ? [{ translateX: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth - 12, 0] }) }, { scale: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.975, 1] }) }] : undefined }]}>
       <View style={[s.topRow, compact && s.compactTopRow]}>
       <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
