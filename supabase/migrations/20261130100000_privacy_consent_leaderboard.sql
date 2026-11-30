@@ -17,6 +17,7 @@ where consent_set_at is null;
 
 drop policy if exists "Public leaderboard profiles are visible" on public.profiles;
 drop policy if exists "Authenticated users can read eligible profiles" on public.profiles;
+drop policy if exists "Users can read their own profile" on public.profiles;
 create policy "Users can read their own profile" on public.profiles
   for select to authenticated
   using ((select auth.uid()) = id);
