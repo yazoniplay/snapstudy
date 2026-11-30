@@ -49,6 +49,7 @@ export default function SnapStudyHomeDashboard({
   name, avatarUrl, welcomeLine, gameState, onScan, onNotes, onPhotos, busy,
 }: Props) {
   const { colors: c, mode } = useTheme();
+  const dark = mode === "dark";
   const { language } = useLanguage();
   const { width } = useWindowDimensions();
   const mobile = width < 820;
