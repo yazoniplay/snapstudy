@@ -1,13 +1,11 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { LinearGradient } from "expo-linear-gradient";
 import { router, useFocusEffect } from "expo-router";
 
 import { LocalizedText as Text } from "./LocalizedText";
-import GlassSurface from "./GlassSurface";
 import { loadStudyData } from "../lib/cloud-study-data";
-import { getDailyQuestProgress, getLevel, getRank, getWeeklyQuestProgress, type GamificationState } from "../lib/gamification";
+import { getLevel, getRank, type GamificationState } from "../lib/gamification";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
@@ -30,26 +28,23 @@ export default function SnapStudyHomeDashboard({
   const { colors: c, mode } = useTheme();
   const { language } = useLanguage();
   const { width } = useWindowDimensions();
-  const compact = width < 600;
+  const compact = width < 680;
   const s = styles(c, compact, mode === "dark");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [streak, setStreak] = useState(0);
   const [dailyGoal, setDailyGoal] = useState(2);
-  const [weakCount, setWeakCount] = useState(0);
 
   useFocusEffect(useCallback(() => {
     let active = true;
     (async () => {
-      const [saved, goal, weak, user] = await Promise.all([
+      const [saved, goal, user] = await Promise.all([
         loadStudyData<Session[]>("sessions", []),
         loadStudyData<number>("dailyGoal", 2),
-        loadStudyData<any[]>("weakTopics", []),
         supabase.auth.getUser(),
       ]);
       if (!active) return;
       setSessions(Array.isArray(saved) ? [...saved].sort((a, b) => b.createdAt - a.createdAt) : []);
       setDailyGoal(Math.max(1, Math.min(5, Number(goal) || 2)));
-      setWeakCount(Array.isArray(weak) ? weak.filter(x => !x.mastered).length : 0);
       if (user.data.user) {
         const { data } = await supabase.from("profiles").select("current_streak").eq("id", user.data.user.id).maybeSingle();
         if (active) setStreak(data?.current_streak || 0);
@@ -60,363 +55,216 @@ export default function SnapStudyHomeDashboard({
 
   const today = new Date().toDateString();
   const todaySessions = sessions.filter(x => new Date(x.createdAt).toDateString() === today).length;
+  const latest = sessions[0];
   const level = getLevel(gameState?.totalXp || 0);
   const rank = getRank(level.level);
-  const week = useMemo(() => Array.from({ length: 7 }, (_, i) => {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    d.setDate(d.getDate() - 6 + i);
-    return {
-      date: d,
-      label: d.toLocaleDateString(language === "sv" ? "sv-SE" : language === "ar" ? "ar" : "en-US", { weekday: "short" }).slice(0, 2),
-      count: sessions.filter(x => new Date(x.createdAt).toDateString() === d.toDateString()).length,
-      isToday: d.toDateString() === today,
-    };
-  }), [sessions, language, today]);
-  const max = Math.max(1, ...week.map(x => x.count));
-  const latest = sessions[0];
-  const quests = gameState ? getDailyQuestProgress(gameState) : [];
-  const weeklyQuests = gameState ? getWeeklyQuestProgress(gameState) : [];
+  const locale = language === "sv" ? "sv-SE" : language === "ar" ? "ar" : "en-US";
   const sv = language === "sv";
   const ar = language === "ar";
-  const locale = sv ? "sv-SE" : ar ? "ar" : "en-US";
   const copy = sv ? {
-    eyebrow: "DIN STUDIEÖVERSIKT", sub: "Vad vill du lära dig idag?", today: "DAGENS ÖVERSIKT",
-    sessions: "STUDIEPASS", streak: "DAGARS STREAK", xp: "TOTAL XP", continue: "FORTSÄTT STUDERA",
-    lastSaved: "Senast sparat studiepaket", create: "SKAPA STUDIEMATERIAL", scan: "Skanna anteckningar",
-    paste: "Klistra in text", photos: "Välj foton", next: "DIN NÄSTA STUDIESTUND",
-    nextTitle: "Gör framsteg idag", nextDesc: "Förvandla dina anteckningar till ett studiepaket och träna aktivt.",
-    focus: "Fokuspass", weak: "Svåra ämnen", daily: "DAGLIGA UPPDRAG", weekly: "VECKANS UTMANINGAR",
-    level: "NIVÅ", activity: "STUDIEAKTIVITET", goal: "Dagens mål", recent: "SENASTE STUDIEPAKET",
-    all: "Visa alla", empty: "Dina studiepaket visas här när du har skapat ditt första.", start: "Skapa ditt första studiepaket",
-    todayWord: "idag", days: "dagar", sessionsTotal: "studiepass totalt", remaining: "kvar idag", completed: "Dagens mål klart!",
+    greeting: "Vad vill du plugga idag?", continue: "FORTSÄTT DÄR DU SLUTADE", continueDesc: "Ditt senaste studiepaket",
+    open: "Fortsätt", create: "Skapa studiematerial", scan: "Skanna anteckningar", scanDesc: "Fota dina sidor",
+    paste: "Klistra in text", pasteDesc: "Skapa flashcards och quiz", photos: "Välj bilder", photosDesc: "Importera från galleriet",
+    recent: "Senaste studiepaket", all: "Visa alla", empty: "Dina sparade studiepaket visas här.",
+    first: "Skapa ditt första studiepaket", tools: "Studieverktyg", focus: "Fokuspass", weak: "Svåra ämnen",
+    today: "DAGENS MÅL", done: "Klart för idag", left: "studiepass kvar", sessions: "studiepass", streak: "dagars streak",
+    level: "Nivå", noRecent: "Inget att fortsätta med ännu", noRecentDesc: "Skapa ett studiepaket från dina anteckningar för att komma igång.",
   } : ar ? {
-    eyebrow: "نظرة عامة على الدراسة", sub: "ماذا تريد أن تتعلم اليوم؟", today: "ملخص اليوم",
-    sessions: "جلسات الدراسة", streak: "أيام متتالية", xp: "إجمالي XP", continue: "تابع الدراسة",
-    lastSaved: "آخر مجموعة محفوظة", create: "أنشئ مواد دراسية", scan: "مسح الملاحظات",
-    paste: "لصق النص", photos: "اختيار الصور", next: "جلسة الدراسة التالية",
-    nextTitle: "أحرز تقدمًا اليوم", nextDesc: "حوّل ملاحظاتك إلى مجموعة دراسية وتدرّب بفعالية.",
-    focus: "جلسة تركيز", weak: "مواضيع صعبة", daily: "المهام اليومية", weekly: "تحديات الأسبوع",
-    level: "المستوى", activity: "نشاط الدراسة", goal: "هدف اليوم", recent: "أحدث المجموعات",
-    all: "عرض الكل", empty: "ستظهر مجموعاتك هنا بعد إنشاء أول مجموعة.", start: "أنشئ أول مجموعة",
-    todayWord: "اليوم", days: "أيام", sessionsTotal: "جلسات إجمالاً", remaining: "متبقية اليوم", completed: "اكتمل هدف اليوم!",
+    greeting: "ماذا تريد أن تدرس اليوم؟", continue: "تابع من حيث توقفت", continueDesc: "أحدث مجموعة دراسية",
+    open: "متابعة", create: "أنشئ مواد دراسية", scan: "مسح الملاحظات", scanDesc: "التقط صورًا لصفحاتك",
+    paste: "لصق النص", pasteDesc: "أنشئ بطاقات واختبارات", photos: "اختيار الصور", photosDesc: "استيراد من المعرض",
+    recent: "أحدث المجموعات", all: "عرض الكل", empty: "ستظهر مجموعاتك المحفوظة هنا.",
+    first: "أنشئ مجموعتك الأولى", tools: "أدوات الدراسة", focus: "جلسة تركيز", weak: "مواضيع صعبة",
+    today: "هدف اليوم", done: "اكتمل هدف اليوم", left: "جلسات متبقية", sessions: "جلسات", streak: "أيام متتالية",
+    level: "المستوى", noRecent: "لا توجد مجموعة للمتابعة بعد", noRecentDesc: "أنشئ مجموعة من ملاحظاتك لتبدأ الدراسة.",
   } : {
-    eyebrow: "YOUR STUDY SPACE", sub: "What would you like to learn today?", today: "TODAY AT A GLANCE",
-    sessions: "STUDY SESSIONS", streak: "DAY STREAK", xp: "TOTAL XP", continue: "CONTINUE LEARNING",
-    lastSaved: "Your most recent study set", create: "CREATE STUDY MATERIAL", scan: "Scan notes",
-    paste: "Paste text", photos: "Upload photos", next: "YOUR NEXT STUDY SESSION",
-    nextTitle: "Make progress today", nextDesc: "Turn your notes into a study set, then practise with active recall.",
-    focus: "Focus session", weak: "Weak topics", daily: "DAILY QUESTS", weekly: "WEEKLY MISSIONS",
-    level: "LEVEL", activity: "STUDY ACTIVITY", goal: "Daily goal", recent: "RECENT STUDY SETS",
-    all: "View all", empty: "Your study sets will appear here after you create your first one.", start: "Create your first study set",
-    todayWord: "today", days: "days", sessionsTotal: "sessions total", remaining: "left today", completed: "Daily goal reached!",
+    greeting: "What are you working on today?", continue: "PICK UP WHERE YOU LEFT OFF", continueDesc: "Your most recent study set",
+    open: "Continue studying", create: "Create study material", scan: "Scan notes", scanDesc: "Capture pages with your camera",
+    paste: "Paste text", pasteDesc: "Turn text into flashcards and quizzes", photos: "Choose photos", photosDesc: "Import from your library",
+    recent: "Recent study sets", all: "View all", empty: "Your saved study sets will appear here.",
+    first: "Create your first study set", tools: "Study tools", focus: "Focus session", weak: "Weak topics",
+    today: "TODAY'S GOAL", done: "Daily goal completed", left: "study sessions left", sessions: "sessions", streak: "day streak",
+    level: "Level", noRecent: "Nothing to continue yet", noRecentDesc: "Create a study set from your notes to get started.",
   };
+
+  const openSession = (id: string) => router.push({ pathname: "/study", params: { id } });
 
   return (
     <View style={s.root}>
       <View style={s.header}>
         <View style={s.headerCopy}>
-          <View style={s.eyebrowRow}><View style={s.liveDot} /><Text style={s.eyebrow}>{copy.eyebrow}</Text></View>
-          <Text style={s.greeting}>{welcomeLine}</Text>
-          <Text style={s.subtitle}>{copy.sub}</Text>
           <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
+          <Text style={s.greeting}>{welcomeLine || name}</Text>
+          <Text style={s.subtitle}>{copy.greeting}</Text>
         </View>
         <Pressable onPress={() => router.push("/account")} style={s.avatar} accessibilityRole="button" accessibilityLabel="Open account">
           {avatarUrl ? <Image source={{ uri: avatarUrl }} style={s.avatarImage} /> : <Text style={s.avatarText}>{name[0]?.toUpperCase() || "S"}</Text>}
-          <View style={s.avatarStatus} />
         </Pressable>
       </View>
 
-      <GlassSurface style={s.hero} radius={26} intensity={48}>
-        <LinearGradient
-          pointerEvents="none"
-          colors={["rgba(32,191,192,0.25)", "rgba(22,127,166,0.08)", "rgba(16,43,80,0.02)"]}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <View style={s.heroTop}>
-          <View style={s.heroBadge}><Ionicons name="sparkles" size={13} color={c.accent} /><Text style={s.heroBadgeText}>{copy.today}</Text></View>
-          <View style={s.heroOrb}><Ionicons name="school-outline" size={25} color={c.accent} /></View>
-        </View>
-        <Text style={s.heroTitle}>{sv ? "Lite varje dag gör skillnad." : ar ? "كل يوم من التقدم يصنع فرقًا." : "Small steps. Real progress."}</Text>
-        <Text style={s.heroDesc}>{copy.nextDesc}</Text>
-        <View style={s.heroBottom}>
-          <Pressable onPress={onScan} disabled={busy} style={s.primaryButton}>
-            <Ionicons name="scan-outline" size={17} color="#062638" />
-            <Text style={s.primaryButtonText}>{sv ? "Börja studera" : ar ? "ابدأ الدراسة" : "Start studying"}</Text>
-            <Ionicons name="arrow-forward" size={16} color="#062638" />
-          </Pressable>
-          <Text style={s.heroFoot}>{todaySessions} / {dailyGoal} {sv ? "pass idag" : ar ? "جلسات اليوم" : "sessions today"}</Text>
-        </View>
-      </GlassSurface>
-
-      <View style={s.sectionHeading}>
-        <Text style={s.sectionEyebrow}>{copy.today}</Text>
-      </View>
-      <GlassSurface style={s.statsPanel} radius={22} intensity={38} contentStyle={s.statsContent}>
-        <View style={s.stat}>
-          <View style={[s.statIcon, { backgroundColor: "rgba(32,191,192,0.16)" }]}><Ionicons name="book-outline" size={17} color={c.accent} /></View>
-          <Text style={s.statValue}>{sessions.length}</Text>
-          <Text style={s.statLabel}>{copy.sessions}</Text>
-          <Text style={s.statFoot}>{todaySessions} {copy.todayWord}</Text>
-        </View>
-        <View style={s.statDivider} />
-        <View style={s.stat}>
-          <View style={[s.statIcon, { backgroundColor: "rgba(245,165,91,0.15)" }]}><Ionicons name="flame-outline" size={17} color="#F5A55B" /></View>
-          <Text style={s.statValue}>{streak}<Text style={s.statUnit}> {copy.days}</Text></Text>
-          <Text style={s.statLabel}>{copy.streak}</Text>
-          <Text style={s.statFoot}>{sv ? "Håll igång" : "Keep it going"}</Text>
-        </View>
-        <View style={s.statDivider} />
-        <View style={s.stat}>
-          <View style={[s.statIcon, { backgroundColor: "rgba(22,127,166,0.16)" }]}><Ionicons name="flash-outline" size={17} color={c.accent} /></View>
-          <Text style={s.statValue}>{(gameState?.totalXp || 0).toLocaleString()}</Text>
-          <Text style={s.statLabel}>{copy.xp}</Text>
-          <Text style={s.statFoot}>{copy.level} {level.level} · {rank.title}</Text>
-        </View>
-      </GlassSurface>
-
-      {latest ? (
-        <Pressable onPress={() => router.push({ pathname: "/study", params: { id: latest.id } })}>
-          <GlassSurface style={s.continueCard} radius={22} intensity={42}>
-            <View style={s.continueIcon}><Ionicons name="play" size={19} color={c.accent} /></View>
-            <View style={s.continueCopy}>
-              <Text style={s.cardEyebrow}>{copy.continue}</Text>
-              <Text numberOfLines={1} style={s.continueTitle}>{latest.topic || "Study set"}</Text>
-              <Text style={s.cardMeta}>{copy.lastSaved} · {new Date(latest.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
-            </View>
-            <View style={s.continueArrow}><Ionicons name="arrow-forward" size={18} color={c.accent} /></View>
-          </GlassSurface>
-        </Pressable>
-      ) : null}
-
-      <View style={s.sectionHeading}>
-        <View><Text style={s.sectionEyebrow}>{copy.create}</Text><Text style={s.sectionTitle}>{sv ? "Börja med dina anteckningar" : ar ? "ابدأ بملاحظاتك" : "Bring your notes to life"}</Text></View>
-      </View>
-      <View style={s.actionGrid}>
-        <Pressable disabled={busy} onPress={onScan} style={s.actionPress}>
-          <GlassSurface style={s.actionCard} radius={19} intensity={34}>
-            <View style={[s.actionIcon, s.actionIconBlue]}><Ionicons name="scan-outline" size={21} color="#69D9E5" /></View>
-            <Text style={s.actionTitle}>{copy.scan}</Text>
-            <Text style={s.actionDesc}>{sv ? "Fota sidor direkt" : ar ? "التقط صورًا لملاحظاتك" : "Capture pages with your camera"}</Text>
-            <View style={s.actionArrow}><Ionicons name="arrow-up-right" size={15} color={c.accent} /></View>
-          </GlassSurface>
-        </Pressable>
-        <Pressable onPress={onNotes} style={s.actionPress}>
-          <GlassSurface style={s.actionCard} radius={19} intensity={34}>
-            <View style={[s.actionIcon, s.actionIconTeal]}><Ionicons name="document-text-outline" size={21} color="#45D2C7" /></View>
-            <Text style={s.actionTitle}>{copy.paste}</Text>
-            <Text style={s.actionDesc}>{sv ? "Skapa quiz och flashcards" : ar ? "أنشئ بطاقات واختبارات" : "Build flashcards and quizzes"}</Text>
-            <View style={s.actionArrow}><Ionicons name="arrow-up-right" size={15} color={c.accent} /></View>
-          </GlassSurface>
-        </Pressable>
-        <Pressable onPress={onPhotos} style={s.actionPress}>
-          <GlassSurface style={s.actionCard} radius={19} intensity={34}>
-            <View style={[s.actionIcon, s.actionIconNavy]}><Ionicons name="images-outline" size={21} color="#9BC8FF" /></View>
-            <Text style={s.actionTitle}>{copy.photos}</Text>
-            <Text style={s.actionDesc}>{sv ? "Välj från galleriet" : ar ? "اختر من معرض الصور" : "Choose images from your library"}</Text>
-            <View style={s.actionArrow}><Ionicons name="arrow-up-right" size={15} color={c.accent} /></View>
-          </GlassSurface>
-        </Pressable>
-      </View>
-
-      <GlassSurface style={s.planCard} radius={22} intensity={38}>
-        <View style={s.planHeader}>
-          <View style={s.planIcon}><Ionicons name="compass-outline" size={19} color={c.accent} /></View>
-          <View style={{ flex: 1 }}><Text style={s.cardEyebrow}>{copy.next}</Text><Text style={s.planTitle}>{copy.nextTitle}</Text></View>
-          <View style={s.levelPill}><Text style={s.levelPillText}>LVL {level.level}</Text></View>
-        </View>
-        <Text style={s.planDesc}>{copy.nextDesc}</Text>
-        <View style={s.planLinks}>
-          <Pressable onPress={() => router.push("/focus")} style={s.planLink}><Ionicons name="timer-outline" size={15} color={c.accent} /><Text style={s.planLinkText}>{copy.focus}</Text><Ionicons name="chevron-forward" size={14} color={c.subtle} /></Pressable>
-          <Pressable onPress={() => router.push("/weak-topics")} style={s.planLink}><Ionicons name="bulb-outline" size={15} color={c.accent} /><Text style={s.planLinkText}>{copy.weak} · {weakCount}</Text><Ionicons name="chevron-forward" size={14} color={c.subtle} /></Pressable>
-        </View>
-      </GlassSurface>
-
-      <Pressable onPress={() => router.push("/progress")}>
-        <GlassSurface style={s.questCard} radius={22} intensity={42}>
-          <View style={s.questHeader}>
-            <View style={s.questTitleGroup}><View style={s.questIcon}><Ionicons name="trophy-outline" size={19} color={c.accent} /></View><View><Text style={s.cardEyebrow}>{copy.daily}</Text><Text style={s.questTitle}>{sv ? "Samla XP och gå upp i nivå" : ar ? "اجمع XP وارتقِ بالمستوى" : "Your next level is waiting"}</Text></View></View>
-            <Ionicons name="arrow-forward" size={17} color={c.accent} />
+      <View style={s.mainGrid}>
+        <View style={s.primaryColumn}>
+          <View style={s.sectionHeading}>
+            <Text style={s.sectionTitle}>{latest ? copy.continue : copy.noRecent}</Text>
+            <Text style={s.sectionEyebrow}>{latest ? copy.continueDesc : copy.noRecentDesc}</Text>
           </View>
-          {quests.slice(0, 3).map(q => (
-            <View key={q.id} style={s.questRow}>
-              <View style={[s.questCheck, q.progress >= q.goal && s.questDone]}>{q.progress >= q.goal ? <Ionicons name="checkmark" size={11} color="#FFFFFF" /> : null}</View>
-              <View style={s.questMain}><Text style={s.questName}>{sv ? (q.id === "cards" ? "Granska 10 flashcards" : q.id === "quiz" ? "Slutför ett quiz" : q.id === "study" ? "Skapa ett studiepaket" : "Kör ett fokuspass") : q.title}</Text><View style={s.questTrack}><View style={[s.questFill, { width: Math.min(100, q.progress / q.goal * 100) + "%" }]} /></View></View>
-              <Text style={s.questReward}>+{q.xp} XP</Text>
+          {latest ? (
+            <Pressable onPress={() => openSession(latest.id)} style={s.continueCard}>
+              <View style={s.continueTop}>
+                <View style={s.documentIcon}><Ionicons name="document-text" size={22} color={c.accent} /></View>
+                <Text style={s.cardDate}>{new Date(latest.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
+              </View>
+              <Text numberOfLines={2} style={s.continueTitle}>{latest.topic || "Study set"}</Text>
+              <Text numberOfLines={2} style={s.continueSummary}>{latest.summary || copy.continueDesc}</Text>
+              <View style={s.continueBottom}>
+                <View style={s.continueButton}><Text style={s.continueButtonText}>{copy.open}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent} /></View>
+                <Text style={s.smallMeta}>{sessions.length} {copy.sessions}</Text>
+              </View>
+            </Pressable>
+          ) : (
+            <View style={s.emptyContinue}>
+              <View style={s.emptyIcon}><Ionicons name="book-outline" size={24} color={c.accent} /></View>
+              <Text style={s.emptyTitle}>{copy.first}</Text>
+              <Text style={s.emptyDesc}>{copy.noRecentDesc}</Text>
+              <Pressable onPress={onNotes} disabled={busy} style={s.continueButton}><Text style={s.continueButtonText}>{copy.first}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent} /></Pressable>
             </View>
-          ))}
-          <View style={s.weeklyDivider} />
-          <View style={s.weeklyHeader}><Text style={s.cardEyebrow}>{copy.weekly}</Text><Text style={s.weeklyBonus}>+{weeklyQuests.reduce((sum, q) => sum + q.xp, 0)} XP</Text></View>
-          {weeklyQuests.slice(0, 2).map(q => (
-            <View key={q.id} style={s.weeklyRow}>
-              <View style={[s.weeklyDot, q.completed && s.questDone]} />
-              <Text numberOfLines={1} style={s.weeklyName}>{q.title}</Text>
-              <Text style={s.weeklyProgress}>{q.progress}/{q.goal}</Text>
-            </View>
-          ))}
-        </GlassSurface>
-      </Pressable>
+          )}
 
-      <GlassSurface style={s.activityCard} radius={22} intensity={40}>
-        <View style={s.sectionHeader}>
-          <View><Text style={s.cardEyebrow}>{copy.activity}</Text><Text style={s.sectionTitle}>{sv ? "Dina senaste sju dagar" : ar ? "آخر سبعة أيام" : "Your last seven days"}</Text></View>
-          <Pressable onPress={() => router.push("/progress")} style={s.viewAll}><Text style={s.viewAllText}>{copy.all}</Text><Ionicons name="arrow-forward" size={13} color={c.accent} /></Pressable>
-        </View>
-        <View style={s.chart}>
-          {week.map(day => (
-            <View key={day.date.toISOString()} style={s.barColumn}>
-              <Text style={[s.barCount, day.isToday && s.todayBarCount]}>{day.count || ""}</Text>
-              <View style={s.barTrack}><View style={[s.bar, { height: Math.max(day.count ? 9 : 4, day.count / max * 72), backgroundColor: day.isToday ? c.accent : day.count ? c.accent + "99" : c.border }]} /></View>
-              <Text style={[s.barLabel, day.isToday && s.todayBarLabel]}>{day.label}</Text>
-            </View>
-          ))}
-        </View>
-        <View style={s.goalRow}>
-          <View style={s.goalTextGroup}><Text style={s.goalTitle}>{copy.goal}</Text><Text style={s.goalSub}>{todaySessions >= dailyGoal ? copy.completed : (dailyGoal - todaySessions) + " " + copy.remaining}</Text></View>
-          <View style={s.goalTrack}><View style={[s.goalFill, { width: Math.min(100, todaySessions / dailyGoal * 100) + "%" }]} /></View>
-          <Text style={s.goalValue}>{Math.min(todaySessions, dailyGoal)}/{dailyGoal}</Text>
-        </View>
-        <Text style={s.totalSessions}>{sessions.length} {copy.sessionsTotal}</Text>
-      </GlassSurface>
+          <View style={s.sectionHeading}>
+            <Text style={s.sectionTitle}>{copy.create}</Text>
+          </View>
+          <View style={s.createList}>
+            <Pressable disabled={busy} onPress={onScan} style={s.createRow}>
+              <View style={[s.createIcon, s.scanIcon]}><Ionicons name="scan-outline" size={20} color="#167FA6" /></View>
+              <View style={s.createCopy}><Text style={s.createTitle}>{copy.scan}</Text><Text style={s.createDesc}>{copy.scanDesc}</Text></View>
+              <Ionicons name="chevron-forward" size={18} color={c.subtle} />
+            </Pressable>
+            <Pressable onPress={onNotes} style={s.createRow}>
+              <View style={[s.createIcon, s.textIcon]}><Ionicons name="document-text-outline" size={20} color="#159B98" /></View>
+              <View style={s.createCopy}><Text style={s.createTitle}>{copy.paste}</Text><Text style={s.createDesc}>{copy.pasteDesc}</Text></View>
+              <Ionicons name="chevron-forward" size={18} color={c.subtle} />
+            </Pressable>
+            <Pressable onPress={onPhotos} style={[s.createRow, s.lastCreateRow]}>
+              <View style={[s.createIcon, s.photoIcon]}><Ionicons name="images-outline" size={20} color="#4777B8" /></View>
+              <View style={s.createCopy}><Text style={s.createTitle}>{copy.photos}</Text><Text style={s.createDesc}>{copy.photosDesc}</Text></View>
+              <Ionicons name="chevron-forward" size={18} color={c.subtle} />
+            </Pressable>
+          </View>
 
-      <GlassSurface style={s.recentCard} radius={22} intensity={38}>
-        <View style={s.sectionHeader}>
-          <View><Text style={s.cardEyebrow}>{copy.recent}</Text><Text style={s.sectionTitle}>{sv ? "Fortsätt där du slutade" : ar ? "تابع من حيث توقفت" : "Your learning library"}</Text></View>
-          <Pressable onPress={() => router.push("/history")} style={s.viewAll}><Text style={s.viewAllText}>{copy.all}</Text><Ionicons name="arrow-forward" size={13} color={c.accent} /></Pressable>
+          <View style={s.sectionHeader}>
+            <Text style={s.sectionTitle}>{copy.recent}</Text>
+            <Pressable onPress={() => router.push("/history")} style={s.viewAll}><Text style={s.viewAllText}>{copy.all}</Text><Ionicons name="arrow-forward" size={13} color={c.accent} /></Pressable>
+          </View>
+          <View style={s.recentCard}>
+            {sessions.length ? sessions.slice(0, 4).map((item, index) => (
+              <Pressable key={item.id} onPress={() => openSession(item.id)} style={[s.recentRow, index === Math.min(sessions.length, 4) - 1 && s.lastRecentRow]}>
+                <View style={s.recentIcon}><Ionicons name="layers-outline" size={17} color={c.accent} /></View>
+                <View style={s.recentCopy}><Text numberOfLines={1} style={s.recentTitle}>{item.topic || "Study set"}</Text><Text style={s.recentMeta}>{new Date(item.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text></View>
+                <Ionicons name="chevron-forward" size={17} color={c.subtle} />
+              </Pressable>
+            )) : <Text style={s.emptyList}>{copy.empty}</Text>}
+          </View>
         </View>
-        {sessions.length ? sessions.slice(0, 4).map((item, index) => (
-          <Pressable key={item.id} onPress={() => router.push({ pathname: "/study", params: { id: item.id } })} style={[s.recentRow, index === Math.min(sessions.length, 4) - 1 && s.lastRecentRow]}>
-            <View style={s.recentIcon}><Ionicons name="document-text-outline" size={17} color={c.accent} /></View>
-            <View style={s.recentCopy}><Text numberOfLines={1} style={s.recentTitle}>{item.topic || "Study set"}</Text><Text style={s.recentMeta}>{new Date(item.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })} · {item.summary ? "Saved summary" : "Flashcards & quiz"}</Text></View>
-            <Ionicons name="chevron-forward" size={17} color={c.subtle} />
+
+        <View style={s.sideColumn}>
+          <View style={s.goalCard}>
+            <View style={s.goalHeader}><Text style={s.goalEyebrow}>{copy.today}</Text><Ionicons name="calendar-outline" size={17} color={c.accent} /></View>
+            <View style={s.goalNumbers}><Text style={s.goalCount}>{Math.min(todaySessions, dailyGoal)}</Text><Text style={s.goalTotal}>/ {dailyGoal}</Text></View>
+            <Text style={s.goalStatus}>{todaySessions >= dailyGoal ? copy.done : dailyGoal - todaySessions + " " + copy.left}</Text>
+            <View style={s.goalTrack}><View style={[s.goalFill, { width: Math.min(100, todaySessions / dailyGoal * 100) + "%" }]} /></View>
+            <View style={s.goalFooter}>
+              <View style={s.miniStat}><Ionicons name="flame-outline" size={15} color="#E99A52" /><Text style={s.miniStatText}>{streak} {copy.streak}</Text></View>
+              <View style={s.miniStat}><Ionicons name="flash-outline" size={15} color={c.accent} /><Text style={s.miniStatText}>{copy.level} {level.level} · {rank.title}</Text></View>
+            </View>
+          </View>
+
+          <Text style={s.toolsHeading}>{copy.tools}</Text>
+          <Pressable onPress={() => router.push("/focus")} style={s.toolRow}>
+            <View style={s.toolIcon}><Ionicons name="timer-outline" size={18} color={c.accent} /></View>
+            <Text style={s.toolText}>{copy.focus}</Text>
+            <Ionicons name="chevron-forward" size={16} color={c.subtle} />
           </Pressable>
-        )) : (
-          <View style={s.emptyState}><View style={s.emptyIcon}><Ionicons name="library-outline" size={22} color={c.accent} /></View><Text style={s.emptyTitle}>{copy.start}</Text><Text style={s.emptyDesc}>{copy.empty}</Text><Pressable onPress={onNotes} style={s.emptyButton}><Text style={s.emptyButtonText}>{sv ? "Kom igång" : ar ? "ابدأ الآن" : "Get started"}</Text><Ionicons name="arrow-forward" size={14} color={c.onAccent} /></Pressable></View>
-        )}
-      </GlassSurface>
+          <Pressable onPress={() => router.push("/weak-topics")} style={s.toolRow}>
+            <View style={s.toolIcon}><Ionicons name="bulb-outline" size={18} color={c.accent} /></View>
+            <Text style={s.toolText}>{copy.weak}</Text>
+            <Ionicons name="chevron-forward" size={16} color={c.subtle} />
+          </Pressable>
+          <Pressable onPress={() => router.push("/progress")} style={s.toolRow}>
+            <View style={s.toolIcon}><Ionicons name="stats-chart-outline" size={18} color={c.accent} /></View>
+            <Text style={s.toolText}>{sv ? "Framsteg" : ar ? "التقدم" : "Your progress"}</Text>
+            <Ionicons name="chevron-forward" size={16} color={c.subtle} />
+          </Pressable>
+        </View>
+      </View>
     </View>
   );
 }
 
-const styles = (c: ThemeColors, compact: boolean, dark: boolean) => {
-  const glassFill = dark ? "rgba(10,38,58,0.58)" : "rgba(255,255,255,0.72)";
-  return StyleSheet.create({
-  root: { gap: compact ? 15 : 20, paddingBottom: compact ? 20 : 16 },
-  header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
+const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.create({
+  root: { gap: 22, paddingBottom: 22 },
+  header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCopy: { flex: 1, minWidth: 0 },
-  eyebrowRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#35C6A0" },
-  eyebrow: { color: c.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.7 },
-  greeting: { color: c.text, fontSize: compact ? 25 : 34, lineHeight: compact ? 31 : 40, fontWeight: "900", letterSpacing: -1.1, marginTop: 9 },
-  subtitle: { color: c.muted, fontSize: 12, marginTop: 5 },
-  date: { color: c.subtle, fontSize: 10, fontWeight: "700", marginTop: 9, textTransform: "capitalize" },
-  avatar: { width: 48, height: 48, borderRadius: 17, backgroundColor: c.accentSoft, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  date: { color: c.muted, fontSize: 11, fontWeight: "600", textTransform: "capitalize" },
+  greeting: { color: c.text, fontSize: compact ? 25 : 31, lineHeight: compact ? 32 : 39, fontWeight: "800", letterSpacing: -0.8, marginTop: 5 },
+  subtitle: { color: c.muted, fontSize: 13, marginTop: 4 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarImage: { width: "100%", height: "100%" },
-  avatarText: { color: c.accent, fontSize: 17, fontWeight: "900" },
-  avatarStatus: { position: "absolute", right: 2, bottom: 2, width: 9, height: 9, borderRadius: 5, backgroundColor: "#35C6A0", borderWidth: 2, borderColor: c.surface },
-  hero: { padding: compact ? 18 : 24, borderColor: "rgba(80,205,216,0.42)", backgroundColor: "rgba(10,55,78,0.66)", shadowColor: "#167FA6", shadowOpacity: 0.22, shadowRadius: 24, elevation: 8 },
-  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  heroBadge: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 20, backgroundColor: "rgba(32,191,192,0.16)", borderWidth: 1, borderColor: "rgba(125,232,237,0.24)" },
-  heroBadgeText: { color: "#B7F5F1", fontSize: 8, fontWeight: "900", letterSpacing: 1.2 },
-  heroOrb: { width: 43, height: 43, borderRadius: 15, backgroundColor: "rgba(145,226,239,0.13)", borderWidth: 1, borderColor: "rgba(180,240,248,0.24)", alignItems: "center", justifyContent: "center" },
-  heroTitle: { color: "#F3FCFF", fontSize: compact ? 24 : 30, lineHeight: compact ? 30 : 37, fontWeight: "900", letterSpacing: -0.8, marginTop: 15, maxWidth: 520 },
-  heroDesc: { color: "rgba(224,246,251,0.78)", fontSize: 11, lineHeight: 18, marginTop: 7, maxWidth: 520 },
-  heroBottom: { flexDirection: compact ? "column" : "row", alignItems: compact ? "stretch" : "center", justifyContent: "space-between", gap: 12, marginTop: 19 },
-  primaryButton: { minHeight: 43, borderRadius: 13, backgroundColor: "#78E0D9", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, paddingHorizontal: 15, alignSelf: compact ? "stretch" : "flex-start" },
-  primaryButtonText: { color: "#062638", fontSize: 11, fontWeight: "900" },
-  heroFoot: { color: "rgba(224,246,251,0.78)", fontSize: 10, fontWeight: "800" },
-  sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2, marginBottom: -7 },
-  sectionEyebrow: { color: c.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
-  sectionTitle: { color: c.text, fontSize: compact ? 16 : 18, fontWeight: "900", letterSpacing: -0.3, marginTop: 4 },
-  statsPanel: { borderColor: "rgba(139,205,224,0.28)", backgroundColor: glassFill },
-  statsContent: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingVertical: compact ? 13 : 17, paddingHorizontal: 7 },
-  stat: { flex: 1, minWidth: 0, alignItems: "center", gap: 3 },
-  statIcon: { width: 31, height: 31, borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  statValue: { color: c.text, fontSize: compact ? 19 : 23, fontWeight: "900", letterSpacing: -0.5 },
-  statUnit: { color: c.muted, fontSize: 9, fontWeight: "800" },
-  statLabel: { color: c.muted, fontSize: 7, fontWeight: "900", letterSpacing: 0.6, textAlign: "center" },
-  statFoot: { color: c.subtle, fontSize: 8, fontWeight: "700", marginTop: 2, textAlign: "center" },
-  statDivider: { width: 1, height: 57, backgroundColor: "rgba(145,190,210,0.22)" },
-  continueCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: compact ? 13 : 16, borderColor: "rgba(32,191,192,0.38)", backgroundColor: "rgba(32,191,192,0.075)" },
-  continueIcon: { width: 43, height: 43, borderRadius: 14, backgroundColor: "rgba(32,191,192,0.17)", borderWidth: 1, borderColor: "rgba(120,225,230,0.23)", alignItems: "center", justifyContent: "center" },
-  continueCopy: { flex: 1, minWidth: 0 },
-  cardEyebrow: { color: c.accent, fontSize: 8, fontWeight: "900", letterSpacing: 1.2 },
-  continueTitle: { color: c.text, fontSize: 14, fontWeight: "900", marginTop: 5 },
-  cardMeta: { color: c.muted, fontSize: 9, marginTop: 4 },
-  continueArrow: { width: 32, height: 32, borderRadius: 11, backgroundColor: "rgba(32,191,192,0.12)", alignItems: "center", justifyContent: "center" },
-  actionGrid: { flexDirection: "row", flexWrap: "wrap", gap: compact ? 8 : 12 },
-  actionPress: { flex: 1, minWidth: compact ? "30%" : 150 },
-  actionCard: { minHeight: compact ? 139 : 150, padding: compact ? 11 : 15, justifyContent: "flex-start", borderColor: "rgba(145,205,224,0.26)", backgroundColor: glassFill },
-  actionIcon: { width: 38, height: 38, borderRadius: 13, alignItems: "center", justifyContent: "center", marginBottom: 12, borderWidth: 1 },
-  actionIconBlue: { backgroundColor: "rgba(22,127,166,0.23)", borderColor: "rgba(105,217,229,0.25)" },
-  actionIconTeal: { backgroundColor: "rgba(32,191,192,0.18)", borderColor: "rgba(69,210,199,0.25)" },
-  actionIconNavy: { backgroundColor: "rgba(78,128,190,0.2)", borderColor: "rgba(155,200,255,0.25)" },
-  actionTitle: { color: c.text, fontSize: compact ? 10 : 12, fontWeight: "900" },
-  actionDesc: { color: c.muted, fontSize: compact ? 8 : 9, lineHeight: 13, marginTop: 4 },
-  actionArrow: { position: "absolute", right: 10, top: 10, width: 25, height: 25, borderRadius: 9, backgroundColor: glassFill, alignItems: "center", justifyContent: "center" },
-  planCard: { padding: compact ? 15 : 18, borderColor: "rgba(145,205,224,0.28)", backgroundColor: glassFill },
-  planHeader: { flexDirection: "row", alignItems: "center", gap: 10 },
-  planIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: "rgba(32,191,192,0.15)", alignItems: "center", justifyContent: "center" },
-  planTitle: { color: c.text, fontSize: 14, fontWeight: "900", marginTop: 4 },
-  levelPill: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 9, backgroundColor: "rgba(32,191,192,0.14)", borderWidth: 1, borderColor: "rgba(32,191,192,0.2)" },
-  levelPillText: { color: c.accent, fontSize: 9, fontWeight: "900" },
-  planDesc: { color: c.muted, fontSize: 10, lineHeight: 16, marginTop: 12 },
-  planLinks: { flexDirection: compact ? "column" : "row", gap: 8, marginTop: 13 },
-  planLink: { flex: 1, minHeight: 38, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, borderRadius: 11, backgroundColor: dark ? "rgba(255,255,255,0.055)" : "rgba(255,255,255,0.42)", borderWidth: 1, borderColor: "rgba(145,205,224,0.16)" },
-  planLinkText: { flex: 1, color: c.text, fontSize: 9, fontWeight: "800" },
-  questCard: { padding: compact ? 15 : 18, gap: 13, borderColor: "rgba(145,205,224,0.3)", backgroundColor: glassFill },
-  questHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  questTitleGroup: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  questIcon: { width: 38, height: 38, borderRadius: 13, backgroundColor: "rgba(32,191,192,0.16)", alignItems: "center", justifyContent: "center" },
-  questTitle: { color: c.text, fontSize: 12, fontWeight: "900", marginTop: 4 },
-  questRow: { flexDirection: "row", alignItems: "center", gap: 9 },
-  questCheck: { width: 17, height: 17, borderRadius: 6, borderWidth: 1.4, borderColor: c.border, alignItems: "center", justifyContent: "center" },
-  questDone: { backgroundColor: "#39B98D", borderColor: "#39B98D" },
-  questMain: { flex: 1 },
-  questName: { color: c.text, fontSize: 9, fontWeight: "800" },
-  questTrack: { height: 5, borderRadius: 5, backgroundColor: "rgba(145,190,210,0.18)", overflow: "hidden", marginTop: 6 },
-  questFill: { height: "100%", borderRadius: 5, backgroundColor: c.accent },
-  questReward: { color: c.accent, fontSize: 9, fontWeight: "900" },
-  weeklyDivider: { height: 1, backgroundColor: "rgba(145,190,210,0.2)", marginVertical: 1 },
-  weeklyHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  weeklyBonus: { color: c.accent, fontSize: 9, fontWeight: "900" },
-  weeklyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  weeklyDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "rgba(32,191,192,0.45)" },
-  weeklyName: { flex: 1, color: c.muted, fontSize: 9, fontWeight: "700" },
-  weeklyProgress: { color: c.subtle, fontSize: 9, fontWeight: "900" },
-  activityCard: { padding: compact ? 15 : 18, borderColor: "rgba(145,205,224,0.28)", backgroundColor: glassFill },
-  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10 },
+  avatarText: { color: c.accent, fontSize: 16, fontWeight: "800" },
+  mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "flex-start", gap: 22 },
+  primaryColumn: { flex: 1, minWidth: 0, gap: 13 },
+  sideColumn: { width: compact ? "100%" : 258, gap: 9 },
+  sectionHeading: { gap: 4, marginTop: 2 },
+  sectionTitle: { color: c.text, fontSize: 17, fontWeight: "800", letterSpacing: -0.25 },
+  sectionEyebrow: { color: c.muted, fontSize: 11, lineHeight: 16 },
+  continueCard: { backgroundColor: dark ? "#12334C" : "#EAF4F9", borderColor: dark ? "#28516A" : "#CFE3ED", borderWidth: 1, borderRadius: 17, padding: 18, gap: 8 },
+  continueTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  documentIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: dark ? "rgba(32,191,192,0.16)" : "#D7F1F1", alignItems: "center", justifyContent: "center" },
+  cardDate: { color: c.muted, fontSize: 10, fontWeight: "600" },
+  continueTitle: { color: c.text, fontSize: 19, lineHeight: 25, fontWeight: "800", marginTop: 3 },
+  continueSummary: { color: c.muted, fontSize: 11, lineHeight: 16 },
+  continueBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 },
+  continueButton: { minHeight: 39, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.accent, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, alignSelf: "flex-start" },
+  continueButtonText: { color: c.onAccent, fontSize: 11, fontWeight: "800" },
+  smallMeta: { color: c.muted, fontSize: 10, fontWeight: "600" },
+  emptyContinue: { borderWidth: 1, borderColor: c.border, borderRadius: 17, backgroundColor: c.surface, padding: 20, alignItems: "flex-start", gap: 8 },
+  emptyIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
+  emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
+  emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
+  createList: { backgroundColor: c.surface, borderRadius: 15, borderWidth: 1, borderColor: c.border, paddingHorizontal: 13 },
+  createRow: { minHeight: 69, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 10 },
+  lastCreateRow: { borderBottomWidth: 0 },
+  createIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  scanIcon: { backgroundColor: dark ? "rgba(22,127,166,0.2)" : "#E3F2F8" },
+  textIcon: { backgroundColor: dark ? "rgba(32,191,192,0.17)" : "#E1F6F2" },
+  photoIcon: { backgroundColor: dark ? "rgba(71,119,184,0.2)" : "#EAF0FB" },
+  createCopy: { flex: 1, minWidth: 0, gap: 3 },
+  createTitle: { color: c.text, fontSize: 12, fontWeight: "800" },
+  createDesc: { color: c.muted, fontSize: 10 },
+  sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 },
   viewAll: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5 },
-  viewAllText: { color: c.accent, fontSize: 9, fontWeight: "900" },
-  chart: { height: 125, flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around", paddingTop: 12 },
-  barColumn: { flex: 1, alignItems: "center", justifyContent: "flex-end", gap: 6 },
-  barCount: { color: c.subtle, fontSize: 8, fontWeight: "800", height: 10 },
-  todayBarCount: { color: c.accent },
-  barTrack: { height: 76, justifyContent: "flex-end", alignItems: "center" },
-  bar: { width: compact ? 15 : 22, borderRadius: 7 },
-  barLabel: { color: c.subtle, fontSize: 8, fontWeight: "800" },
-  todayBarLabel: { color: c.accent },
-  goalRow: { flexDirection: "row", alignItems: "center", gap: 9, paddingTop: 13, marginTop: 8, borderTopWidth: 1, borderTopColor: "rgba(145,190,210,0.18)" },
-  goalTextGroup: { minWidth: 83 },
-  goalTitle: { color: c.text, fontSize: 9, fontWeight: "900" },
-  goalSub: { color: c.muted, fontSize: 8, marginTop: 3 },
-  goalTrack: { flex: 1, height: 7, borderRadius: 7, backgroundColor: "rgba(145,190,210,0.18)", overflow: "hidden" },
-  goalFill: { height: "100%", borderRadius: 7, backgroundColor: c.accent },
-  goalValue: { color: c.accent, fontSize: 9, fontWeight: "900" },
-  totalSessions: { color: c.subtle, fontSize: 8, fontWeight: "700", marginTop: 10 },
-  recentCard: { padding: compact ? 15 : 18, borderColor: "rgba(145,205,224,0.28)", backgroundColor: glassFill },
-  recentRow: { flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "rgba(145,190,210,0.15)" },
+  viewAllText: { color: c.accent, fontSize: 10, fontWeight: "800" },
+  recentCard: { backgroundColor: c.surface, borderRadius: 15, borderWidth: 1, borderColor: c.border, paddingHorizontal: 13 },
+  recentRow: { flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border },
   lastRecentRow: { borderBottomWidth: 0 },
-  recentIcon: { width: 36, height: 36, borderRadius: 12, backgroundColor: "rgba(32,191,192,0.13)", alignItems: "center", justifyContent: "center" },
-  recentCopy: { flex: 1, minWidth: 0 },
-  recentTitle: { color: c.text, fontSize: 11, fontWeight: "900" },
-  recentMeta: { color: c.subtle, fontSize: 8, marginTop: 4 },
-  emptyState: { alignItems: "center", paddingVertical: 22, paddingHorizontal: 12 },
-  emptyIcon: { width: 47, height: 47, borderRadius: 16, backgroundColor: "rgba(32,191,192,0.14)", alignItems: "center", justifyContent: "center" },
-  emptyTitle: { color: c.text, fontSize: 12, fontWeight: "900", marginTop: 10, textAlign: "center" },
-  emptyDesc: { color: c.muted, fontSize: 10, lineHeight: 16, marginTop: 5, textAlign: "center", maxWidth: 260 },
-  emptyButton: { minHeight: 36, borderRadius: 11, backgroundColor: c.accent, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, marginTop: 13 },
-  emptyButtonText: { color: c.onAccent, fontSize: 9, fontWeight: "900" },
+  recentIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
+  recentCopy: { flex: 1, minWidth: 0, gap: 3 },
+  recentTitle: { color: c.text, fontSize: 11, fontWeight: "800" },
+  recentMeta: { color: c.muted, fontSize: 9 },
+  emptyList: { color: c.muted, fontSize: 11, paddingVertical: 18, lineHeight: 16 },
+  goalCard: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, padding: 16, marginBottom: 12 },
+  goalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  goalEyebrow: { color: c.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
+  goalNumbers: { flexDirection: "row", alignItems: "baseline", marginTop: 13 },
+  goalCount: { color: c.text, fontSize: 31, fontWeight: "900", letterSpacing: -1 },
+  goalTotal: { color: c.muted, fontSize: 14, fontWeight: "700", marginLeft: 3 },
+  goalStatus: { color: c.muted, fontSize: 10, marginTop: 1 },
+  goalTrack: { height: 7, borderRadius: 7, backgroundColor: c.surfaceAlt, overflow: "hidden", marginTop: 13 },
+  goalFill: { height: "100%", borderRadius: 7, backgroundColor: c.accent },
+  goalFooter: { borderTopWidth: 1, borderTopColor: c.border, marginTop: 14, paddingTop: 12, gap: 10 },
+  miniStat: { flexDirection: "row", alignItems: "center", gap: 7 },
+  miniStatText: { color: c.muted, fontSize: 10, fontWeight: "700" },
+  toolsHeading: { color: c.text, fontSize: 13, fontWeight: "800", marginTop: 4, marginBottom: 2 },
+  toolRow: { minHeight: 49, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, marginBottom: 2 },
+  toolIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
+  toolText: { flex: 1, color: c.text, fontSize: 11, fontWeight: "700" },
 });
-};
