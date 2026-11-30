@@ -9,7 +9,6 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback } from "react";
 import { imageToBase64, setPendingImages } from "../lib/image";
 import SnapStudyHomeDashboard from "../components/SnapStudyHomeDashboard";
-import BottomNav from "../components/BottomNav";
 import LoadingScreen from "../components/LoadingScreen";
 import { loadGamification, type GamificationState } from "../lib/gamification";
 import { supabase } from "../lib/supabase";
@@ -131,7 +130,6 @@ export default function Home() {
         </View>
       </View>
     </Modal>
-    <BottomNav />
 
   </SafeAreaView>;
 }
