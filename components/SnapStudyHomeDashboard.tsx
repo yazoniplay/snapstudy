@@ -30,7 +30,7 @@ export default function SnapStudyHomeDashboard({
   const { language } = useLanguage();
   const { width } = useWindowDimensions();
   const compact = width < 900;
-  const s = styles(c, compact, mode === "dark");
+  const s = styles(c, compact, mode === "dark", width);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [streak, setStreak] = useState(0);
   const [dailyGoal, setDailyGoal] = useState(2);
@@ -160,11 +160,7 @@ export default function SnapStudyHomeDashboard({
             </Pressable>
           </View>
 
-          <View style={s.aiSection}>
-            <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI study studio" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI study studio"}</Text><Text style={s.aiBadge}>AI</Text></View>
-            <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
-            <View style={s.aiGrid}>{aiFeatures.map((feature, index) => <Pressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-up-right" size={15} color={c.accent}/></View></Pressable>)}</View>
-          </View>
+
 
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>{copy.recent}</Text>
@@ -211,11 +207,17 @@ export default function SnapStudyHomeDashboard({
           </Pressable>
         </View>
       </View>
+
+      <View style={s.aiSection}>
+        <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI study studio" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI study studio"}</Text><Text style={s.aiBadge}>AI</Text></View>
+        <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
+        <View style={s.aiGrid}>{aiFeatures.map((feature, index) => <Pressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></Pressable>)}</View>
+      </View>
     </View>
   );
 }
 
-const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.create({
+const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) => StyleSheet.create({
   root: { gap: 24, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCopy: { flex: 1, minWidth: 0 },
@@ -284,7 +286,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.c
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  aiFeature: { width: compact ? "48%" : "31.5%", minHeight: 142, borderRadius: 19, padding: 15, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.18 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
+  aiFeature: { width: width >= 1280 ? "15.5%" : compact ? "48%" : "31.5%", minHeight: 142, borderRadius: 19, padding: 15, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.18 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
   aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },
   aiFeatureIcon: { width: 39, height: 39, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 13 },
   aiFeatureTitle: { color: c.text, fontSize: 12, fontWeight: "900", lineHeight: 16 },
