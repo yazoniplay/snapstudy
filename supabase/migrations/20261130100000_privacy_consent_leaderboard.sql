@@ -55,6 +55,14 @@ as $$
       (p.birth_year is not null and p.birth_year <= extract(year from now())::integer - 17)
       or p.guardian_consent_at is not null
     )
+    and exists (
+      select 1 from public.profiles viewer
+      where viewer.id=auth.uid()
+        and viewer.leaderboard_opt_in is true
+        and viewer.consent_set_at is not null
+        and ((viewer.birth_year is not null and viewer.birth_year <= extract(year from now())::integer - 17) or viewer.guardian_consent_at is not null)
+    )
+    and p.weekly_league=(select viewer.weekly_league from public.profiles viewer where viewer.id=auth.uid())
   order by p.weekly_xp desc
   limit 200;
 $$;
