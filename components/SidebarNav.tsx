@@ -60,7 +60,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   return (
     <Animated.View style={[s.sidebar, { width: sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface }]}>
       <View style={[s.topRow, compact && s.compactTopRow]}>
-      <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} onHoverIn={() => {}} style={[s.brand, compact && s.compactBrand]}>
+      <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
         {!compact ? <View style={s.brandText}><Text style={[s.brandName, { color: c.text }]}>SnapStudy</Text><Text style={[s.brandBy, { color: c.muted }]}>by OpenMinde AI</Text></View> : null}
       </Pressable>
