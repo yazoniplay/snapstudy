@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Animated,Modal,Platform,Pressable,SafeAreaView,ScrollView,StyleSheet,View} from "react-native";
 import {LinearGradient} from "expo-linear-gradient";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import {router} from "expo-router";
 import {Audio} from "expo-av";
 import {ExpoSpeechRecognitionModule,useSpeechRecognitionEvent} from "expo-speech-recognition";
