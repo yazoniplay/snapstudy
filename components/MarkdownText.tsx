@@ -133,5 +133,6 @@ const s = StyleSheet.create({
   tableRow: { flexDirection: "row", borderBottomWidth: 1 }, tableCell: { paddingHorizontal: 9, paddingVertical: 9, borderRightWidth: 1, justifyContent: "center" },
   tableText: { fontSize: 11, lineHeight: 16 }, tableHeader: { fontWeight: "900" },
   codeBlock: { maxWidth: "100%", borderWidth: 1, borderRadius: 10, padding: 12, marginVertical: 5 },
-  codeText: { fontFamily: "monospace", fontSize: 12, lineHeight: 19 },\n  diagram: { borderWidth: 1, borderRadius: 16, padding: 14, marginVertical: 8, alignItems: "stretch" },\n  diagramLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 1.2, marginBottom: 12 },\n  diagramNode: { minWidth: "75%", maxWidth: "100%", borderWidth: 1, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 14, alignItems: "center" },\n  diagramNodeText: { fontSize: 12, fontWeight: "800", textAlign: "center" },\n  diagramArrow: { fontSize: 20, fontWeight: "900", paddingVertical: 3 },
+  codeText: { fontFamily: "monospace", fontSize: 12, lineHeight: 19 },
+  diagram: { borderWidth: 1, borderRadius: 16, padding: 14, marginVertical: 8, alignItems: "stretch" },\n  diagramLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 1.2, marginBottom: 12 },\n  diagramNode: { minWidth: "75%", maxWidth: "100%", borderWidth: 1, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 14, alignItems: "center" },\n  diagramNodeText: { fontSize: 12, fontWeight: "800", textAlign: "center" },\n  diagramArrow: { fontSize: 20, fontWeight: "900", paddingVertical: 3 },
 });
