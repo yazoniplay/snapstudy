@@ -73,9 +73,9 @@ export default function Account() {
     });
   }, []);
 
-  async function updateLeaderboardConsent(nextOptIn:boolean,nextName=showNameAvatar,nextStats=showStreakXp){
+  async function updateLeaderboardConsent(nextOptIn:boolean,nextName=showNameAvatar,nextStats=showStreakXp,yearOverride:number|null=birthYear){
     const currentYear=new Date().getFullYear();
-    const isAdult=birthYear!==null&&currentYear-birthYear>=17;
+    const isAdult=yearOverride!==null&&currentYear-yearOverride>=17;
     if(nextOptIn&&!isAdult&&!guardianConsentAt){
       Alert.alert("Leaderboard unavailable","If your age is unknown or you are under 16, leaderboard visibility stays off until a guardian has provided consent.");
       return;
