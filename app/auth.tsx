@@ -2,19 +2,21 @@ import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../compo
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
 import SnapStudyMark from "../components/SnapStudyMark";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 
 export default function Auth() {
   const { colors:c, setMode: setThemeMode } = useTheme();
+  const params = useLocalSearchParams<{ mode?: string }>();
   const s = makeStyles(c);
-  const [mode,setMode] = useState<"signup"|"login">("signup");
+  const [mode,setMode] = useState<"signup"|"login">(params.mode === "login" ? "login" : "signup");
   const [name,setName] = useState("");
   const [email,setEmail] = useState("");
   const [password,setPassword] = useState("");
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
+  useEffect(() => { if (params.mode === "login" || params.mode === "signup") setMode(params.mode); }, [params.mode]);
   const entrance = useState(() => new Animated.Value(0))[0];
   const pressScale = useState(() => new Animated.Value(1))[0];
   useEffect(() => { Animated.spring(entrance,{toValue:1,friction:8,tension:48,useNativeDriver:true}).start(); },[entrance]);
