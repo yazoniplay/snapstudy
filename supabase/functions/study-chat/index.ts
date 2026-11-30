@@ -1,3 +1,4 @@
+import { sanitizeStudyContext } from "../_shared/study-context.ts";
 import { normalizeChatMessages, type Msg } from "../_shared/chat-input.ts";
 import {createClient} from "https://esm.sh/@supabase/supabase-js@2";
 // Authenticated SnapStudy homework chat. Client sends only the signed-in user's study context.
@@ -26,10 +27,6 @@ async function readUsage(client:any){
 }
 function wantsStudyActivity(message:string){
  return /(?:make|create|generate|build|start|gör|skapa|generera).{0,55}(?:quiz|test|flash ?cards?|study guide|revision sheet|frågekort|studieguide)|(?:quiz me|förhör mig|help me study|prepare me for (?:a )?(?:test|exam)|hjälp mig plugga till (?:ett )?prov|(?:i need|i want).{0,24}(?:quiz|test|flash ?cards?|study guide|frågekort|studieguide))/i.test(message);
-}
-function sanitizeStudyContext(input:any){
- const topics=(value:any)=>Array.isArray(value)?value.slice(0,20).map((item:any)=>typeof item==="string"?item:typeof item?.topic==="string"?item.topic:typeof item?.title==="string"?item.title:"").map((s:string)=>s.trim().slice(0,100)).filter(Boolean):[];
- return {weakTopics:topics(input?.weakTopics),sessionTopics:input?.includeSessionTopics===true?topics(input?.sessionTopics):[]};
 }
 function researchContext(sources:ResearchSource[]){
  if(!sources.length)return "";
