@@ -21,10 +21,23 @@ function AppStack() {
   const { width } = useWindowDimensions();
   const mobile = width < 820;
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [authResolved, setAuthResolved] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
   const [homeLoading, setHomeLoading] = useState(getHomeLoading());
   useEffect(() => subscribeHomeLoading(setHomeLoading), []);
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (active) { setAuthenticated(!!data.session); setAuthResolved(true); }
+    });
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthenticated(!!session);
+      setAuthResolved(true);
+    });
+    return () => { active = false; authListener.subscription.unsubscribe(); };
+  }, []);
   const screenMotion = useRef(new Animated.Value(1)).current;
-  const showSidebar = !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
+  const showSidebar = authResolved && authenticated && !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
   useEffect(() => {
     screenMotion.setValue(0);
     Animated.spring(screenMotion, { toValue: 1, useNativeDriver: true, friction: 10, tension: 85 }).start();
