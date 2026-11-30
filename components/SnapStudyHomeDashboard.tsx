@@ -78,7 +78,7 @@ export default function SnapStudyHomeDashboard({
       if (!active) return;
       setSessions(Array.isArray(saved) ? [...saved].sort((a, b) => b.createdAt - a.createdAt) : []);
       const [announcementResult, userResult] = await Promise.all([
-        supabase.from("announcements").select("id,title,summary,published_at").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(8),
+        supabase.from("announcements").select("id,title,summary,published_at,localized_content").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(8),
         supabase.auth.getUser(),
       ]);
       if (active && announcementResult.data && userResult.data.user) {
