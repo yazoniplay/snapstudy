@@ -182,8 +182,8 @@ export default function SnapStudyHomeDashboard({
           {compact ? <Pressable onPress={requestMobileSidebarOpen} accessibilityRole="button" accessibilityLabel={sv ? "Öppna meny" : ar ? "فتح القائمة" : "Open menu"} style={s.mobileMenuButton}><Ionicons name="menu" size={22} color={c.text}/></Pressable> : null}
           <View style={s.headerCopy}>
             <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
-            <Text style={s.greeting}>{welcomeLine || name}</Text>
-            <Text style={s.subtitle}>{copy.greeting}</Text>
+            <Text style={s.headerWelcome}>{welcomeLine || name}</Text>
+            <Text style={s.greeting}>{copy.greeting}</Text>
           </View>
         </View>
         <View style={[s.headerActions, compact && s.headerActionsCompact]}>
@@ -441,8 +441,8 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   notificationEmptyTitle: { color: c.text, fontSize: 13, fontWeight: "900" },
   notificationEmptyText: { color: c.muted, fontSize: 11, marginTop: 5, textAlign: "center" },
   date: { color: c.muted, fontSize: 11, fontWeight: "600", textTransform: "capitalize" },
-  greeting: { color: c.text, fontSize: compact ? 25 : 31, lineHeight: compact ? 32 : 39, fontWeight: "800", letterSpacing: -0.8, marginTop: 5 },
-  subtitle: { color: c.muted, fontSize: 13, marginTop: 4 },
+  headerWelcome: { color: c.accent, fontSize: 12, lineHeight: 17, fontWeight: "700", marginTop: 4, marginBottom: 2 },
+  greeting: { color: c.text, fontSize: compact ? 23 : 29, lineHeight: compact ? 29 : 36, fontWeight: "800", letterSpacing: -0.75, marginTop: 1 },
   profileButton: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 5, paddingRight: 10, borderRadius: 15, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   profileLabel: { color: c.text, fontSize: 11, fontWeight: "800" },
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
@@ -471,8 +471,8 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
-  createGrid: { width: "100%", minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: width < 560 ? 10 : 16, alignItems: "stretch", alignSelf: "stretch" },
-  createTile: { flexGrow: width < 560 ? 1 : 0, flexShrink: 0, flexBasis: width < 560 ? "46%" : 0, width: width < 560 ? "46%" : undefined, minWidth: 0, height: width < 560 ? 174 : 190, minHeight: width < 560 ? 174 : 190, maxHeight: width < 560 ? 174 : 190, borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderBottomWidth: 2, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.045, shadowRadius: 3, shadowOffset: { width: 0, height: 3 }, elevation: 2, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
+  createGrid: { width: "100%", minWidth: 0, flexDirection: width < 560 ? "column" : "row", flexWrap: "nowrap", gap: width < 560 ? 12 : 16, alignItems: "stretch", alignSelf: "stretch" },
+  createTile: { flexGrow: width < 560 ? 0 : 1, flexShrink: width < 560 ? 0 : 1, flexBasis: width < 560 ? "100%" : 0, width: width < 560 ? "100%" : undefined, minWidth: 0, height: width < 560 ? 158 : 190, minHeight: width < 560 ? 158 : 190, maxHeight: width < 560 ? 158 : 190, borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderBottomWidth: 2, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.045, shadowRadius: 3, shadowOffset: { width: 0, height: 3 }, elevation: 2, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
   scanTile: {},
   pasteTile: {},
   photoTile: {},
