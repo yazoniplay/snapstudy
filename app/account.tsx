@@ -73,6 +73,13 @@ export default function Account() {
     });
   }, []);
 
+  async function withdrawCoachConsent(){
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user)return;
+    const {error}=await supabase.from("profiles").update({ai_coach_consent_accepted:false,ai_coach_session_topics_opt_in:false}).eq("id",user.id);
+    if(error)Alert.alert("Could not update consent",error.message);
+    else Alert.alert("AI Study Coach consent withdrawn","The AI Coach will ask for consent again before another session.");
+  }
   async function updateLeaderboardConsent(nextOptIn:boolean,nextName=showNameAvatar,nextStats=showStreakXp,yearOverride:number|null=birthYear){
     const currentYear=new Date().getFullYear();
     const isAdult=yearOverride!==null&&currentYear-yearOverride>=17;
@@ -339,6 +346,7 @@ export default function Account() {
           <Text style={s.cardText}>{t("sessionSub")}</Text>
           <Pressable style={s.secondary} onPress={sendPasswordReset}><Text style={s.secondaryText}>{language==="sv"?"Skicka länk för lösenordsåterställning":"Send password reset link"}</Text></Pressable>
           <Pressable style={s.secondary} onPress={()=>Linking.openURL("https://github.com/yazoniplay/snapstudy/blob/main/docs/privacy.md")}><Text style={s.secondaryText}>Privacy policy</Text></Pressable>
+          <Pressable style={s.secondary} onPress={withdrawCoachConsent}><Text style={s.secondaryText}>Withdraw AI Study Coach consent</Text></Pressable>
           <Pressable style={s.secondary} onPress={exportStudyData}><Text style={s.secondaryText}>{language==="sv"?"Exportera mina studiedata":"Export my study data"}</Text></Pressable>
           <Text style={s.cardText}>{language==="sv"?"Exporten innehåller lokalt sparade SnapStudy-inställningar och studiedata.":"This export contains local preferences and study data only. Full cloud profile and chat export is not yet available."}</Text>
           <Pressable style={s.danger} onPress={()=>setConfirmDeleteData(true)}><Text style={s.dangerText}>Delete my data</Text></Pressable>
