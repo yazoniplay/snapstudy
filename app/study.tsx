@@ -189,7 +189,7 @@ export default function Study(){
  async function exportStudyPack(){
   const entitlement=await loadPlusEntitlement();
   setPlusAccess(entitlement);
-  if(!hasPlusFeature(entitlement,"export")){router.push("/plus");return;}
+  if(!hasPlusFeature(entitlement,"export")){router.push({pathname:"/pro-feature",params:{feature:"export"}});return;}
   if(!data)return;
   const parts=[data.topic,"","SUMMARY",data.summary,"","FLASHCARDS",...data.flashcards.flatMap((item,index)=>[`${index+1}. ${item.question}`,item.answer,""]),"QUIZ",...data.quiz.flatMap((item,index)=>[`${index+1}. ${item.question}`,...item.options.map((option,i)=>`${String.fromCharCode(65+i)}. ${option}`),`Answer: ${item.options[item.answer]}`,item.explanation,""]),"PRACTICE TEST",...data.practiceTest.flatMap((item,index)=>[`${index+1}. ${item.question}`,item.answer,""])];
   try{await Share.share({title:`${data.topic} · SnapStudy`,message:parts.join("\n")});}catch(error){console.warn("Study pack export failed",error);}
