@@ -36,7 +36,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const savedMode = values[0]?.[1];
       const savedAccent = values[1]?.[1];
       if (savedMode === "light" || savedMode === "dark") setModeState(savedMode);
-      if (savedAccent && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) setAccentColorState(savedAccent.toUpperCase());
+      if (savedAccent && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) {
+        const normalized = savedAccent.toUpperCase();
+        const migrated = normalized === "#8B5CF6" ? "#20BFC0" : normalized;
+        setAccentColorState(migrated);
+        if (migrated !== normalized) AsyncStorage.setItem("snapstudy:accent", migrated).catch(() => {});
+      }
     }).catch(() => {});
   }, []);
   const setMode = (next: ThemeMode) => {
