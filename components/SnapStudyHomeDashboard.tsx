@@ -10,6 +10,7 @@ import { getLevel, getRank, type GamificationState } from "../lib/gamification";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { loadPlusEntitlement, hasPlusFeature, type PlusEntitlement } from "../lib/plus";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
 const cleanPreview = (value: string) => value.replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\[(.*?)\]\((.*?)\)/g, "$1").replace(/\n{2,}/g, " ").trim();
@@ -35,6 +36,7 @@ export default function SnapStudyHomeDashboard({
   const [sessions, setSessions] = useState<Session[]>([]);
   const [streak, setStreak] = useState(0);
   const [dailyGoal, setDailyGoal] = useState(2);
+  const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -46,6 +48,8 @@ export default function SnapStudyHomeDashboard({
       ]);
       if (!active) return;
       setSessions(Array.isArray(saved) ? [...saved].sort((a, b) => b.createdAt - a.createdAt) : []);
+      const entitlement = await loadPlusEntitlement();
+      if (active) setPlusEntitlement(entitlement);
       setDailyGoal(Math.max(1, Math.min(5, Number(goal) || 2)));
       if (user.data.user) {
         const { data } = await supabase.from("profiles").select("current_streak").eq("id", user.data.user.id).maybeSingle();
@@ -111,9 +115,18 @@ export default function SnapStudyHomeDashboard({
           <Text style={s.greeting}>{welcomeLine || name}</Text>
           <Text style={s.subtitle}>{copy.greeting}</Text>
         </View>
-        <Pressable onPress={() => router.push("/account")} style={s.avatar} accessibilityRole="button" accessibilityLabel="Open account">
-          {avatarUrl ? <Image source={{ uri: avatarUrl }} style={s.avatarImage} /> : <Text style={s.avatarText}>{name[0]?.toUpperCase() || "S"}</Text>}
-        </Pressable>
+        <View style={s.headerActions}>
+          {plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
+            <Ionicons name="sparkles" size={14} color="#FFFFFF" />
+            <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
+          </Pressable> : null}
+          <Pressable onPress={() => router.push("/notifications")} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
+            <Ionicons name="notifications-outline" size={20} color={c.text} />
+          </Pressable>
+          <Pressable onPress={() => router.push("/account")} style={s.avatar} accessibilityRole="button" accessibilityLabel="Open account">
+            {avatarUrl ? <Image source={{ uri: avatarUrl }} style={s.avatarImage} /> : <Text style={s.avatarText}>{name[0]?.toUpperCase() || "S"}</Text>}
+          </Pressable>
+        </View>
       </View>
 
       <View style={s.mainGrid}>
@@ -228,6 +241,10 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   root: { gap: 24, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCopy: { flex: 1, minWidth: 0 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
+  upgradeButton: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#167FA6", shadowColor: "#167FA6", shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  upgradeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
+  notificationButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   date: { color: c.muted, fontSize: 11, fontWeight: "600", textTransform: "capitalize" },
   greeting: { color: c.text, fontSize: compact ? 25 : 31, lineHeight: compact ? 32 : 39, fontWeight: "800", letterSpacing: -0.8, marginTop: 5 },
   subtitle: { color: c.muted, fontSize: 13, marginTop: 4 },
