@@ -1,3 +1,4 @@
+import { recordWeakTopicAttempt } from "../lib/weak-topic-mastery";
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Animated,Easing,Pressable,SafeAreaView,ScrollView,Share,StyleSheet,View} from "react-native";
@@ -202,12 +203,8 @@ export default function Study(){
    const topic=q.topic||fallbackTopic;
    const idKey=topic+"::"+q.question;
    const list:any[]=await loadStudyData<any[]>("weakTopics",[]);
-   const index=list.findIndex((item:any)=>item.id===idKey);
-   if(index<0&&choice===q.answer)return;
-   const old=index>=0?list[index]:{id:idKey,topic,question:q.question,options:q.options,answer:q.answer,explanation:q.explanation,misses:0,attempts:0,correctStreak:0,mastered:false,lastMissedAt:Date.now()};
-   const next={...old,options:q.options,answer:q.answer,explanation:q.explanation,attempts:(old.attempts||0)+1,lastReviewedAt:Date.now(),correctStreak:choice===q.answer?(old.correctStreak||0)+1:0,misses:(old.misses||0)+(choice===q.answer?0:1),lastMissedAt:choice===q.answer?old.lastMissedAt:Date.now(),mastered:choice===q.answer?(old.mastered||((old.correctStreak||0)+1>=2)):false};
-   if(index>=0)list[index]=next;else list.push(next);
-   await saveStudyData("weakTopics",list);
+   const next=recordWeakTopicAttempt(list,{id:idKey,topic,question:q.question,options:q.options,answer:q.answer,explanation:q.explanation},choice===q.answer);
+   await saveStudyData("weakTopics",next.slice(0,200));
   }catch(e){console.warn("Could not save weak-topic progress",e);}
  }
  const modeIcons:Record<Mode,React.ComponentProps<typeof Ionicons>["name"]>={speed:"flash-outline",matching:"git-compare-outline",summary:"sparkles-outline",flashcards:"copy-outline",quiz:"checkmark-circle-outline",test:"document-text-outline",concepts:"bulb-outline",written:"create-outline",cloze:"text-outline",plan:"calendar-outline",teach:"chatbubble-ellipses-outline",focus:"timer-outline"};
