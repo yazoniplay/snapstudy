@@ -38,6 +38,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
     { href: "/", icon: "home-outline", label: "home" },
     { href: "/study-hub", icon: "book-outline", label: "studyHub", routes: ["/study-hub", "/study", "/focus", "/planner", "/weak-topics", "/library"] },
     { href: "/ai", icon: "sparkles-outline", label: "AI" },
+    { href: "/ai-lab", icon: "flask-outline", label: language === "sv" ? "AI-labb" : language === "ar" ? "مختبر الذكاء الاصطناعي" : "AI Lab" },
     { href: "/history", icon: "albums-outline", label: "history" },
   ];
   const community: Item[] = [
