@@ -22,7 +22,7 @@ export default function Account() {
   const [name, setName] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [confirmSignOut,setConfirmSignOut]=useState(false);
+  const [confirmSignOut,setConfirmSignOut]=useState(false);const [confirmDeleteData,setConfirmDeleteData]=useState(false);const [deletingData,setDeletingData]=useState(false);
   const [signingOut,setSigningOut]=useState(false);
   const [colorDraft, setColorDraft] = useState(accentColor);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -128,6 +128,18 @@ export default function Account() {
   }
 
 
+  async function deleteMyData(){
+    setDeletingData(true);
+    try{
+      const {data,error}=await supabase.functions.invoke("delete-my-data");
+      if(error)throw error;
+      if(data?.success!==true)throw new Error(data?.error||"Deletion was not confirmed.");
+      await supabase.auth.signOut();
+      setConfirmDeleteData(false);
+      router.replace("/auth");
+    }catch(error:any){Alert.alert("Deletion failed",error?.message||"Your data could not be fully deleted. Contact support before trying again.");}
+    finally{setDeletingData(false);}
+  }
   async function signOut() {
     setSigningOut(true);
     const { error } = await supabase.auth.signOut();
@@ -327,17 +339,18 @@ export default function Account() {
           <Text style={s.cardText}>{t("sessionSub")}</Text>
           <Pressable style={s.secondary} onPress={sendPasswordReset}><Text style={s.secondaryText}>{language==="sv"?"Skicka länk för lösenordsåterställning":"Send password reset link"}</Text></Pressable>
           <Pressable style={s.secondary} onPress={exportStudyData}><Text style={s.secondaryText}>{language==="sv"?"Exportera mina studiedata":"Export my study data"}</Text></Pressable>
-          <Text style={s.cardText}>{language==="sv"?"Exporten innehåller lokalt sparade SnapStudy-inställningar och studiedata.":"The export includes locally stored SnapStudy preferences and study data."}</Text>
-          <Pressable style={s.danger} onPress={()=>setConfirmSignOut(true)}>
-            <Text style={s.dangerText}>{t("signOut")}</Text>
-          </Pressable>
+          <Text style={s.cardText}>{language==="sv"?"Exporten innehåller lokalt sparade SnapStudy-inställningar och studiedata.":"This export contains local preferences and study data only. Full cloud profile and chat export is not yet available."}</Text>
+          <Pressable style={s.danger} onPress={()=>setConfirmDeleteData(true)}><Text style={s.dangerText}>Delete my data</Text></Pressable>
+          <Pressable style={s.danger} onPress={()=>setConfirmSignOut(true)}><Text style={s.dangerText}>{t("signOut")}</Text></Pressable>
         </View>
 
         </>)}
       </ScrollView>
       </View>
       
-    </SafeAreaView>
+    <ConfirmActionModal visible={confirmSignOut} title="Sign out?" message="You’ll need to sign in again to use SnapStudy. Your saved study data will not be deleted." confirmLabel="Sign out" cancelLabel="Stay signed in" busy={signingOut} onCancel={()=>setConfirmSignOut(false)} onConfirm={signOut}/>
+      <ConfirmActionModal visible={confirmDeleteData} title="Delete all my data?" message="Your profile, messages, reactions, avatar and chat images will be permanently deleted. This cannot be undone." confirmLabel="Delete data" cancelLabel="Cancel" busy={deletingData} onCancel={()=>setConfirmDeleteData(false)} onConfirm={deleteMyData}/>
+      </SafeAreaView>
   );
 }
 
