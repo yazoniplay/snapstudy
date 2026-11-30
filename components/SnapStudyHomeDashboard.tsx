@@ -65,6 +65,8 @@ export default function SnapStudyHomeDashboard({
   const entrance = useRef(new Animated.Value(0)).current;
   const notificationMotion = useRef(new Animated.Value(0)).current;
   const createMenuMotion = useRef(new Animated.Value(0)).current;
+  const notificationBackdropMotion = useRef(new Animated.Value(0)).current;
+  const createBackdropMotion = useRef(new Animated.Value(0)).current;
   const scanArrowMotion = useRef(new Animated.Value(0)).current;
   const pasteArrowMotion = useRef(new Animated.Value(0)).current;
   const photoArrowMotion = useRef(new Animated.Value(0)).current;
@@ -72,11 +74,13 @@ export default function SnapStudyHomeDashboard({
     Animated.timing(entrance, { toValue: 1, duration: 720, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [entrance]);
   useEffect(() => {
-    Animated.spring(notificationMotion, { toValue: notificationsOpen ? 1 : 0, useNativeDriver: true, friction: 8, tension: 105 }).start();
-  }, [notificationsOpen, notificationMotion]);
+    Animated.spring(createMenuMotion, { toValue: createMenuOpen ? 1 : 0, useNativeDriver: true, friction: 7, tension: 105 }).start();
+    Animated.timing(createBackdropMotion, { toValue: createMenuOpen ? 1 : 0, duration: createMenuOpen ? 190 : 140, useNativeDriver: true }).start();
+  }, [createMenuOpen, createMenuMotion, createBackdropMotion]);
   useEffect(() => {
-    Animated.spring(createMenuMotion, { toValue: createMenuOpen ? 1 : 0, useNativeDriver: true, friction: 7, tension: 95 }).start();
-  }, [createMenuOpen, createMenuMotion]);
+    Animated.spring(notificationMotion, { toValue: notificationsOpen ? 1 : 0, useNativeDriver: true, friction: 8, tension: 115 }).start();
+    Animated.timing(notificationBackdropMotion, { toValue: notificationsOpen ? 1 : 0, duration: notificationsOpen ? 190 : 140, useNativeDriver: true }).start();
+  }, [notificationsOpen, notificationMotion, notificationBackdropMotion]);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -194,10 +198,10 @@ export default function SnapStudyHomeDashboard({
         </View>
       </View>
 
-      <Modal visible={createMenuOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setCreateMenuOpen(false)}>
+      <Modal visible={createMenuOpen} transparent animationType="none" statusBarTranslucent onRequestClose={() => setCreateMenuOpen(false)}>
         <View style={s.createMenuRoot}>
-          <Pressable style={s.notificationBackdrop} onPress={() => setCreateMenuOpen(false)} />
-          <Animated.View style={[s.createMenuPopup, { opacity: createMenuMotion, transform: [{ translateY: createMenuMotion.interpolate({ inputRange: [0, 1], outputRange: [-28, 0] }) }, { scale: createMenuMotion.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) }] }]}>
+          <Animated.View style={[s.notificationBackdrop, { opacity: createBackdropMotion }]}><Pressable style={StyleSheet.absoluteFill} onPress={() => setCreateMenuOpen(false)} /></Animated.View>
+          <Animated.View style={[s.createMenuPopup, { opacity: createMenuMotion, transform: [{ translateY: createMenuMotion.interpolate({ inputRange: [0, 1], outputRange: [-34, 0] }) }, { scale: createMenuMotion.interpolate({ inputRange: [0, 1], outputRange: [0.91, 1] }) }, { rotateX: createMenuMotion.interpolate({ inputRange: [0, 1], outputRange: ["5deg", "0deg"] }) }] }]}>
             <View style={s.notificationPopupHeader}>
               <View style={s.notificationPopupTitleRow}>
                 <Ionicons name="sparkles" size={17} color={c.accent} />
@@ -236,10 +240,10 @@ export default function SnapStudyHomeDashboard({
         </View>
       </Modal>
 
-      <Modal visible={notificationsOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setNotificationsOpen(false)}>
+      <Modal visible={notificationsOpen} transparent animationType="none" statusBarTranslucent onRequestClose={() => setNotificationsOpen(false)}>
         <View style={s.notificationModalRoot}>
-          <Pressable style={s.notificationBackdrop} onPress={() => setNotificationsOpen(false)} />
-          <Animated.View style={[s.notificationPopup, { opacity: notificationMotion, transform: [{ translateY: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
+          <Animated.View style={[s.notificationBackdrop, { opacity: notificationBackdropMotion }]}><Pressable style={StyleSheet.absoluteFill} onPress={() => setNotificationsOpen(false)} /></Animated.View>
+          <Animated.View style={[s.notificationPopup, { opacity: notificationMotion, transform: [{ translateY: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }, { rotateX: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: ["3deg", "0deg"] }) }] }]}>
             <View style={s.notificationPopupHeader}>
               <View style={s.notificationPopupTitleRow}>
                 <Ionicons name="notifications" size={17} color={c.accent} />
@@ -405,7 +409,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   createMenuTitle: { color: c.text, fontSize: 14, fontWeight: "900" },
   createMenuDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
   notificationModalRoot: { flex: 1, alignItems: "flex-end", paddingTop: 72, paddingRight: 20 },
-  notificationBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(5,18,30,0.22)" },
+  notificationBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(5,18,30,0.28)" },
   notificationPopup: { width: 320, maxWidth: "90%", borderRadius: 19, padding: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 12 },
   notificationPopupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.border },
   notificationPopupTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
