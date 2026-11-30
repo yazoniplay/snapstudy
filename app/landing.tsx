@@ -79,6 +79,7 @@ export default function Landing() {
             <Animated.View style={[s.previewFloat,{ transform:[{ translateY: previewFloat.interpolate({ inputRange:[0,1], outputRange:[0,-9] }) }, { rotate: previewFloat.interpolate({ inputRange:[0,1], outputRange:["0deg","-1deg"] }) }] }]}><Ionicons name="checkmark-circle" size={18} color="#20BFC0"/><View><Text style={s.floatTitle}>One place to learn</Text><Text style={s.floatSub}>Notes → practice → progress</Text></View></Animated.View>
           </View>
       </Animated.View>
+      </Animated.View>
 
       <View style={s.valueStrip}>
         <View style={s.valueItem}><Ionicons name="document-text-outline" size={18} color={c.accent}/><Text style={s.valueText}>Your own materials</Text></View>
