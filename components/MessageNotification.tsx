@@ -17,31 +17,46 @@ export default function MessageNotification(){
   useEffect(()=>{
     let alive=true;
     let channel:any=null;
+    let generation=0;
     const start=async()=>{
+      const current=++generation;
+      const previous=channel;
+      channel=null;
+      if(previous) await supabase.removeChannel(previous);
       const {data:{user}}=await supabase.auth.getUser();
-      if(!alive||!user)return;
-      channel=supabase.channel("snapstudy-incoming-message-"+user.id)
-        .on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async(payload:any)=>{
-          const message=payload.new;
-          if(!message||message.sender_id===user.id||!message.friendship_id)return;
-          const {data:friendship}=await supabase.from("friendships").select("id,user_a,user_b,status").eq("id",message.friendship_id).eq("status","accepted").maybeSingle();
-          if(!friendship)return;
-          if(message.id)await supabase.from("messages").update({delivered_at:new Date().toISOString()}).eq("id",message.id).is("delivered_at",null);
-          const friendId=friendship.user_a===user.id?friendship.user_b:friendship.user_a;
-          const {data:profile}=await supabase.from("profiles").select("display_name,username").eq("id",friendId).maybeSingle();
-          const name=profile?.display_name||profile?.username||"Study buddy";
-          const body=message.message_type==="image"?"📷 Sent you a photo":message.message_type==="gift"?"🎁 Sent you a gift":String(message.body||"New message");
-          if(!alive)return;
-          setNotice({friendshipId:message.friendship_id,friendId,name,body});
-          if(timer.current)clearTimeout(timer.current);
-          opacity.setValue(0);
-          Animated.timing(opacity,{toValue:1,duration:190,useNativeDriver:true}).start();
-          timer.current=setTimeout(()=>Animated.timing(opacity,{toValue:0,duration:180,useNativeDriver:true}).start(({finished})=>{if(finished&&alive)setNotice(null);}),6500);
-        }).subscribe();
+      if(!alive||current!==generation||!user)return;
+      const nextChannel=supabase.channel("snapstudy-incoming-message-"+user.id);
+      nextChannel.on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},async(payload:any)=>{
+        const message=payload.new;
+        if(!message||message.sender_id===user.id||!message.friendship_id)return;
+        const {data:friendship}=await supabase.from("friendships").select("id,user_a,user_b,status").eq("id",message.friendship_id).eq("status","accepted").maybeSingle();
+        if(!friendship)return;
+        if(message.id)await supabase.from("messages").update({delivered_at:new Date().toISOString()}).eq("id",message.id).is("delivered_at",null);
+        const friendId=friendship.user_a===user.id?friendship.user_b:friendship.user_a;
+        const {data:profile}=await supabase.from("profiles").select("display_name,username").eq("id",friendId).maybeSingle();
+        const name=profile?.display_name||profile?.username||"Study buddy";
+        const body=message.message_type==="image"?"📷 Sent you a photo":message.message_type==="gift"?"🎁 Sent you a gift":String(message.body||"New message");
+        if(!alive||current!==generation)return;
+        setNotice({friendshipId:message.friendship_id,friendId,name,body});
+        if(timer.current)clearTimeout(timer.current);
+        opacity.setValue(0);
+        Animated.timing(opacity,{toValue:1,duration:190,useNativeDriver:true}).start();
+        timer.current=setTimeout(()=>Animated.timing(opacity,{toValue:0,duration:180,useNativeDriver:true}).start(({finished})=>{if(finished&&alive)setNotice(null);}),6500);
+      });
+      if(!alive||current!==generation){await supabase.removeChannel(nextChannel);return;}
+      channel=nextChannel;
+      await nextChannel.subscribe();
     };
-    start();
-    const {data:authListener}=supabase.auth.onAuthStateChange(()=>{if(channel)supabase.removeChannel(channel);channel=null;start();});
-    return ()=>{alive=false;authListener.subscription.unsubscribe();if(channel)supabase.removeChannel(channel);if(timer.current)clearTimeout(timer.current);};
+    const {data:authListener}=supabase.auth.onAuthStateChange((event)=>{
+      if(event==="INITIAL_SESSION"||event==="SIGNED_IN"||event==="SIGNED_OUT") void start();
+    });
+    return ()=>{
+      alive=false;
+      generation++;
+      authListener.subscription.unsubscribe();
+      if(channel)void supabase.removeChannel(channel);
+      if(timer.current)clearTimeout(timer.current);
+    };
   },[opacity]);
   if(!notice)return null;
   const open=()=>{const item=notice;setNotice(null);if(timer.current)clearTimeout(timer.current);router.push({pathname:"/chat",params:{friendshipId:item.friendshipId,friendId:item.friendId,name:item.name}});};
