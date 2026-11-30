@@ -13,6 +13,7 @@ import { useLanguage } from "../lib/language";
 import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
+type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; is_read: boolean };
 
 function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel }: {
   children: ReactNode; style?: any; onPress?: () => void; disabled?: boolean;
@@ -54,6 +55,9 @@ export default function SnapStudyHomeDashboard({
   const [dailyGoal, setDailyGoal] = useState(2);
   const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [announcements, setAnnouncements] = useState<AnnouncementPreview[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const unreadCount = announcements.filter(item => !item.is_read).length;
   const entrance = useRef(new Animated.Value(0)).current;
   const notificationMotion = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -73,6 +77,15 @@ export default function SnapStudyHomeDashboard({
       ]);
       if (!active) return;
       setSessions(Array.isArray(saved) ? [...saved].sort((a, b) => b.createdAt - a.createdAt) : []);
+      const [announcementResult, userResult] = await Promise.all([
+        supabase.from("announcements").select("id,title,summary,published_at").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(8),
+        supabase.auth.getUser(),
+      ]);
+      if (active && announcementResult.data && userResult.data.user) {
+        const { data: readRows } = await supabase.from("announcement_reads").select("announcement_id").eq("user_id", userResult.data.user.id);
+        const readIds = new Set((readRows || []).map((row: any) => row.announcement_id));
+        setAnnouncements(announcementResult.data.map((item: any) => ({ ...item, is_read: readIds.has(item.id) })));
+      }
       const entitlement = await loadPlusEntitlement();
       if (active) setPlusEntitlement(entitlement);
       setDailyGoal(Math.max(1, Math.min(5, Number(goal) || 2)));
@@ -119,6 +132,18 @@ export default function SnapStudyHomeDashboard({
   };
 
   const openSession = (id: string) => router.push({ pathname: "/study", params: { id } });
+  const openAnnouncement = async (item: AnnouncementPreview) => {
+    const user = await supabase.auth.getUser();
+    if (user.data.user) {
+      await supabase.from("announcement_reads").upsert(
+        { announcement_id: item.id, user_id: user.data.user.id },
+        { onConflict: "announcement_id,user_id" },
+      );
+    }
+    setAnnouncements(current => current.map(row => row.id === item.id ? { ...row, is_read: true } : row));
+    setNotificationsOpen(false);
+    router.push({ pathname: "/announcement", params: { id: item.id } });
+  };
   const aiFeatures = [
     { title: sv ? "AI-studiecoach" : ar ? "مدرب الدراسة الذكي" : "AI study coach", desc: sv ? "Få hjälp steg för steg" : "Get guided explanations", icon: "chatbubbles-outline", route: "/ai-coach", tone: "#20BFC0" },
     { title: sv ? "Flashcards" : "AI flashcards", desc: sv ? "Minneskort från dina ämnen" : "Turn topics into memory cards", icon: "albums-outline", route: "/ai-flashcards", tone: "#167FA6" },
@@ -147,6 +172,7 @@ export default function SnapStudyHomeDashboard({
           </Pressable> : null}
           <MotionPressable onPress={() => setNotificationsOpen(true)} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
             <Ionicons name="notifications-outline" size={20} color={c.text} />
+            {unreadCount > 0 ? <View style={s.notificationDot}><Text style={s.notificationDotText}>{unreadCount > 9 ? "9+" : unreadCount}</Text></View> : null}
           </MotionPressable>
           <MotionPressable onPress={() => router.push("/account")} style={s.avatar} accessibilityRole="button" accessibilityLabel="Open account">
             {avatarUrl ? <Image source={{ uri: avatarUrl }} style={s.avatarImage} /> : <Text style={s.avatarText}>{name[0]?.toUpperCase() || "S"}</Text>}
@@ -167,10 +193,22 @@ export default function SnapStudyHomeDashboard({
                 <Ionicons name="close" size={18} color={c.muted} />
               </Pressable>
             </View>
-            <View style={s.notificationEmpty}>
-              <View style={s.notificationEmptyIcon}><Ionicons name="checkmark-done-outline" size={23} color={c.accent} /></View>
-              <Text style={s.notificationEmptyTitle}>{sv ? "Allt är uppdaterat" : ar ? "لا توجد إشعارات جديدة" : "You're all caught up"}</Text>
-              <Text style={s.notificationEmptyText}>{sv ? "Nya aviseringar visas här." : ar ? "ستظهر الإشعارات الجديدة هنا." : "New notifications will appear here."}</Text>
+            <View style={s.notificationList}>
+              {announcements.length ? announcements.map(item => (
+                <Pressable key={item.id} onPress={() => openAnnouncement(item)} style={[s.announcementRow, !item.is_read && s.announcementUnread]}>
+                  <View style={s.announcementIcon}><Ionicons name="megaphone-outline" size={18} color={c.accent} /></View>
+                  <View style={s.announcementCopy}>
+                    <Text numberOfLines={2} style={s.announcementTitle}>{(() => { const localized = (item as any).localized_content?.[language]; return localized?.title || item.title; })()}</Text>
+                    <Text numberOfLines={2} style={s.announcementSummary}>{(() => { const localized = (item as any).localized_content?.[language]; return localized?.summary || item.summary; })()}</Text>
+                    <Text style={s.announcementDate}>{new Date(item.published_at).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
+                  </View>
+                  {!item.is_read ? <View style={s.unreadIndicator} /> : <Ionicons name="chevron-forward" size={16} color={c.subtle} />}
+                </Pressable>
+              )) : <View style={s.notificationEmpty}>
+                <View style={s.notificationEmptyIcon}><Ionicons name="checkmark-done-outline" size={23} color={c.accent} /></View>
+                <Text style={s.notificationEmptyTitle}>{sv ? "Allt är uppdaterat" : ar ? "لا توجد إشعارات جديدة" : "You're all caught up"}</Text>
+                <Text style={s.notificationEmptyText}>{sv ? "Nya aviseringar visas här." : ar ? "ستظهر الإشعارات الجديدة هنا." : "New announcements will appear here."}</Text>
+              </View>}
             </View>
           </Animated.View>
         </View>
@@ -298,6 +336,17 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   notificationPopupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.border },
   notificationPopupTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   notificationPopupTitle: { color: c.text, fontSize: 14, fontWeight: "900" },
+  notificationDot: { position: "absolute", right: -3, top: -4, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: "#E15D66", alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: c.bg },
+  notificationDotText: { color: "#FFFFFF", fontSize: 8, fontWeight: "900" },
+  notificationList: { maxHeight: 390, paddingTop: 6 },
+  announcementRow: { minHeight: 76, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 11, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: c.border, borderRadius: 11 },
+  announcementUnread: { backgroundColor: c.accentSoft },
+  announcementIcon: { width: 36, height: 36, borderRadius: 11, backgroundColor: c.surfaceAlt, alignItems: "center", justifyContent: "center" },
+  announcementCopy: { flex: 1, minWidth: 0, gap: 3 },
+  announcementTitle: { color: c.text, fontSize: 11, fontWeight: "900" },
+  announcementSummary: { color: c.muted, fontSize: 9, lineHeight: 13 },
+  announcementDate: { color: c.subtle, fontSize: 8, marginTop: 2 },
+  unreadIndicator: { width: 7, height: 7, borderRadius: 4, backgroundColor: c.accent },
   notificationClose: { width: 29, height: 29, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceAlt },
   notificationEmpty: { alignItems: "center", paddingVertical: 24, paddingHorizontal: 10 },
   notificationEmptyIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center", marginBottom: 12 },
