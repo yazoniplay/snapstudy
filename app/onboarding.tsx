@@ -35,7 +35,7 @@ export default function Onboarding() {
   finally{setBusy(false);}
  }
  return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.wrap}>
-  <View style={s.top}><Text style={s.eyebrow}>LET'S SET YOU UP</Text><Text style={s.step}>0{step+1}<Text style={s.stepTotal}> / 04</Text></Text></View>
+  <View style={s.top}><Text style={s.eyebrow}>LET&apos;S SET YOU UP</Text><Text style={s.step}>0{step+1}<Text style={s.stepTotal}> / 04</Text></Text></View>
   <View style={s.progressTrack}><Animated.View style={[s.progressFill,{width:progressMotion.interpolate({inputRange:[0,1,2,3],outputRange:["25%","50%","75%","100%"]})}]}/></View>
   {step===0?<>
     <Text style={s.title}>What are you studying?</Text><Text style={s.sub}>Choose the subjects you want to focus on first.</Text>
