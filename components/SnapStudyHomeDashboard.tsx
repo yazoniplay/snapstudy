@@ -16,19 +16,21 @@ import { requestMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
 type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; localized_content?: Record<string, { title?: string; summary?: string }>; is_read: boolean };
 
-function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel, onHoverIn, onHoverOut }: {
-  children: ReactNode; style?: any; onPress?: () => void; disabled?: boolean; onHoverIn?: () => void; onHoverOut?: () => void;
+function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel, onHoverIn, onHoverOut, hoverLift = false }: {
+  children: ReactNode; style?: any; onPress?: () => void; disabled?: boolean; onHoverIn?: () => void; onHoverOut?: () => void; hoverLift?: boolean;
   accessibilityRole?: "button"; accessibilityLabel?: string;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
   const lift = useRef(new Animated.Value(0)).current;
+  const hoverY = useRef(new Animated.Value(0)).current;
+  const animateHover = (hovered: boolean) => Animated.spring(hoverY, { toValue: hovered ? -2 : 0, useNativeDriver: true, speed: 24, bounciness: 4 }).start();
   const animate = (pressed: boolean) => Animated.parallel([
     Animated.spring(scale, { toValue: pressed ? 0.965 : 1, useNativeDriver: true, speed: 28, bounciness: 8 }),
     Animated.spring(lift, { toValue: pressed ? 2 : 0, useNativeDriver: true, speed: 25, bounciness: 7 }),
   ]).start();
-  return <Animated.View style={{ transform: [{ scale }, { translateY: lift }] }}>
+  return <Animated.View style={{ transform: [{ scale }, { translateY: Animated.add(lift, hoverY) }] }}>
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel}
-      onPressIn={() => animate(true)} onPressOut={() => animate(false)} onHoverIn={onHoverIn} onHoverOut={onHoverOut} style={style}>{children}</Pressable>
+      onPressIn={() => animate(true)} onPressOut={() => animate(false)} onHoverIn={() => { if (hoverLift) animateHover(true); onHoverIn?.(); }} onHoverOut={() => { if (hoverLift) animateHover(false); onHoverOut?.(); }} style={style}>{children}</Pressable>
   </Animated.View>;
 }
 const cleanPreview = (value: string) => value.replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\[(.*?)\]\((.*?)\)/g, "$1").replace(/\n{2,}/g, " ").trim();
