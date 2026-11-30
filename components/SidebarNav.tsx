@@ -17,6 +17,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [drawerMounted, setDrawerMounted] = useState(false);
+  const drawerMountedRef = useRef(false);
   const sidebarWidth = useRef(new Animated.Value(244)).current;
   const drawerProgress = useRef(new Animated.Value(0)).current;
   const drawerWidth = Math.max(260, Math.min(310, width - 44));
@@ -31,17 +32,17 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
     Animated.spring(sidebarWidth, { toValue: compact ? 68 : 244, useNativeDriver: false, friction: 9, tension: 95 }).start();
   }, [compact, sidebarWidth]);
   useEffect(() => {
-    if (!mobile) { setDrawerMounted(false); drawerProgress.setValue(0); return; }
+    if (!mobile) { drawerMountedRef.current = false; setDrawerMounted(false); drawerProgress.setValue(0); return; }
     if (mobileOpen) {
-      setDrawerMounted(true);
+      if (!drawerMountedRef.current) { drawerMountedRef.current = true; setDrawerMounted(true); }
       drawerProgress.setValue(0);
       Animated.spring(drawerProgress, { toValue: 1, useNativeDriver: true, speed: 22, bounciness: 5 }).start();
-    } else if (drawerMounted) {
+    } else if (drawerMountedRef.current) {
       Animated.timing(drawerProgress, { toValue: 0, duration: 190, useNativeDriver: true }).start(({ finished }) => {
-        if (finished) setDrawerMounted(false);
+        if (finished) { drawerMountedRef.current = false; setDrawerMounted(false); }
       });
     }
-  }, [mobile, mobileOpen, drawerMounted, drawerProgress]);
+  }, [mobile, mobileOpen, drawerProgress]);
   const toggleSidebar = () => {
     const next = !collapsed;
     setCollapsed(next);
@@ -78,7 +79,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   return (
     <>
     {mobile ? <Animated.View pointerEvents={mobileOpen ? "auto" : "none"} style={[s.mobileBackdrop, { opacity: drawerProgress }]}><Pressable onPress={onMobileClose} accessibilityRole="button" accessibilityLabel="Close navigation" style={StyleSheet.absoluteFill} /></Animated.View> : null}
-    <Animated.View style={[s.sidebar, mobile && s.mobileDrawer, { width: mobile ? drawerWidth : sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface, transform: mobile ? [{ translateX: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth - 12, 0] }) }] : undefined }]}>
+    <Animated.View style={[s.sidebar, mobile && s.mobileDrawer, { width: mobile ? drawerWidth : sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface, opacity: mobile ? drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) : 1, transform: mobile ? [{ translateX: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth - 12, 0] }) }, { scale: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.975, 1] }) }] : undefined }]}>
       <View style={[s.topRow, compact && s.compactTopRow]}>
       <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
@@ -106,7 +107,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
 
 const s = StyleSheet.create({
   sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 12, paddingBottom: 12, flexShrink: 0, overflow: "hidden", zIndex: 20 },
-  mobileDrawer: { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 21, elevation: 21, shadowColor: "#000", shadowOpacity: 0.24, shadowRadius: 24, shadowOffset: { width: 6, height: 0 }, borderTopRightRadius: 22, borderBottomRightRadius: 22 },
+  mobileDrawer: { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 21, elevation: 21, paddingTop: 34, paddingBottom: 16, shadowColor: "#000", shadowOpacity: 0.24, shadowRadius: 24, shadowOffset: { width: 6, height: 0 }, borderTopRightRadius: 22, borderBottomRightRadius: 22 },
   mobileBackdrop: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(4,14,24,0.48)", zIndex: 20 },
   topRow: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 10, marginBottom: 18 },
   compactTopRow: { flexDirection: "column", justifyContent: "center", paddingRight: 0, gap: 8 },
