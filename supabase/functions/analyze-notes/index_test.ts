@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { extractJson } from "./index.ts";
+import { extractJson } from "../_shared/extract-json.ts";
 
 Deno.test("extractJson preserves escaped quotes and braces inside strings", () => {
   assertEquals(extractJson(String.raw`{"summary":"He wrote \"}\" ok"}`), String.raw`{"summary":"He wrote \"}\" ok"}`);
