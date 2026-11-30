@@ -1,5 +1,6 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import { useEffect, useRef, useState } from "react";
+import type { ErrorBoundaryProps } from "expo-router";
 import { useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Alert, Animated, Modal, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
@@ -16,6 +17,27 @@ import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { setHomeLoading } from "../lib/home-loading-state";
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  const { colors: c } = useTheme();
+  const { language } = useLanguage();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center", padding: 24 }}>
+      <View style={{ width: "100%", maxWidth: 520, alignSelf: "center", padding: 22, borderRadius: 22, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 12 }}>
+        <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="alert-circle-outline" size={25} color={c.accent} />
+        </View>
+        <Text style={{ color: c.text, fontSize: 19, fontWeight: "800" }}>{language === "sv" ? "Instrumentpanelen kunde inte laddas" : language === "ar" ? "تعذر تحميل لوحة الدراسة" : "The dashboard couldn't load"}</Text>
+        <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>{language === "sv" ? "Ett fel stoppade sidan. Försök igen." : language === "ar" ? "حدث خطأ أثناء تحميل الصفحة. حاول مرة أخرى." : "An error stopped this screen from rendering. Try again."}</Text>
+        <Text selectable style={{ color: c.subtle, fontSize: 10, lineHeight: 15 }}>{error.message}</Text>
+        <Pressable onPress={retry} style={{ minHeight: 46, borderRadius: 13, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: "800" }}>{language === "sv" ? "Försök igen" : language === "ar" ? "حاول مرة أخرى" : "Try again"}</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export default function Home() {
   const { colors:c } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
