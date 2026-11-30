@@ -10,7 +10,7 @@ import { getLevel, getRank, type GamificationState } from "../lib/gamification";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
-import { loadPlusEntitlement, hasPlusFeature, type PlusEntitlement } from "../lib/plus";
+import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
 const cleanPreview = (value: string) => value.replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\[(.*?)\]\((.*?)\)/g, "$1").replace(/\n{2,}/g, " ").trim();
