@@ -172,6 +172,12 @@ export default function SnapStudyAI() {
           if (parsed && typeof parsed.title === "string" && Array.isArray(parsed.cards) && parsed.cards.length >= 2 && parsed.cards.every((card: any) => typeof card.front === "string" && typeof card.back === "string" && card.front.trim() && card.back.trim())) {
             const activity = await saveAIStudyActivity("flashcards", { title: parsed.title, cards: parsed.cards });
             await saveStudyData("snapstudy:ai-flashcards-active", { title: parsed.title, cards: parsed.cards, activityId: activity.id });
+            const setId = "ai-flashcards-" + Date.now();
+            const flashcards = parsed.cards.map((card: any) => ({ question: card.front.trim(), answer: card.back.trim() }));
+            const quiz = flashcards.map((card: any, index: number) => ({ question: card.question, options: [card.answer, ...flashcards.filter((_: any, i: number) => i !== index).map((item: any) => item.answer).slice(0, 3)], answer: 0, explanation: card.answer, topic: parsed.title }));
+            await saveStudyData("session:" + setId, { topic: parsed.title, summary: flashcards.length + " AI-generated flashcards", flashcards, quiz, practiceTest: flashcards.map((card: any) => ({ question: card.question, answer: card.answer })) });
+            const savedSets = await loadStudyData<any[]>("sessions", []);
+            await saveStudyData("sessions", [{ id: setId, topic: parsed.title, summary: flashcards.length + " AI-generated flashcards", createdAt: Date.now() }, ...(Array.isArray(savedSets) ? savedSets.filter((item: any) => item.id !== setId) : [])].slice(0, 200));
             generatedRoute = "/ai-flashcards";
           }
         } else if (guideAt >= 0) {
