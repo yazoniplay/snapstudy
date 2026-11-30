@@ -28,7 +28,7 @@ export default function SnapStudyHomeDashboard({
   const { colors: c, mode } = useTheme();
   const { language } = useLanguage();
   const { width } = useWindowDimensions();
-  const compact = width < 680;
+  const compact = width < 900;
   const s = styles(c, compact, mode === "dark");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [streak, setStreak] = useState(0);
