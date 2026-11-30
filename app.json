@@ -37,6 +37,13 @@
           "imageWidth": 112,
           "backgroundColor": "#F8F5FF"
         }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "SnapStudy uses your microphone so you can speak with your AI study coach.",
+          "speechRecognitionPermission": "SnapStudy uses speech recognition to understand your questions."
+        }
       ]
     ],
     "web": {
