@@ -40,10 +40,11 @@ type Props = {
   onNotes: () => void;
   onPhotos: () => void;
   busy: boolean;
+  onOpenMenu?: () => void;
 };
 
 export default function SnapStudyHomeDashboard({
-  name, avatarUrl, welcomeLine, gameState, onScan, onNotes, onPhotos, busy,
+  name, avatarUrl, welcomeLine, gameState, onScan, onNotes, onPhotos, busy, onOpenMenu,
 }: Props) {
   const { colors: c, mode } = useTheme();
   const { language } = useLanguage();
@@ -174,13 +175,16 @@ export default function SnapStudyHomeDashboard({
 
   return (
     <Animated.View style={[s.root, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }, { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }]}>
-      <View style={s.header}>
-        <View style={s.headerCopy}>
-          <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
-          <Text style={s.greeting}>{welcomeLine || name}</Text>
-          <Text style={s.subtitle}>{copy.greeting}</Text>
+      <View style={[s.header, compact && s.headerCompact]}>
+        <View style={s.headerMain}>
+          {compact ? <Pressable onPress={onOpenMenu} accessibilityRole="button" accessibilityLabel={sv ? "Öppna meny" : ar ? "فتح القائمة" : "Open menu"} style={s.mobileMenuButton}><Ionicons name="menu" size={22} color={c.text}/></Pressable> : null}
+          <View style={s.headerCopy}>
+            <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
+            <Text style={s.greeting}>{welcomeLine || name}</Text>
+            <Text style={s.subtitle}>{copy.greeting}</Text>
+          </View>
         </View>
-        <View style={s.headerActions}>
+        <View style={[s.headerActions, compact && s.headerActionsCompact]}>
           {plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
             <Ionicons name="sparkles" size={14} color="#FFFFFF" />
             <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
@@ -393,8 +397,12 @@ export default function SnapStudyHomeDashboard({
 const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) => StyleSheet.create({
   root: { width: "100%", minWidth: 0, alignSelf: "stretch", gap: 24, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
+  headerCompact: { flexDirection: "column", alignItems: "stretch", gap: 13 },
+  headerMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  mobileMenuButton: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
+  headerActionsCompact: { alignSelf: "flex-end", gap: 8 },
   upgradeButton: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#167FA6", shadowColor: "#167FA6", shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   upgradeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   createQuickButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, borderWidth: 1, borderColor: c.accent, shadowColor: c.accent, shadowOpacity: 0.18, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
@@ -461,8 +469,8 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
-  createGrid: { width: "100%", minWidth: 0, flexDirection: "row", flexWrap: width < 560 ? "wrap" : "nowrap", gap: 16, alignItems: "stretch", alignSelf: "stretch" },
-  createTile: { flex: width < 560 ? undefined : 1, flexBasis: width < 560 ? "100%" : 0, width: width < 560 ? "100%" : undefined, minWidth: 0, height: 190, minHeight: 190, maxHeight: 190, borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderBottomWidth: 2, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.09 : 0.04, shadowRadius: 2, shadowOffset: { width: 0, height: 3 }, elevation: 1, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
+  createGrid: { width: "100%", minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: width < 560 ? 10 : 16, alignItems: "stretch", alignSelf: "stretch" },
+  createTile: { flexGrow: width < 560 ? 1 : 0, flexShrink: 0, flexBasis: width < 560 ? "47%" : 0, width: width < 560 ? "47%" : undefined, minWidth: 0, height: width < 560 ? 174 : 190, minHeight: width < 560 ? 174 : 190, maxHeight: width < 560 ? 174 : 190, borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderBottomWidth: 2, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.09 : 0.04, shadowRadius: 2, shadowOffset: { width: 0, height: 3 }, elevation: 1, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
   scanTile: {},
   pasteTile: {},
   photoTile: {},
@@ -503,7 +511,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   goalFooter: { borderTopWidth: 1, borderTopColor: c.border, marginTop: 14, paddingTop: 12, gap: 10 },
   miniStat: { flexDirection: "row", alignItems: "center", gap: 7 },
   miniStatText: { color: c.muted, fontSize: 10, fontWeight: "700" },
-  aiSection: { width: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 0, marginTop: 30, gap: 11, paddingTop: 16, paddingBottom: 4 },
+  aiSection: { width: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 0, marginTop: compact ? 22 : 30, gap: 11, paddingTop: 14, paddingBottom: 4 },
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 12 },
