@@ -56,6 +56,10 @@ export default function SnapStudyHomeDashboard({
   const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<AnnouncementPreview[]>([]);
+  const [aiGridWidth, setAiGridWidth] = useState(0);
+  const aiColumns = aiGridWidth >= 980 ? 5 : aiGridWidth >= 760 ? 4 : aiGridWidth >= 540 ? 3 : aiGridWidth >= 360 ? 2 : 1;
+  const aiGap = 12;
+  const aiCardWidth = aiGridWidth > 0 ? Math.max(0, (aiGridWidth - aiGap * (aiColumns - 1)) / aiColumns) : undefined;
   const unreadCount = announcements.filter(item => !item.is_read).length;
   const entrance = useRef(new Animated.Value(0)).current;
   const notificationMotion = useRef(new Animated.Value(0)).current;
@@ -323,7 +327,7 @@ export default function SnapStudyHomeDashboard({
       <View style={s.aiSection}>
         <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI tools" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI tools"}</Text><Text style={s.aiBadge}>AI</Text></View>
         <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
-        <View style={s.aiGrid}>{aiFeatures.map((feature, index) => <MotionPressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></MotionPressable>)}</View>
+        <View style={s.aiGrid} onLayout={event => { const measured = event.nativeEvent.layout.width; setAiGridWidth(current => Math.abs(current - measured) > 1 ? measured : current); }}>{aiFeatures.map((feature, index) => <MotionPressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, aiCardWidth !== undefined ? { width: aiCardWidth, flexBasis: aiCardWidth } : null, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></MotionPressable>)}</View>
       </View>
     </Animated.View>
   );
@@ -436,7 +440,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 12 },
-  aiFeature: { flexGrow: 1, flexShrink: 1, flexBasis: width < 480 ? "100%" : compact ? "48%" : width >= 1280 ? "17%" : "30%", minWidth: 0, minHeight: 156, height: "100%", borderRadius: 19, paddingVertical: 17, paddingHorizontal: 18, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 9, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
+  aiFeature: { flexGrow: 0, flexShrink: 0, minWidth: 0, minHeight: 156, height: "100%", borderRadius: 19, paddingVertical: 17, paddingHorizontal: 18, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 9, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
   aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },
   aiFeatureIcon: { width: 39, height: 39, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 9 },
   aiFeatureTitle: { color: c.text, fontSize: 12, fontWeight: "900", lineHeight: 16, paddingRight: 13, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
