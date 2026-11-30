@@ -49,10 +49,10 @@ as $$
       else 'Student ' || (1000 + mod(abs(hashtextextended(p.id::text,0)),9000))::text end,
     case when p.show_name_avatar then p.username else null end,
     case when p.show_name_avatar then p.avatar_url else null end,
-    case when p.show_streak_xp then coalesce(p.weekly_xp,0) else 0 end,
+    case when p.show_streak_xp then coalesce(p.weekly_xp,0) else null end,
     p.weekly_league,
-    case when p.show_streak_xp then coalesce(p.current_streak,0) else 0 end,
-    case when p.show_streak_xp then coalesce(p.longest_streak,0) else 0 end
+    case when p.show_streak_xp then coalesce(p.current_streak,0) else null end,
+    case when p.show_streak_xp then coalesce(p.longest_streak,0) else null end
   from public.profiles p
   where auth.uid() is not null
     and p.leaderboard_opt_in is true
