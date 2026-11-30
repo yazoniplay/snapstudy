@@ -11,7 +11,6 @@ import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
-import { requestMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
 type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; localized_content?: Record<string, { title?: string; summary?: string }>; is_read: boolean };
@@ -179,11 +178,10 @@ export default function SnapStudyHomeDashboard({
     <Animated.View style={[s.root, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }, { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }]}>
       <View style={[s.header, compact && s.headerCompact]}>
         <View style={s.headerMain}>
-          {compact ? <Pressable onPress={requestMobileSidebarOpen} accessibilityRole="button" accessibilityLabel={sv ? "Öppna meny" : ar ? "فتح القائمة" : "Open menu"} style={s.mobileMenuButton}><Ionicons name="menu" size={22} color={c.text}/></Pressable> : null}
           <View style={s.headerCopy}>
             <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
-            <Text style={s.headerWelcome}>{welcomeLine || name}</Text>
-            <Text style={s.greeting}>{copy.greeting}</Text>
+            <Text style={s.headerWelcome}>{compact ? (sv ? "Välkommen tillbaka" : ar ? "مرحبًا بعودتك" : "WELCOME BACK") : (welcomeLine || name)}</Text>
+            <Text style={s.greeting}>{compact ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
           </View>
         </View>
         <View style={[s.headerActions, compact && s.headerActionsCompact]}>
@@ -280,6 +278,99 @@ export default function SnapStudyHomeDashboard({
         </View>
       </Modal>
 
+      {compact ? (
+        <View style={s.mobileHome}>
+          <View style={s.mobileSectionHeading}>
+            <Text style={s.mobileSectionTitle}>{sv ? "Fortsätt lära dig" : ar ? "تابع التعلم" : "Continue learning"}</Text>
+            <Text style={s.mobileSectionHint}>{latest ? copy.continueDesc : copy.noRecentDesc}</Text>
+          </View>
+          {latest ? (
+            <GlassSurface style={s.mobileContinueShell} intensity={34} radius={23}>
+              <MotionPressable hoverLift onPress={() => openSession(latest.id)} style={s.mobileContinueCard}>
+                <View style={s.mobileContinueTop}>
+                  <View style={s.mobileContinueIcon}><Ionicons name="book" size={21} color={c.accent}/></View>
+                  <View style={s.mobileContinueMeta}><Text style={s.mobileContinueEyebrow}>{sv ? "SENAST ÖPPNAD" : ar ? "آخر مجموعة" : "RECENT STUDY SET"}</Text><Text style={s.mobileContinueDate}>{new Date(latest.createdAt).toLocaleDateString(locale,{month:"short",day:"numeric"})}</Text></View>
+                  <Ionicons name="arrow-up-right" size={19} color={c.accent}/>
+                </View>
+                <Text numberOfLines={2} style={s.mobileContinueTitle}>{latest.topic || "Study set"}</Text>
+                <Text numberOfLines={2} style={s.mobileContinueSummary}>{latest.summary ? cleanPreview(latest.summary) : copy.continueDesc}</Text>
+                <View style={s.mobileContinueBottom}>
+                  <View style={s.mobileContinueButton}><Text style={s.mobileContinueButtonText}>{copy.open}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent}/></View>
+                  <Text style={s.mobileContinueMetaText}>{sessions.length} {copy.sessions}</Text>
+                </View>
+              </MotionPressable>
+            </GlassSurface>
+          ) : (
+            <GlassSurface style={s.mobileContinueShell} intensity={26} radius={23}>
+              <View style={s.mobileEmptyContinue}>
+                <View style={s.mobileContinueIcon}><Ionicons name="book-outline" size={21} color={c.accent}/></View>
+                <Text style={s.mobileContinueTitle}>{copy.first}</Text>
+                <Text style={s.mobileContinueSummary}>{copy.noRecentDesc}</Text>
+                <Pressable onPress={() => setCreateMenuOpen(true)} style={s.mobileContinueButton}><Text style={s.mobileContinueButtonText}>{copy.first}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent}/></Pressable>
+              </View>
+            </GlassSurface>
+          )}
+
+          <View style={s.mobileSectionHeading}>
+            <View><Text style={s.mobileSectionTitle}>{sv ? "Skapa ett studiepaket" : ar ? "أنشئ مجموعة دراسية" : "Create a study set"}</Text><Text style={s.mobileSectionHint}>{sv ? "Välj hur du vill börja" : "Start with your notes, text or photos"}</Text></View>
+            <Pressable onPress={() => setCreateMenuOpen(true)} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{sv ? "Alla sätt" : "All options"}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
+          </View>
+          <View style={s.mobileCreateGrid}>
+            <MotionPressable hoverLift disabled={busy} onPress={onScan} style={[s.mobileCreateCard,s.mobileCreateScan]}>
+              <View style={s.mobileCreateIcon}><Ionicons name="camera-outline" size={22} color="#167FA6"/></View>
+              <Text style={s.mobileCreateTitle}>{sv ? "Skanna anteckningar" : "Scan notes"}</Text>
+              <Text style={s.mobileCreateDesc}>{sv ? "Använd kameran" : "Use your camera"}</Text>
+            </MotionPressable>
+            <MotionPressable hoverLift disabled={busy} onPress={() => setCreateMenuOpen(true)} style={[s.mobileCreateCard,s.mobileCreateImport]}>
+              <View style={s.mobileCreateIcon}><Ionicons name="file-tray-outline" size={22} color="#159B98"/></View>
+              <Text style={s.mobileCreateTitle}>{sv ? "Importera material" : "Import material"}</Text>
+              <Text style={s.mobileCreateDesc}>{sv ? "Text eller bilder" : "Text or photos"}</Text>
+            </MotionPressable>
+          </View>
+
+          <GlassSurface style={s.mobileGoalShell} intensity={22} radius={19}>
+            <View style={s.mobileGoalCard}>
+              <View style={s.mobileGoalTop}>
+                <View style={s.mobileGoalIcon}><Ionicons name="flag-outline" size={17} color={c.accent}/></View>
+                <View style={s.mobileGoalCopy}><Text style={s.mobileGoalTitle}>{sv ? "Dagens mål" : ar ? "هدف اليوم" : "Today's goal"}</Text><Text style={s.mobileGoalSub}>{todaySessions >= dailyGoal ? copy.done : (dailyGoal - todaySessions) + " " + copy.left}</Text></View>
+                <Text style={s.mobileGoalCount}>{Math.min(todaySessions,dailyGoal)}<Text style={s.mobileGoalTotal}>/{dailyGoal}</Text></Text>
+              </View>
+              <View style={s.mobileGoalTrack}><View style={[s.mobileGoalFill,{width:Math.min(100,todaySessions/dailyGoal*100)+"%"}]}/></View>
+              <View style={s.mobileGoalFooter}><Text style={s.mobileGoalMeta}>🔥 {streak} {copy.streak}</Text><Text style={s.mobileGoalMeta}>{copy.level} {level.level} · {rank.title}</Text></View>
+            </View>
+          </GlassSurface>
+
+          <View style={s.mobileSectionHeading}>
+            <Text style={s.mobileSectionTitle}>{copy.recent}</Text>
+            <Pressable onPress={() => router.push("/library")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{copy.all}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
+          </View>
+          <View style={s.mobileRecentCard}>
+            {sessions.length ? sessions.slice(0,3).map((item,index) => (
+              <Pressable key={item.id} onPress={() => openSession(item.id)} style={[s.mobileRecentRow,index===Math.min(sessions.length,3)-1&&s.mobileRecentLast]}>
+                <View style={s.mobileRecentIcon}><Ionicons name="layers-outline" size={17} color={c.accent}/></View>
+                <View style={s.mobileRecentCopy}><Text numberOfLines={1} style={s.mobileRecentTitle}>{item.topic || "Study set"}</Text><Text style={s.mobileRecentDate}>{new Date(item.createdAt).toLocaleDateString(locale,{month:"short",day:"numeric"})}</Text></View>
+                <Ionicons name="chevron-forward" size={17} color={c.subtle}/>
+              </Pressable>
+            )) : <Text style={s.mobileRecentEmpty}>{copy.empty}</Text>}
+          </View>
+
+          <View style={s.mobileSectionHeading}>
+            <View><Text style={s.mobileSectionTitle}>{sv ? "AI för ditt lärande" : ar ? "أدوات الدراسة الذكية" : "AI for your learning"}</Text><Text style={s.mobileSectionHint}>{sv ? "Verktyg som hjälper dig framåt" : "A little help with your next study session"}</Text></View>
+            <Pressable onPress={() => router.push("/ai-lab")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{sv ? "Visa alla" : "See all"}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
+          </View>
+          <View style={s.mobileAIGrid}>
+            {aiFeatures.slice(0,2).map(feature => (
+              <MotionPressable key={feature.route} hoverLift onPress={() => router.push(feature.route as any)} style={s.mobileAICard}>
+                <View style={[s.mobileAIIcon,{backgroundColor:feature.tone+"20",borderColor:feature.tone+"45"}]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View>
+                <Text numberOfLines={1} style={s.mobileAITitle}>{feature.title}</Text>
+                <Text numberOfLines={2} style={s.mobileAIDesc}>{feature.desc}</Text>
+                <View style={s.mobileAIArrow}><Ionicons name="arrow-up-right" size={16} color={c.accent}/></View>
+              </MotionPressable>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <>
       <View style={s.mainGrid}>
         <View style={s.primaryColumn}>
           <View style={s.sectionHeading}>
@@ -392,19 +483,78 @@ export default function SnapStudyHomeDashboard({
         <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
         <View style={s.aiGrid} onLayout={event => { const measured = event.nativeEvent.layout.width; setAiGridWidth(current => Math.abs(current - measured) > 1 ? measured : current); }}>{aiFeatures.map((feature, index) => <MotionPressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, aiCardWidth !== undefined ? { width: aiCardWidth, flexBasis: aiCardWidth } : null, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle} numberOfLines={2}>{feature.title}</Text><Text style={s.aiFeatureDesc} numberOfLines={2}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></MotionPressable>)}</View>
       </View>
+
+        </>
+      )}
     </Animated.View>
   );
 }
 
 const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) => StyleSheet.create({
+
+  mobileHome: { width:"100%", minWidth:0, gap:21, paddingBottom:10 },
+  mobileSectionHeading: { gap:4, marginTop:2 },
+  mobileSectionTitle: { color:c.text, fontSize:18, lineHeight:23, fontWeight:"800", letterSpacing:-0.35 },
+  mobileSectionHint: { color:c.muted, fontSize:11, lineHeight:16, marginTop:2 },
+  mobileSeeAll: { flexDirection:"row", alignItems:"center", gap:3, paddingVertical:5 },
+  mobileSeeAllText: { color:c.accent, fontSize:11, fontWeight:"700" },
+  mobileContinueShell: { borderRadius:23, shadowColor:"#0B3550", shadowOpacity:dark?0.18:0.10, shadowRadius:12, shadowOffset:{width:0,height:7}, elevation:5 },
+  mobileContinueCard: { padding:17, gap:9, borderRadius:23, borderWidth:1, borderColor:dark?"rgba(168,229,242,0.28)":"rgba(22,127,166,0.18)", backgroundColor:dark?"rgba(12,39,59,0.58)":"rgba(255,255,255,0.72)", transform:[{perspective:900},{rotateX:"1.2deg"}] },
+  mobileContinueTop: { flexDirection:"row", alignItems:"center", gap:10 },
+  mobileContinueIcon: { width:42, height:42, borderRadius:14, backgroundColor:c.accentSoft, alignItems:"center", justifyContent:"center", borderWidth:1, borderColor:dark?"rgba(168,229,242,0.22)":"rgba(22,127,166,0.14)" },
+  mobileContinueMeta: { flex:1, gap:3 },
+  mobileContinueEyebrow: { color:c.accent, fontSize:9, fontWeight:"900", letterSpacing:1.05 },
+  mobileContinueDate: { color:c.muted, fontSize:10 },
+  mobileContinueTitle: { color:c.text, fontSize:19, lineHeight:25, fontWeight:"800", letterSpacing:-0.4, marginTop:2 },
+  mobileContinueSummary: { color:c.muted, fontSize:11, lineHeight:17 },
+  mobileContinueBottom: { flexDirection:"row", alignItems:"center", justifyContent:"space-between", marginTop:4 },
+  mobileContinueButton: { minHeight:39, paddingHorizontal:14, borderRadius:12, backgroundColor:c.accent, flexDirection:"row", alignItems:"center", justifyContent:"center", gap:8, alignSelf:"flex-start", shadowColor:c.accent, shadowOpacity:0.2, shadowRadius:6, shadowOffset:{width:0,height:3}, elevation:3 },
+  mobileContinueButtonText: { color:c.onAccent, fontSize:11, fontWeight:"800" },
+  mobileContinueMetaText: { color:c.muted, fontSize:10, fontWeight:"600" },
+  mobileEmptyContinue: { padding:18, gap:10, alignItems:"flex-start" },
+  mobileCreateGrid: { flexDirection:"row", gap:11, alignItems:"stretch" },
+  mobileCreateCard: { flex:1, minWidth:0, minHeight:132, padding:14, borderRadius:18, borderWidth:1, borderBottomWidth:3, justifyContent:"space-between", gap:9, shadowColor:"#0B3550", shadowOpacity:dark?0.15:0.09, shadowRadius:7, shadowOffset:{width:0,height:5}, elevation:4, transform:[{perspective:850},{rotateX:"1.5deg"}] },
+  mobileCreateScan: { backgroundColor:dark?"rgba(14,54,78,0.86)":"#F5FBFE", borderColor:dark?"rgba(91,180,210,0.38)":"#C9E4EF", borderBottomColor:"#167FA6" },
+  mobileCreateImport: { backgroundColor:dark?"rgba(13,66,66,0.82)":"#F1FBF8", borderColor:dark?"rgba(73,194,177,0.34)":"#C8EAE3", borderBottomColor:"#20A69A" },
+  mobileCreateIcon: { width:42, height:42, borderRadius:13, backgroundColor:c.surface, borderWidth:1, borderColor:c.border, alignItems:"center", justifyContent:"center", shadowColor:"#0B3550", shadowOpacity:0.08, shadowRadius:4, shadowOffset:{width:0,height:2}, elevation:2 },
+  mobileCreateTitle: { color:c.text, fontSize:13, fontWeight:"800", lineHeight:17 },
+  mobileCreateDesc: { color:c.muted, fontSize:10, lineHeight:14 },
+  mobileGoalShell: { borderRadius:19, shadowColor:"#0B3550", shadowOpacity:dark?0.14:0.08, shadowRadius:9, shadowOffset:{width:0,height:4}, elevation:3 },
+  mobileGoalCard: { padding:14, borderRadius:19, backgroundColor:dark?"rgba(12,39,59,0.52)":"rgba(255,255,255,0.62)", borderWidth:1, borderColor:c.border },
+  mobileGoalTop: { flexDirection:"row", alignItems:"center", gap:10 },
+  mobileGoalIcon: { width:34, height:34, borderRadius:11, backgroundColor:c.accentSoft, alignItems:"center", justifyContent:"center" },
+  mobileGoalCopy: { flex:1, gap:2 },
+  mobileGoalTitle: { color:c.text, fontSize:12, fontWeight:"800" },
+  mobileGoalSub: { color:c.muted, fontSize:10 },
+  mobileGoalCount: { color:c.text, fontSize:19, fontWeight:"900" },
+  mobileGoalTotal: { color:c.muted, fontSize:11, fontWeight:"700" },
+  mobileGoalTrack: { height:6, borderRadius:6, backgroundColor:c.surfaceAlt, overflow:"hidden", marginTop:12 },
+  mobileGoalFill: { height:"100%", borderRadius:6, backgroundColor:c.accent },
+  mobileGoalFooter: { flexDirection:"row", justifyContent:"space-between", gap:8, marginTop:10 },
+  mobileGoalMeta: { color:c.muted, fontSize:9, fontWeight:"600" },
+  mobileRecentCard: { borderRadius:17, paddingHorizontal:13, backgroundColor:c.surface, borderWidth:1, borderBottomWidth:2, borderColor:c.border, borderBottomColor:dark?"rgba(168,229,242,0.3)":"rgba(22,127,166,0.22)", shadowColor:"#0B3550", shadowOpacity:dark?0.12:0.06, shadowRadius:7, shadowOffset:{width:0,height:4}, elevation:2 },
+  mobileRecentRow: { minHeight:59, flexDirection:"row", alignItems:"center", gap:10, borderBottomWidth:1, borderBottomColor:c.border, paddingVertical:9 },
+  mobileRecentLast: { borderBottomWidth:0 },
+  mobileRecentIcon: { width:34, height:34, borderRadius:11, backgroundColor:c.accentSoft, alignItems:"center", justifyContent:"center" },
+  mobileRecentCopy: { flex:1, minWidth:0, gap:3 },
+  mobileRecentTitle: { color:c.text, fontSize:11, fontWeight:"800" },
+  mobileRecentDate: { color:c.muted, fontSize:9 },
+  mobileRecentEmpty: { color:c.muted, fontSize:11, paddingVertical:17 },
+  mobileAIGrid: { flexDirection:"row", gap:11 },
+  mobileAICard: { flex:1, minWidth:0, minHeight:124, padding:13, borderRadius:17, borderWidth:1, borderBottomWidth:3, borderColor:dark?"rgba(168,229,242,0.25)":"rgba(22,127,166,0.18)", borderBottomColor:dark?"rgba(32,191,192,0.55)":"rgba(22,127,166,0.28)", backgroundColor:dark?"rgba(12,39,59,0.68)":"rgba(255,255,255,0.78)", justifyContent:"space-between", shadowColor:"#0B3550", shadowOpacity:dark?0.13:0.07, shadowRadius:7, shadowOffset:{width:0,height:4}, elevation:3, transform:[{perspective:850},{rotateX:"1.2deg"}] },
+  mobileAIIcon: { width:36, height:36, borderRadius:12, borderWidth:1, alignItems:"center", justifyContent:"center" },
+  mobileAITitle: { color:c.text, fontSize:12, fontWeight:"800", paddingRight:15 },
+  mobileAIDesc: { color:c.muted, fontSize:10, lineHeight:14 },
+  mobileAIArrow: { position:"absolute", top:13, right:13 },
+
   root: { width: "100%", minWidth: 0, alignSelf: "stretch", gap: 24, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
-  headerCompact: { flexDirection: "column", alignItems: "stretch", gap: 13 },
+  headerCompact: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
   headerMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
   mobileMenuButton: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
-  headerActionsCompact: { alignSelf: "flex-end", gap: 8 },
+  headerActionsCompact: { alignSelf: "center", gap: 6 },
   upgradeButton: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#167FA6", shadowColor: "#167FA6", shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   upgradeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   createQuickButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, borderWidth: 1, borderColor: c.accent, shadowColor: c.accent, shadowOpacity: 0.18, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
