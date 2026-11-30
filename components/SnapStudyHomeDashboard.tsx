@@ -72,7 +72,7 @@ export default function SnapStudyHomeDashboard({
     Animated.spring(notificationMotion, { toValue: notificationsOpen ? 1 : 0, useNativeDriver: true, friction: 8, tension: 105 }).start();
   }, [notificationsOpen, notificationMotion]);
   useEffect(() => {
-    Animated.spring(createMenuMotion, { toValue: createMenuOpen ? 1 : 0, useNativeDriver: true, friction: 7, tension: 95, mass: 0.8 }).start();
+    Animated.spring(createMenuMotion, { toValue: createMenuOpen ? 1 : 0, useNativeDriver: true, friction: 7, tension: 95 }).start();
   }, [createMenuOpen, createMenuMotion]);
 
   useFocusEffect(useCallback(() => {
