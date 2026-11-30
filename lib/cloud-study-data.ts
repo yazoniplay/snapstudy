@@ -116,9 +116,15 @@ export async function deleteStudySession(sessionId: string): Promise<void> {
       const { error: languageError } = await supabase.from("user_study_data")
         .delete().eq("user_id", authData.user.id).eq("data_key", "session-language:" + sessionId);
       if (languageError) throw languageError;
-      const { error: rowError } = await supabase.from("study_sessions")
-        .delete().eq("id", sessionId).eq("user_id", authData.user.id);
-      if (rowError) throw rowError;
+      // Legacy sessions use millisecond timestamps as IDs (for example
+      // "1791539392108"). The study_sessions.id column is UUID, so only
+      // query that table for IDs that are actually UUIDs.
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId);
+      if (isUuid) {
+        const { error: rowError } = await supabase.from("study_sessions")
+          .delete().eq("id", sessionId).eq("user_id", authData.user.id);
+        if (rowError) throw rowError;
+      }
     }
   } catch (error) {
     console.warn("Cloud study session deletion failed:", error);
