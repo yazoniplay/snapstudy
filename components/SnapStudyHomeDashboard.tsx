@@ -13,7 +13,7 @@ import { useLanguage } from "../lib/language";
 import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
-type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; is_read: boolean };
+type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; localized_content?: Record<string, { title?: string; summary?: string }>; is_read: boolean };
 
 function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel }: {
   children: ReactNode; style?: any; onPress?: () => void; disabled?: boolean;
@@ -56,7 +56,6 @@ export default function SnapStudyHomeDashboard({
   const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<AnnouncementPreview[]>([]);
-  const [notificationsLoading, setNotificationsLoading] = useState(false);
   const unreadCount = announcements.filter(item => !item.is_read).length;
   const entrance = useRef(new Animated.Value(0)).current;
   const notificationMotion = useRef(new Animated.Value(0)).current;
@@ -198,7 +197,7 @@ export default function SnapStudyHomeDashboard({
                 <Pressable key={item.id} onPress={() => openAnnouncement(item)} style={[s.announcementRow, !item.is_read && s.announcementUnread]}>
                   <View style={s.announcementIcon}><Ionicons name="megaphone-outline" size={18} color={c.accent} /></View>
                   <View style={s.announcementCopy}>
-                    <Text numberOfLines={2} style={s.announcementTitle}>{(() => { const localized = (item as any).localized_content?.[language]; return localized?.title || item.title; })()}</Text>
+                    <Text numberOfLines={2} style={s.announcementTitle}>{(() => { const localized = item.localized_content?.[language]; return localized?.title || item.title; })()}</Text>
                     <Text numberOfLines={2} style={s.announcementSummary}>{(() => { const localized = (item as any).localized_content?.[language]; return localized?.summary || item.summary; })()}</Text>
                     <Text style={s.announcementDate}>{new Date(item.published_at).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
                   </View>
