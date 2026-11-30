@@ -64,12 +64,16 @@ export default function SnapStudyHomeDashboard({
   const unreadCount = announcements.filter(item => !item.is_read).length;
   const entrance = useRef(new Animated.Value(0)).current;
   const notificationMotion = useRef(new Animated.Value(0)).current;
+  const createMenuMotion = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(entrance, { toValue: 1, duration: 720, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [entrance]);
   useEffect(() => {
     Animated.spring(notificationMotion, { toValue: notificationsOpen ? 1 : 0, useNativeDriver: true, friction: 8, tension: 105 }).start();
   }, [notificationsOpen, notificationMotion]);
+  useEffect(() => {
+    Animated.spring(createMenuMotion, { toValue: createMenuOpen ? 1 : 0, useNativeDriver: true, friction: 7, tension: 95, mass: 0.8 }).start();
+  }, [createMenuOpen, createMenuMotion]);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -190,7 +194,7 @@ export default function SnapStudyHomeDashboard({
       <Modal visible={createMenuOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setCreateMenuOpen(false)}>
         <View style={s.createMenuRoot}>
           <Pressable style={s.notificationBackdrop} onPress={() => setCreateMenuOpen(false)} />
-          <View style={s.createMenuPopup}>
+          <Animated.View style={[s.createMenuPopup, { opacity: createMenuMotion, transform: [{ translateY: createMenuMotion.interpolate({ inputRange: [0, 1], outputRange: [-28, 0] }) }, { scale: createMenuMotion.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) }] }]}>
             <View style={s.notificationPopupHeader}>
               <View style={s.notificationPopupTitleRow}>
                 <Ionicons name="sparkles" size={17} color={c.accent} />
@@ -225,7 +229,7 @@ export default function SnapStudyHomeDashboard({
               </View>
               <Ionicons name="chevron-forward" size={17} color={c.subtle} />
             </Pressable>
-          </View>
+          </Animated.View>
         </View>
       </Modal>
 
@@ -388,15 +392,15 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   upgradeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   createQuickButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, borderWidth: 1, borderColor: c.accent, shadowColor: c.accent, shadowOpacity: 0.18, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   notificationButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
-  createMenuRoot: { flex: 1, alignItems: "flex-end", paddingTop: 72, paddingRight: 20 },
-  createMenuPopup: { width: 340, maxWidth: "92%", borderRadius: 19, padding: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 12 },
-  createMenuIntro: { color: c.muted, fontSize: 11, lineHeight: 16, marginTop: 12, marginBottom: 5 },
-  createMenuOption: { minHeight: 70, flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border },
+  createMenuRoot: { flex: 1, alignItems: "flex-end", paddingTop: 76, paddingRight: 20 },
+  createMenuPopup: { width: 420, maxWidth: "94%", borderRadius: 23, padding: 21, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 12 },
+  createMenuIntro: { color: c.muted, fontSize: 12, lineHeight: 18, marginTop: 15, marginBottom: 8 },
+  createMenuOption: { minHeight: 82, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: c.border },
   createMenuOptionLast: { borderBottomWidth: 0 },
-  createMenuIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  createMenuIcon: { width: 48, height: 48, borderRadius: 15, alignItems: "center", justifyContent: "center" },
   createMenuCopy: { flex: 1, minWidth: 0, gap: 3 },
-  createMenuTitle: { color: c.text, fontSize: 12, fontWeight: "900" },
-  createMenuDesc: { color: c.muted, fontSize: 10, lineHeight: 14 },
+  createMenuTitle: { color: c.text, fontSize: 14, fontWeight: "900" },
+  createMenuDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
   notificationModalRoot: { flex: 1, alignItems: "flex-end", paddingTop: 72, paddingRight: 20 },
   notificationBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(5,18,30,0.22)" },
   notificationPopup: { width: 320, maxWidth: "90%", borderRadius: 19, padding: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 12 },
@@ -496,11 +500,11 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 12 },
-  aiFeature: { flexGrow: 0, flexShrink: 0, minWidth: 0, minHeight: 156, height: "100%", borderRadius: 19, paddingVertical: 17, paddingHorizontal: 18, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 9, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
+  aiFeature: { flexGrow: 0, flexShrink: 0, minWidth: 0, minHeight: 116, height: "100%", borderRadius: 17, paddingVertical: 12, paddingHorizontal: 14, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 5, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
   aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },
-  aiFeatureIcon: { width: 39, height: 39, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 9 },
-  aiFeatureTitle: { color: c.text, fontSize: 12, fontWeight: "900", lineHeight: 16, paddingRight: 13, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
-  aiFeatureDesc: { color: c.muted, fontSize: 10, lineHeight: 15, marginTop: 5, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  aiFeatureIcon: { width: 32, height: 32, borderRadius: 11, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 5 },
+  aiFeatureTitle: { color: c.text, fontSize: 11, fontWeight: "900", lineHeight: 14, paddingRight: 13, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  aiFeatureDesc: { color: c.muted, fontSize: 9, lineHeight: 13, marginTop: 3, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
   aiFeatureArrow: { position: "absolute", right: 12, top: 12, opacity: 0.85 },
   toolsHeading: { color: c.text, fontSize: 13, fontWeight: "800", marginTop: 4, marginBottom: 2 },
   toolRow: { minHeight: 49, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, marginBottom: 2 },
