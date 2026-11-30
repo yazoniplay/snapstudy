@@ -65,8 +65,29 @@ export default function Account() {
       setProfileBanner(typeof user.user_metadata?.profile_banner==="string"?user.user_metadata.profile_banner:"violet");
       setAvatarEffect(typeof user.user_metadata?.avatar_effect==="string"?user.user_metadata.avatar_effect:"glow");
       const profileResult = await supabase.from("profiles").select("username,display_name,avatar_url,current_streak,longest_streak,profile_about,profile_status,leaderboard_opt_in,consent_set_at,show_name_avatar,show_streak_xp,birth_year,guardian_consent_at").eq("id", user.id).maybeSingle();
-      if (profileResult.data) { setHandle(profileResult.data.username || ""); if (profileResult.data.display_name) setName(profileResult.data.display_name); setAvatarUrl(profileResult.data.avatar_url || null); setCurrentStreak(profileResult.data.current_streak || 0); setLongestStreak(profileResult.data.longest_streak || 0); setProfileAbout(profileResult.data.profile_about || ""); setProfileStatus(profileResult.data.profile_status || "Ready to study"); setLeaderboardOptIn(profileResult.data.leaderboard_opt_in===true&&!!profileResult.data.consent_set_at); setShowNameAvatar(profileResult.data.show_name_avatar===true); setShowStreakXp(profileResult.data.show_streak_xp===true); setBirthYear(typeof profileResult.data.birth_year==="number"?profileResult.data.birth_year:null); setGuardianConsentAt(profileResult.data.guardian_consent_at||null); if(!profileResult.data.consent_set_at){const eligible=typeof profileResult.data.birth_year==="number"&&new Date().getFullYear()-profileResult.data.birth_year>=17;Alert.alert("Weekly leaderboard","Want to compete on the weekly leaderboard? You can change this anytime.",[{text:"Not now",style:"cancel",onPress:()=>updateLeaderboardConsent(false) },...(eligible?[{text:"Join",onPress:()=>updateLeaderboardConsent(true,false,false,profileResult.data.birth_year)}]:[])]);} }
-      supabase.from("profiles").update({ leaderboard_opt_in: true }).eq("id", user.id).then(() => {});
+      const profile=profileResult.data;
+      if(profile){
+        setHandle(profile.username||"");
+        if(profile.display_name)setName(profile.display_name);
+        setAvatarUrl(profile.avatar_url||null);
+        setCurrentStreak(profile.current_streak||0);
+        setLongestStreak(profile.longest_streak||0);
+        setProfileAbout(profile.profile_about||"");
+        setProfileStatus(profile.profile_status||"Ready to study");
+        setLeaderboardOptIn(profile.leaderboard_opt_in===true&&!!profile.consent_set_at);
+        setShowNameAvatar(profile.show_name_avatar===true);
+        setShowStreakXp(profile.show_streak_xp===true);
+        setBirthYear(typeof profile.birth_year==="number"?profile.birth_year:null);
+        setGuardianConsentAt(profile.guardian_consent_at||null);
+        if(!profile.consent_set_at){
+          const year=typeof profile.birth_year==="number"?profile.birth_year:null;
+          const eligible=year!==null&&new Date().getFullYear()-year>=17;
+          Alert.alert("Weekly leaderboard","Want to compete on the weekly leaderboard? You can change this anytime.",[
+            {text:"Not now",style:"cancel",onPress:()=>updateLeaderboardConsent(false)},
+            ...(eligible?[{text:"Join",onPress:()=>updateLeaderboardConsent(true,false,false,year)}]:[]),
+          ]);
+        }
+      }
       const savedAccent = user.user_metadata?.accent_color;
       if (typeof savedAccent === "string" && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) { setAccentColor(savedAccent); setColorDraft(savedAccent.toUpperCase()); }
       setLoading(false);
