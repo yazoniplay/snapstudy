@@ -1,0 +1,82 @@
+import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { router, usePathname } from "expo-router";
+import { LocalizedText as Text } from "./LocalizedText";
+import { useTheme, type ThemeColors } from "../lib/theme";
+import { useLanguage } from "../lib/language";
+
+type Item = { href: string; icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; routes?: string[] };
+
+export default function SidebarNav() {
+  const { colors: c } = useTheme();
+  const { width } = useWindowDimensions();
+  const { t, language } = useLanguage();
+  const path = usePathname();
+  const compact = width < 820;
+  const rtl = language === "ar";
+  const main: Item[] = [
+    { href: "/", icon: "home-outline", label: "home" },
+    { href: "/study-hub", icon: "book-outline", label: "studyHub", routes: ["/study-hub", "/study", "/focus", "/planner", "/weak-topics", "/library"] },
+    { href: "/ai", icon: "sparkles-outline", label: "AI" },
+    { href: "/history", icon: "albums-outline", label: "history" },
+  ];
+  const community: Item[] = [
+    { href: "/friends", icon: "people-outline", label: "friends", routes: ["/friends", "/chat"] },
+    { href: "/leaderboard", icon: "trophy-outline", label: "ranks" },
+  ];
+  const isActive = (item: Item) => path === item.href || !!item.routes?.includes(path) || (item.href === "/account" && ["/account", "/plus", "/credits"].includes(path));
+  const label = (key: string) => key === "AI" ? "AI Studio" : t(key);
+  const renderItem = (item: Item) => {
+    const active = isActive(item);
+    return (
+      <Pressable key={item.href} onPress={() => router.replace(item.href)} accessibilityRole="button" accessibilityLabel={label(item.label)} style={[s.item, active && s.activeItem, compact && s.compactItem]}>
+        <View style={[s.iconWrap, active && s.activeIcon]}><Ionicons name={item.icon} size={19} color={active ? c.accent : c.subtle} /></View>
+        {!compact ? <Text numberOfLines={1} style={[s.itemLabel, active && s.activeLabel]}>{label(item.label)}</Text> : null}
+        {!compact && active ? <View style={s.activeMark} /> : null}
+      </Pressable>
+    );
+  };
+
+  return (
+    <View style={[s.sidebar, { width: compact ? 68 : 244, borderRightColor: c.border, backgroundColor: c.surface }]}>
+      <Pressable onPress={() => router.replace("/")} style={[s.brand, compact && s.compactBrand]}>
+        <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
+        {!compact ? <View style={s.brandText}><Text style={s.brandName}>SnapStudy</Text><Text style={s.brandBy}>by OpenMinde AI</Text></View> : null}
+      </Pressable>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.navContent}>
+        {!compact ? <Text style={s.sectionLabel}>{language === "sv" ? "LÄRANDE" : language === "ar" ? "التعلّم" : "LEARNING"}</Text> : null}
+        {main.map(renderItem)}
+        {!compact ? <Text style={[s.sectionLabel, s.secondSection]}>{language === "sv" ? "GEMENSKAP" : language === "ar" ? "المجتمع" : "COMMUNITY"}</Text> : null}
+        {community.map(renderItem)}
+      </ScrollView>
+      <View style={s.bottom}>
+        {renderItem({ href: "/progress", icon: "stats-chart-outline", label: language === "sv" ? "Framsteg" : language === "ar" ? "التقدم" : "Progress" })}
+        {renderItem({ href: "/account", icon: "person-circle-outline", label: "account" })}
+      </View>
+      {!compact && <Text style={s.footer}>OPENMINDE AI  ·  STUDY BETTER</Text>}
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 16, paddingBottom: 12, flexShrink: 0 },
+  brand: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 19, marginBottom: 22 },
+  compactBrand: { justifyContent: "center", paddingHorizontal: 0 },
+  brandMark: { width: 35, height: 35, borderRadius: 11, backgroundColor: "#167FA6", alignItems: "center", justifyContent: "center" },
+  brandText: { gap: 1 },
+  brandName: { color: "#102B50", fontSize: 16, fontWeight: "900", letterSpacing: -0.5 },
+  brandBy: { color: "#7891A3", fontSize: 8, fontWeight: "800", letterSpacing: 0.6 },
+  navContent: { paddingHorizontal: 10, paddingBottom: 12, gap: 4 },
+  sectionLabel: { color: "#7891A3", fontSize: 9, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 11, marginBottom: 7, marginTop: 2 },
+  secondSection: { marginTop: 21 },
+  item: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 11, borderRadius: 11, position: "relative" },
+  compactItem: { justifyContent: "center", paddingHorizontal: 0, minHeight: 48 },
+  activeItem: { backgroundColor: "rgba(32,191,192,0.10)" },
+  iconWrap: { width: 27, height: 27, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  activeIcon: { backgroundColor: "rgba(32,191,192,0.14)" },
+  itemLabel: { color: "#526D82", fontSize: 12, fontWeight: "700", flex: 1 },
+  activeLabel: { color: "#167FA6", fontWeight: "900" },
+  activeMark: { width: 3, height: 19, borderRadius: 3, backgroundColor: "#20BFC0", position: "absolute", right: 0 },
+  bottom: { paddingHorizontal: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(120,145,163,0.18)", gap: 4 },
+  footer: { color: "#9AAEBC", fontSize: 8, fontWeight: "800", letterSpacing: 0.8, paddingHorizontal: 19, paddingTop: 12 },
+});
