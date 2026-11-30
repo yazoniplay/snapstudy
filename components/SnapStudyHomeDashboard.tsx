@@ -358,7 +358,7 @@ export default function SnapStudyHomeDashboard({
           <Text style={s.sectionTitle}>{copy.create}</Text>
         </View>
         <View style={s.createGrid}>
-          <MotionPressable disabled={busy} onPress={onScan} onHoverIn={() => Animated.spring(scanArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(scanArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.scanTile]}>
+          <MotionPressable hoverLift disabled={busy} onPress={onScan} onHoverIn={() => Animated.spring(scanArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(scanArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.scanTile]}>
             <View>
               <View style={[s.createIconLarge, s.scanIcon]}><Ionicons name="camera-outline" size={25} color="#167FA6" /></View>
               <Text style={s.createTileTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
@@ -366,7 +366,7 @@ export default function SnapStudyHomeDashboard({
             </View>
             <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Animated.View style={{ transform: [{ translateX: scanArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
-          <MotionPressable onPress={onNotes} onHoverIn={() => Animated.spring(pasteArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(pasteArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.pasteTile]}>
+          <MotionPressable hoverLift onPress={onNotes} onHoverIn={() => Animated.spring(pasteArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(pasteArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.pasteTile]}>
             <View>
               <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
               <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
@@ -374,7 +374,7 @@ export default function SnapStudyHomeDashboard({
             </View>
             <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Animated.View style={{ transform: [{ translateX: pasteArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
-          <MotionPressable onPress={onPhotos} onHoverIn={() => Animated.spring(photoArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(photoArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.photoTile]}>
+          <MotionPressable hoverLift onPress={onPhotos} onHoverIn={() => Animated.spring(photoArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(photoArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.photoTile]}>
             <View>
               <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
               <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
@@ -470,7 +470,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
   createGrid: { width: "100%", minWidth: 0, flexDirection: "row", flexWrap: "wrap", gap: width < 560 ? 10 : 16, alignItems: "stretch", alignSelf: "stretch" },
-  createTile: { flexGrow: width < 560 ? 1 : 0, flexShrink: 0, flexBasis: width < 560 ? "46%" : 0, width: width < 560 ? "46%" : undefined, minWidth: 0, height: width < 560 ? 174 : 190, minHeight: width < 560 ? 174 : 190, maxHeight: width < 560 ? 174 : 190, borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderBottomWidth: 2, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.09 : 0.04, shadowRadius: 2, shadowOffset: { width: 0, height: 3 }, elevation: 1, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
+  createTile: { flexGrow: width < 560 ? 1 : 0, flexShrink: 0, flexBasis: width < 560 ? "46%" : 0, width: width < 560 ? "46%" : undefined, minWidth: 0, height: width < 560 ? 174 : 190, minHeight: width < 560 ? 174 : 190, maxHeight: width < 560 ? 174 : 190, borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderBottomWidth: 2, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.045, shadowRadius: 3, shadowOffset: { width: 0, height: 3 }, elevation: 2, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
   scanTile: {},
   pasteTile: {},
   photoTile: {},
@@ -478,7 +478,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   createTileTitle: { color: c.text, fontSize: 14, fontWeight: "900", lineHeight: 20, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
   createTileDesc: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: 6, minHeight: 34, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
   createTileAction: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: 12 },
-  createTileActionText: { color: c.accent, fontSize: 14, fontWeight: "600", flexShrink: 0, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  createTileActionText: { color: c.accent, fontSize: 14.5, fontWeight: "600", flexShrink: 0, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
   createRow: { minHeight: 69, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 10 },
   lastCreateRow: { borderBottomWidth: 0 },
   createIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
@@ -511,7 +511,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   goalFooter: { borderTopWidth: 1, borderTopColor: c.border, marginTop: 14, paddingTop: 12, gap: 10 },
   miniStat: { flexDirection: "row", alignItems: "center", gap: 7 },
   miniStatText: { color: c.muted, fontSize: 10, fontWeight: "700" },
-  aiSection: { width: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 0, marginTop: compact ? 22 : 30, gap: 11, paddingTop: 14, paddingBottom: 4 },
+  aiSection: { width: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 0, marginTop: 30, gap: 11, paddingTop: 14, paddingBottom: 4 },
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 12 },
