@@ -10,6 +10,7 @@ type Props = {
   radius?: number;
   /** Disable backdrop blur on screens or devices where performance matters. */
   reduceEffects?: boolean;
+  contentStyle?: StyleProp<ViewStyle>;
 };
 
 export default function GlassSurface({
@@ -18,6 +19,7 @@ export default function GlassSurface({
   intensity = 28,
   radius = 22,
   reduceEffects = false,
+  contentStyle,
 }: Props) {
   const { mode, colors } = useTheme();
   const blurEnabled = !reduceEffects && Platform.OS !== "web";
@@ -52,7 +54,7 @@ export default function GlassSurface({
           },
         ]}
       />
-      <View style={styles.content}>{children}</View>
+      <View style={[styles.content, contentStyle]}>{children}</View>
     </View>
   );
 }
