@@ -45,27 +45,25 @@ All changes in this work were committed directly to `main`.
 
 ## Verification status
 
-The following tests were added but have **not yet been confirmed passing** in a completed CI run:
+GitHub Actions completed on the latest code commit with these results:
 
-- JSON extraction Deno tests.
-- Chat system-message rejection and context-size tests.
-- Weak-topic mastery and coach-context tests.
-- Study-context session-topic opt-in tests.
+| Check | Result |
+|---|---|
+| `npm install` | Passed |
+| `npx tsc --noEmit` | **Failed** — remaining app-wide type errors |
+| `npx eslint .` | Passed |
+| `deno test supabase/functions` | Passed — 9 tests, 0 failures |
+| `npx expo export --platform web` | Passed — `dist` exported |
 
-GitHub Actions initially failed during Node setup because npm caching was enabled without a lockfile. The cache setting was removed. A new CI run was triggered for the updated workflow; its final result must be checked before release.
+The TypeScript failure is not caused by the new Deno test files; the remaining diagnostics include existing type issues across `app/_layout.tsx`, `app/ai-lab.tsx`, `app/ai.tsx`, `app/credits.tsx`, `app/friends.tsx`, `app/landing.tsx`, `app/progress.tsx`, `app/snapstudy-ai.tsx`, `app/study.tsx`, `app/study-hub.tsx`, `components/BottomNav.tsx`, `components/SnapStudyHomeDashboard.tsx`, and `components/StudyDashboard.tsx`. The specific diagnostics include unsupported icon names, missing style keys, invalid PromiseLike chaining, animation style overloads, and study-language/quiz typing mismatches. These still need to be fixed before CI can be green.
 
-Not yet verified:
+Database-level checks have **not** been run:
 
-- `npx tsc --noEmit` on the final commit.
-- `deno test supabase/functions` on the final commit.
-- `npx expo export --platform web` on the final commit.
-- SQL migration application against the actual Supabase project.
-- RLS integration tests using anonymous and authenticated database roles.
-- That an account with `consent_set_at IS NULL` remains opted out after migration.
-- That an opted-out account is absent from the leaderboard RPC in a live database.
-- That another user cannot read hidden profile columns in the deployed database.
-- That the deletion function removes every storage object and database record in the production project.
-- Any real-device testing. No device test has been performed, so app behavior on Android/iOS is not claimed as verified.
+- `supabase/tests/leaderboard_privacy.sql` is present but has not been executed against a Supabase test project.
+- The privacy migration has not been applied to the connected Supabase project.
+- The opted-out account, hidden-column, and anonymous-role behaviors have therefore not been confirmed against a live database.
+
+No Android/iOS device test has been performed. The successful web export is not evidence that the app works on a device.
 
 ## Outstanding work before launch
 
