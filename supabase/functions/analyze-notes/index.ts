@@ -39,7 +39,7 @@ FINAL SELF-CHECK before returning:
 const env = (k:string) => Deno.env.get(k)?.trim() || "";
 type P = {id:string;key:string;url:string;model:string};
 function providers():P[] {
- // TODO(provider-model-audit): verify configured model IDs against each provider live model list before launch.
+ // TODO(provider-model-audit): verify GEMINI_MODEL, GROQ_MODEL, NVIDIA_MODEL, TOKEN_HARBOR_MODEL, HUGGINGFACE_MODEL, OPENROUTER_MODEL, AI_GATEWAY_MODEL, ZAI_MODEL, SILICONFLOW_MODEL, ORCAROUTER_MODEL, BAZAARLINK_MODEL, CLOUDFLARE_MODEL, OLLAMA_MODEL, AGENTROUTER_MODEL, ROUTEWAY_MODEL, REQUESTY_MODEL, FASTROUTER_MODEL, OPENCODE_ZEN_MODEL, and SAMBANOVA_MODEL against each provider live model list before launch.
  const list:P[]=[
  {id:"groq",key:env("GROQ_API_KEY"),url:env("GROQ_BASE_URL")||"https://api.groq.com/openai/v1",model:env("GROQ_MODEL")},
  {id:"nvidia",key:env("NVIDIA_API_KEY"),url:env("NVIDIA_BASE_URL")||"https://integrate.api.nvidia.com/v1",model:env("NVIDIA_MODEL")},
