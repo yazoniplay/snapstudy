@@ -37,7 +37,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   const main: Item[] = [
     { href: "/", icon: "home-outline", label: "home" },
     { href: "/study-hub", icon: "book-outline", label: "studyHub", routes: ["/study-hub", "/study", "/focus", "/planner", "/weak-topics"] },
-    { href: "/library", icon: "albums-outline", label: language === "sv" ? "Studiepaket" : language === "ar" ? "مجموعات الدراسة" : "Study Sets" },
+    { href: "/library", icon: "library-outline", label: language === "sv" ? "Studiepaket" : language === "ar" ? "مجموعات الدراسة" : "Study Sets" },
     { href: "/ai", icon: "sparkles-outline", label: "AI" },
     { href: "/ai-lab", icon: "flask-outline", label: language === "sv" ? "AI-labb" : language === "ar" ? "مختبر الذكاء الاصطناعي" : "AI Lab" },
     { href: "/history", icon: "albums-outline", label: "history" },
