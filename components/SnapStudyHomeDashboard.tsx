@@ -118,7 +118,7 @@ export default function SnapStudyHomeDashboard({
             <Text style={s.sectionEyebrow}>{latest ? copy.continueDesc : copy.noRecentDesc}</Text>
           </View>
           {latest ? (
-            <Pressable onPress={() => openSession(latest.id)} style={s.continueCard}>
+            <GlassSurface style={s.glassContinue} intensity={30} radius={22}><Pressable onPress={() => openSession(latest.id)} style={s.continueCard}>
               <View style={s.continueTop}>
                 <View style={s.documentIcon}><Ionicons name="document-text" size={22} color={c.accent} /></View>
                 <Text style={s.cardDate}>{new Date(latest.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
@@ -129,7 +129,7 @@ export default function SnapStudyHomeDashboard({
                 <View style={s.continueButton}><Text style={s.continueButtonText}>{copy.open}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent} /></View>
                 <Text style={s.smallMeta}>{sessions.length} {copy.sessions}</Text>
               </View>
-            </Pressable>
+            </Pressable></GlassSurface>
           ) : (
             <View style={s.emptyContinue}>
               <View style={s.emptyIcon}><Ionicons name="book-outline" size={24} color={c.accent} /></View>
@@ -158,6 +158,12 @@ export default function SnapStudyHomeDashboard({
               <View style={s.createCopy}><Text style={s.createTitle}>{copy.photos}</Text><Text style={s.createDesc}>{copy.photosDesc}</Text></View>
               <Ionicons name="chevron-forward" size={18} color={c.subtle} />
             </Pressable>
+          </View>
+
+          <View style={s.aiSection}>
+            <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI study studio" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI study studio"}</Text><Text style={s.aiBadge}>AI</Text></View>
+            <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
+            <View style={s.aiGrid}>{aiFeatures.map((feature, index) => <Pressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-up-right" size={15} color={c.accent}/></View></Pressable>)}</View>
           </View>
 
           <View style={s.sectionHeader}>
