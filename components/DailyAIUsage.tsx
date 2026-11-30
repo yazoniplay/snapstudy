@@ -4,12 +4,13 @@ import { router } from "expo-router";
 import { useFocusEffect } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useLanguage } from "../lib/language";
+import { useTheme } from "../lib/theme";
 import { LocalizedText as Text } from "./LocalizedText";
 import GlassSurface from "./GlassSurface";
 
 type Usage={plan:"free"|"plus";chatUsed:number;chatLimit:number;studyUsed:number;studyLimit:number;resetsAt:string};
 export default function DailyAIUsage(){
- const {language}=useLanguage();const sv=language==="sv";
+ const {language}=useLanguage();const {colors:c}=useTheme();const sv=language==="sv";
  const [usage,setUsage]=useState<Usage|null>(null);
  useFocusEffect(useCallback(()=>{let active=true;(async()=>{const {data,error}=await supabase.rpc("get_ai_usage");if(!error&&active&&data)setUsage(data as Usage);})();return()=>{active=false};},[]));
  if(!usage)return null;
