@@ -38,7 +38,7 @@ security definer
 set search_path = ''
 as $$
   select
-    p.id,
+    case when p.id=auth.uid() then p.id else md5(p.id::text)::uuid end,
     case when p.show_name_avatar then coalesce(nullif(p.display_name,''),nullif(p.username,''),'Student')
       else 'Student ' || (1000 + (abs(hashtext(p.id::text)) % 9000))::text end,
     case when p.show_name_avatar then p.username else null end,
