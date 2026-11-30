@@ -563,7 +563,6 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCompact: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2, minHeight: 62 },
   headerMain: { flex: 1, minWidth: 0, minHeight: 58, flexDirection: "row", alignItems: "center", gap: 10 },
-  mobileMenuButton: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
   headerActionsCompact: { alignSelf: "center", alignItems: "center", gap: 6 },
