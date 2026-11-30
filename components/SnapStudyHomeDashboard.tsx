@@ -13,6 +13,7 @@ import { useLanguage } from "../lib/language";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
 const cleanPreview = (value: string) => value.replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\[(.*?)\]\((.*?)\)/g, "$1").replace(/\n{2,}/g, " ").trim();
+type Props = {
   name: string;
   avatarUrl: string | null;
   welcomeLine: string;
