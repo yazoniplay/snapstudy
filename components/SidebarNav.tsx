@@ -10,14 +10,16 @@ import { useLanguage } from "../lib/language";
 
 type Item = { href: string; icon: ComponentProps<typeof Ionicons>["name"]; label: string; routes?: string[] };
 
-export default function SidebarNav() {
+export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobileOpen?: boolean; onMobileClose?: () => void }) {
   const { colors: c } = useTheme();
   const { width } = useWindowDimensions();
   const { t, language } = useLanguage();
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const sidebarWidth = useRef(new Animated.Value(244)).current;
-  const compact = width < 820 || collapsed;
+  const mobile = width < 820;
+  const compact = !mobile && collapsed;
+  const visible = mobile ? mobileOpen : true;
   useEffect(() => {
     AsyncStorage.getItem("snapstudy:sidebar-collapsed").then(value => {
       if (value === "true") setCollapsed(true);
@@ -58,12 +60,12 @@ export default function SidebarNav() {
   return (
     <Animated.View style={[s.sidebar, { width: sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface }]}>
       <View style={[s.topRow, compact && s.compactTopRow]}>
-      <Pressable onPress={() => router.replace("/")} style={[s.brand, compact && s.compactBrand]}>
+      <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} onHoverIn={() => {}} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
         {!compact ? <View style={s.brandText}><Text style={[s.brandName, { color: c.text }]}>SnapStudy</Text><Text style={[s.brandBy, { color: c.muted }]}>by OpenMinde AI</Text></View> : null}
       </Pressable>
       <Pressable onPress={toggleSidebar} accessibilityRole="button" accessibilityLabel={collapsed ? "Expand sidebar" : "Collapse sidebar"} style={[s.collapseButton, compact && s.compactCollapseButton]}>
-        <Ionicons name={collapsed ? "chevron-forward" : "chevron-back"} size={18} color={c.muted} />
+        <Ionicons name={mobile ? "close" : collapsed ? "chevron-forward" : "chevron-back"} size={20} color={c.muted} />
       </Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.navContent}>
@@ -82,7 +84,7 @@ export default function SidebarNav() {
 }
 
 const s = StyleSheet.create({
-  sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 12, paddingBottom: 12, flexShrink: 0, overflow: "hidden" },
+  sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 12, paddingBottom: 12, flexShrink: 0, overflow: "hidden", zIndex: 20 },\n  mobileDrawer: { position: "absolute", left: 0, top: 0, bottom: 0, elevation: 18, shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 22, shadowOffset: { width: 5, height: 0 } },\n  mobileBackdrop: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(4,14,24,0.42)", zIndex: 19 },
   topRow: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 10, marginBottom: 18 },
   compactTopRow: { flexDirection: "column", justifyContent: "center", paddingRight: 0, gap: 8 },
   collapseButton: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(120,145,163,0.10)" },
