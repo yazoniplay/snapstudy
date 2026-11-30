@@ -34,6 +34,11 @@ export default function Account() {
   const [handle, setHandle] = useState("");
   const [currentStreak, setCurrentStreak] = useState(0);
   const [longestStreak, setLongestStreak] = useState(0);
+  const [leaderboardOptIn,setLeaderboardOptIn]=useState(false);
+  const [showNameAvatar,setShowNameAvatar]=useState(false);
+  const [showStreakXp,setShowStreakXp]=useState(false);
+  const [birthYear,setBirthYear]=useState<number|null>(null);
+  const [guardianConsentAt,setGuardianConsentAt]=useState<string|null>(null);
   const [dailyGoal, setDailyGoal] = useState(30);
   const [focusMinutes, setFocusMinutes] = useState(25);
   const [breakMinutes, setBreakMinutes] = useState(5);
@@ -59,8 +64,8 @@ export default function Account() {
       setProfileStatus(typeof user.user_metadata?.profile_status==="string"?user.user_metadata.profile_status:"Ready to study");
       setProfileBanner(typeof user.user_metadata?.profile_banner==="string"?user.user_metadata.profile_banner:"violet");
       setAvatarEffect(typeof user.user_metadata?.avatar_effect==="string"?user.user_metadata.avatar_effect:"glow");
-      const profileResult = await supabase.from("profiles").select("username,display_name,avatar_url,current_streak,longest_streak,profile_about,profile_status").eq("id", user.id).maybeSingle();
-      if (profileResult.data) { setHandle(profileResult.data.username || ""); if (profileResult.data.display_name) setName(profileResult.data.display_name); setAvatarUrl(profileResult.data.avatar_url || null); setCurrentStreak(profileResult.data.current_streak || 0); setLongestStreak(profileResult.data.longest_streak || 0); setProfileAbout(profileResult.data.profile_about || ""); setProfileStatus(profileResult.data.profile_status || "Ready to study"); }
+      const profileResult = await supabase.from("profiles").select("username,display_name,avatar_url,current_streak,longest_streak,profile_about,profile_status,leaderboard_opt_in,show_name_avatar,show_streak_xp,birth_year,guardian_consent_at").eq("id", user.id).maybeSingle();
+      if (profileResult.data) { setHandle(profileResult.data.username || ""); if (profileResult.data.display_name) setName(profileResult.data.display_name); setAvatarUrl(profileResult.data.avatar_url || null); setCurrentStreak(profileResult.data.current_streak || 0); setLongestStreak(profileResult.data.longest_streak || 0); setProfileAbout(profileResult.data.profile_about || ""); setProfileStatus(profileResult.data.profile_status || "Ready to study"); setLeaderboardOptIn(profileResult.data.leaderboard_opt_in===true&&!!profileResult.data.consent_set_at); setShowNameAvatar(profileResult.data.show_name_avatar===true); setShowStreakXp(profileResult.data.show_streak_xp===true); setBirthYear(typeof profileResult.data.birth_year==="number"?profileResult.data.birth_year:null); setGuardianConsentAt(profileResult.data.guardian_consent_at||null); }
       supabase.from("profiles").update({ leaderboard_opt_in: true }).eq("id", user.id).then(() => {});
       const savedAccent = user.user_metadata?.accent_color;
       if (typeof savedAccent === "string" && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) { setAccentColor(savedAccent); setColorDraft(savedAccent.toUpperCase()); }
@@ -68,6 +73,20 @@ export default function Account() {
     });
   }, []);
 
+  async function updateLeaderboardConsent(nextOptIn:boolean,nextName=showNameAvatar,nextStats=showStreakXp){
+    const currentYear=new Date().getFullYear();
+    const isAdult=birthYear!==null&&currentYear-birthYear>=16;
+    if(nextOptIn&&!isAdult&&!guardianConsentAt){
+      Alert.alert("Leaderboard unavailable","If your age is unknown or you are under 16, leaderboard visibility stays off until a guardian has provided consent.");
+      return;
+    }
+    const {data:{user}}=await supabase.auth.getUser();
+    if(!user)return;
+    const patch={leaderboard_opt_in:nextOptIn,show_name_avatar:nextOptIn&&nextName,show_streak_xp:nextOptIn&&nextStats,consent_set_at:new Date().toISOString()};
+    const {error}=await supabase.from("profiles").update(patch).eq("id",user.id);
+    if(error){Alert.alert("Could not save privacy settings",error.message);return;}
+    setLeaderboardOptIn(nextOptIn);setShowNameAvatar(nextOptIn&&nextName);setShowStreakXp(nextOptIn&&nextStats);
+  }
   async function save() {
     setSaving(true);
     const { data: { user } } = await supabase.auth.getUser();
@@ -206,7 +225,16 @@ export default function Account() {
 
         </>)}
         {(!wideSettings || selectedSettings === "Study activity") && (<>
-        <View style={s.card}><View style={{flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="trophy-outline" size={18} color={c.accent}/><Text style={s.cardTitle}>Streak leaderboard</Text></View><Text style={s.cardText}>You’re automatically included in the SnapStudy community leaderboard. Keep studying daily to climb the rankings.</Text><Pressable style={s.secondary} onPress={()=>router.push("/leaderboard")}><Text style={s.secondaryText}>{t("viewLeaderboard")}</Text></Pressable></View>
+        <View style={s.card}>
+          <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="trophy-outline" size={18} color={c.accent}/><Text style={s.cardTitle}>Weekly leaderboard privacy</Text></View>
+          <Text style={s.cardText}>Competing is optional. Your account is never added automatically.</Text>
+          <Pressable onPress={()=>updateLeaderboardConsent(!leaderboardOptIn)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show me on the weekly leaderboard</Text><Ionicons name={leaderboardOptIn?"toggle":"toggle-outline"} size={25} color={leaderboardOptIn?c.accent:c.muted}/></Pressable>
+          <Text style={s.cardText}>When enabled, other opted-in students in your league can see your display name and avatar.</Text>
+          <Pressable disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(true,!showNameAvatar,showStreakXp)} style={[s.secondary,{opacity:leaderboardOptIn?1:.45,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my display name and avatar</Text><Ionicons name={showNameAvatar?"toggle":"toggle-outline"} size={25} color={showNameAvatar?c.accent:c.muted}/></Pressable>
+          <Text style={s.cardText}>When enabled, other opted-in students in your league can see your streak and weekly XP.</Text>
+          <Pressable disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(true,showNameAvatar,!showStreakXp)} style={[s.secondary,{opacity:leaderboardOptIn?1:.45,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my streak and XP</Text><Ionicons name={showStreakXp?"toggle":"toggle-outline"} size={25} color={showStreakXp?c.accent:c.muted}/></Pressable>
+          <Pressable style={s.secondary} onPress={()=>router.push("/leaderboard")}><Text style={s.secondaryText}>{t("viewLeaderboard")}</Text></Pressable>
+        </View>
 
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("studyStreak")}</Text>
