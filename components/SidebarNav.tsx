@@ -10,7 +10,7 @@ import { useLanguage } from "../lib/language";
 
 type Item = { href: string; icon: ComponentProps<typeof Ionicons>["name"]; label: string; routes?: string[] };
 
-export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobileOpen?: boolean; onMobileClose?: () => void }) {
+export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop = 0 }: { mobileOpen?: boolean; onMobileClose?: () => void; safeTop?: number }) {
   const { colors: c } = useTheme();
   const { width } = useWindowDimensions();
   const { t, language } = useLanguage();
@@ -95,7 +95,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   return (
     <>
     {mobile ? <Animated.View pointerEvents={mobileOpen ? "auto" : "none"} style={[s.mobileBackdrop, { opacity: backdropProgress }]}><Pressable onPress={onMobileClose} accessibilityRole="button" accessibilityLabel="Close navigation" style={StyleSheet.absoluteFill} /></Animated.View> : null}
-    <Animated.View style={[s.sidebar, mobile && s.mobileDrawer, { width: mobile ? drawerWidth : sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface, opacity: mobile ? drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) : 1, transform: mobile ? [{ translateX: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth - 12, 0] }) }, { scale: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.975, 1] }) }] : undefined }]}>
+    <Animated.View style={[s.sidebar, mobile && s.mobileDrawer, mobile ? { paddingTop: Math.max(safeTop, 34) } : null, { width: mobile ? drawerWidth : sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface, opacity: mobile ? drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) : 1, transform: mobile ? [{ translateX: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [-drawerWidth - 12, 0] }) }, { scale: drawerProgress.interpolate({ inputRange: [0, 1], outputRange: [0.975, 1] }) }] : undefined }]}>
       <View style={[s.topRow, compact && s.compactTopRow]}>
       <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
