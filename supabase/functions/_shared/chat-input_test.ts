@@ -14,5 +14,5 @@ Deno.test("client-supplied system messages are rejected", () => {
 Deno.test("chat history is capped at twelve messages and 24000 characters", () => {
  const result=normalizeChatMessages(Array.from({length:20},(_,i)=>({role:"user",content:String(i).repeat(3000)})));
  assertEquals(result.length,12);
- assertEquals(result.reduce((sum,message)=>sum+message.content.length,0)<=24000,true);
+ assertEquals(result.reduce((sum,message)=>sum+message.content.length,0)<=16000,true);
 });
