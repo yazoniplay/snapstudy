@@ -241,30 +241,6 @@ export default function SnapStudyHomeDashboard({
             </View>
           )}
 
-          <View style={s.sectionHeading}>
-            <Text style={s.sectionTitle}>{copy.create}</Text>
-          </View>
-          <View style={s.createGrid}>
-            <MotionPressable disabled={busy} onPress={onScan} style={[s.createTile, s.scanTile]}>
-              <View style={[s.createIconLarge, s.scanIcon]}><Ionicons name="camera-outline" size={25} color="#167FA6" /></View>
-              <Text style={s.createTileTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
-              <Text style={s.createTileDesc}>{sv ? "Fotografera dina anteckningar" : ar ? "صوّر ملاحظاتك" : "Capture notes with your camera"}</Text>
-              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
-            </MotionPressable>
-            <MotionPressable onPress={onNotes} style={[s.createTile, s.pasteTile]}>
-              <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
-              <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
-              <Text style={s.createTileDesc}>{sv ? "Förvandla text till studiematerial" : ar ? "حوّل النص إلى مواد دراسية" : "Turn notes or copied text into study material"}</Text>
-              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
-            </MotionPressable>
-            <MotionPressable onPress={onPhotos} style={[s.createTile, s.photoTile]}>
-              <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
-              <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
-              <Text style={s.createTileDesc}>{sv ? "Importera sidor från galleriet" : ar ? "استورد صفحات من معرض الصور" : "Import pages and screenshots from your library"}</Text>
-              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna galleri" : ar ? "افتح المعرض" : "Open gallery"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
-            </MotionPressable>
-          </View>
-
 
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>{copy.recent}</Text>
@@ -309,6 +285,38 @@ export default function SnapStudyHomeDashboard({
             <Text style={s.toolText}>{sv ? "Framsteg" : ar ? "التقدم" : "Your progress"}</Text>
             <Ionicons name="chevron-forward" size={16} color={c.subtle} />
           </Pressable>
+        </View>
+      </View>
+
+      <View style={s.createSection}>
+        <View style={s.sectionHeading}>
+          <Text style={s.sectionTitle}>{copy.create}</Text>
+        </View>
+        <View style={s.createGrid}>
+          <MotionPressable disabled={busy} onPress={onScan} style={[s.createTile, s.scanTile]}>
+            <View>
+              <View style={[s.createIconLarge, s.scanIcon]}><Ionicons name="camera-outline" size={25} color="#167FA6" /></View>
+              <Text style={s.createTileTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
+              <Text style={s.createTileDesc}>{sv ? "Fotografera dina anteckningar" : ar ? "صوّر ملاحظاتك" : "Capture notes with your camera"}</Text>
+            </View>
+            <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
+          </MotionPressable>
+          <MotionPressable onPress={onNotes} style={[s.createTile, s.pasteTile]}>
+            <View>
+              <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
+              <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
+              <Text style={s.createTileDesc}>{sv ? "Förvandla text till studiematerial" : ar ? "حوّل النص إلى مواد دراسية" : "Turn notes or copied text into study material"}</Text>
+            </View>
+            <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
+          </MotionPressable>
+          <MotionPressable onPress={onPhotos} style={[s.createTile, s.photoTile]}>
+            <View>
+              <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
+              <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
+              <Text style={s.createTileDesc}>{sv ? "Importera sidor från galleriet" : ar ? "استورد صفحات من معرض الصور" : "Import pages and screenshots from your library"}</Text>
+            </View>
+            <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna galleri" : ar ? "افتح المعرض" : "Open gallery"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
+          </MotionPressable>
         </View>
       </View>
 
@@ -361,6 +369,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   avatarText: { color: c.accent, fontSize: 16, fontWeight: "800" },
   mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 24 },
   primaryColumn: { flex: 1, minWidth: 0, gap: 13 },
+  createSection: { width: "100%", minWidth: 0, gap: 13 },
   sideColumn: { width: compact ? "100%" : 292, gap: 10 },
   glassContinue: { marginBottom: 1 },
   glassGoal: { marginBottom: 10 },
@@ -381,16 +390,16 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
-  createGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  createTile: { width: width < 560 ? "100%" : "31.5%", minHeight: 174, borderRadius: 19, padding: 15, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
+  createGrid: { width: "100%", minWidth: 0, flexDirection: "row", flexWrap: width < 560 ? "wrap" : "nowrap", gap: 16, alignItems: "stretch" },
+  createTile: { flex: width < 560 ? undefined : 1, width: width < 560 ? "100%" : undefined, minWidth: 0, minHeight: 190, height: "100%", borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
   scanTile: {},
   pasteTile: {},
   photoTile: {},
   createIconLarge: { width: 48, height: 48, borderRadius: 15, alignItems: "center", justifyContent: "center", marginBottom: 13, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)" },
-  createTileTitle: { color: c.text, fontSize: 13, fontWeight: "900", lineHeight: 18 },
-  createTileDesc: { color: c.muted, fontSize: 10, lineHeight: 15, marginTop: 5, minHeight: 30 },
-  createTileAction: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 12 },
-  createTileActionText: { color: c.accent, fontSize: 10, fontWeight: "900" },
+  createTileTitle: { color: c.text, fontSize: 14, fontWeight: "900", lineHeight: 20, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  createTileDesc: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: 6, minHeight: 34, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  createTileAction: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: 12 },
+  createTileActionText: { color: c.accent, fontSize: 11, fontWeight: "900", flexShrink: 0, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
   createRow: { minHeight: 69, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 10 },
   lastCreateRow: { borderBottomWidth: 0 },
   createIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
