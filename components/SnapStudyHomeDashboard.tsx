@@ -11,6 +11,7 @@ import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
+import { requestMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
 type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; localized_content?: Record<string, { title?: string; summary?: string }>; is_read: boolean };
@@ -40,11 +41,10 @@ type Props = {
   onNotes: () => void;
   onPhotos: () => void;
   busy: boolean;
-  onOpenMenu?: () => void;
 };
 
 export default function SnapStudyHomeDashboard({
-  name, avatarUrl, welcomeLine, gameState, onScan, onNotes, onPhotos, busy, onOpenMenu,
+  name, avatarUrl, welcomeLine, gameState, onScan, onNotes, onPhotos, busy,
 }: Props) {
   const { colors: c, mode } = useTheme();
   const { language } = useLanguage();
@@ -177,7 +177,7 @@ export default function SnapStudyHomeDashboard({
     <Animated.View style={[s.root, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }, { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }]}>
       <View style={[s.header, compact && s.headerCompact]}>
         <View style={s.headerMain}>
-          {compact ? <Pressable onPress={onOpenMenu} accessibilityRole="button" accessibilityLabel={sv ? "Öppna meny" : ar ? "فتح القائمة" : "Open menu"} style={s.mobileMenuButton}><Ionicons name="menu" size={22} color={c.text}/></Pressable> : null}
+          {compact ? <Pressable onPress={requestMobileSidebarOpen} accessibilityRole="button" accessibilityLabel={sv ? "Öppna meny" : ar ? "فتح القائمة" : "Open menu"} style={s.mobileMenuButton}><Ionicons name="menu" size={22} color={c.text}/></Pressable> : null}
           <View style={s.headerCopy}>
             <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
             <Text style={s.greeting}>{welcomeLine || name}</Text>
