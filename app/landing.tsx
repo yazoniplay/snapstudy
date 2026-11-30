@@ -23,18 +23,19 @@ export default function Landing() {
   const previewFloat = useRef(new Animated.Value(0)).current;
   const livePulse = useRef(new Animated.Value(0)).current;
   const featureEntrances = useRef(features.map(() => new Animated.Value(0))).current;
+  const featureHovers = useRef(features.map(() => new Animated.Value(0))).current;
   useEffect(() => {
     Animated.parallel([
-      Animated.spring(entrance, { toValue: 1, useNativeDriver: true, friction: 8, tension: 48 }),
-      Animated.stagger(105, featureEntrances.map(value => Animated.spring(value, { toValue: 1, useNativeDriver: true, friction: 8, tension: 58 }))),
+      Animated.spring(entrance, { toValue: 1, useNativeDriver: false, friction: 8, tension: 48 }),
+      Animated.stagger(105, featureEntrances.map(value => Animated.spring(value, { toValue: 1, useNativeDriver: false, friction: 8, tension: 58 }))),
     ]).start();
     const floatLoop = Animated.loop(Animated.sequence([
-      Animated.timing(previewFloat, { toValue: 1, duration: 2300, useNativeDriver: true }),
-      Animated.timing(previewFloat, { toValue: 0, duration: 2300, useNativeDriver: true }),
+      Animated.timing(previewFloat, { toValue: 1, duration: 2300, useNativeDriver: false }),
+      Animated.timing(previewFloat, { toValue: 0, duration: 2300, useNativeDriver: false }),
     ]));
     const pulseLoop = Animated.loop(Animated.sequence([
-      Animated.timing(livePulse, { toValue: 1, duration: 850, useNativeDriver: true }),
-      Animated.timing(livePulse, { toValue: 0, duration: 850, useNativeDriver: true }),
+      Animated.timing(livePulse, { toValue: 1, duration: 850, useNativeDriver: false }),
+      Animated.timing(livePulse, { toValue: 0, duration: 850, useNativeDriver: false }),
     ]));
     floatLoop.start();
     pulseLoop.start();
@@ -91,7 +92,12 @@ export default function Landing() {
       <View style={s.section}>
         <View style={s.sectionIntro}><Text style={s.sectionEyebrow}>FROM NOTES TO KNOWLEDGE</Text><Text style={s.sectionTitle}>Everything you need to study with purpose.</Text><Text style={s.sectionBody}>Spend less time organizing material and more time understanding it.</Text></View>
         <View style={[s.featureGrid, wide && { gap: 16 }]}>
-          {features.map((feature, i) => <Animated.View key={feature.title} style={[s.featureCard, wide ? { width: "23.8%" } : compact ? { width: "100%" } : { width: "48.5%" }, { opacity: featureEntrances[i], transform: [{ translateY: featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[24,0] }) }, { scale: featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[0.96,1] }) }] }]}>
+          {features.map((feature, i) => <Animated.View key={feature.title} style={[s.featureCard, wide ? { width: "23.8%" } : compact ? { width: "100%" } : { width: "48.5%" }, { opacity: featureEntrances[i], transform: [
+              { translateY: Animated.add(featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[24,0] }), featureHovers[i].interpolate({ inputRange:[0,1], outputRange:[0,-7] })) },
+              { scale: featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[0.96,1] }) },
+            ] }]}
+            onHoverIn={() => Animated.spring(featureHovers[i], { toValue:1, useNativeDriver:false, friction:7, tension:110 }).start()}
+            onHoverOut={() => Animated.spring(featureHovers[i], { toValue:0, useNativeDriver:false, friction:7, tension:110 }).start()}>
             <View style={[s.featureIcon,{backgroundColor:feature.color+"18"}]}><Ionicons name={feature.icon} size={22} color={feature.color}/></View>
             <Text style={s.featureTitle}>{feature.title}</Text><Text style={s.featureBody}>{feature.body}</Text>
           </Animated.View>)}
