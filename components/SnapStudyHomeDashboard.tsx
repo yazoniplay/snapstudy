@@ -55,6 +55,7 @@ export default function SnapStudyHomeDashboard({
   const [dailyGoal, setDailyGoal] = useState(2);
   const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<AnnouncementPreview[]>([]);
   const [aiGridWidth, setAiGridWidth] = useState(0);
   const aiColumns = aiGridWidth >= 980 ? 5 : aiGridWidth >= 760 ? 4 : aiGridWidth >= 540 ? 3 : aiGridWidth >= 360 ? 2 : 1;
@@ -173,6 +174,9 @@ export default function SnapStudyHomeDashboard({
             <Ionicons name="sparkles" size={14} color="#FFFFFF" />
             <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
           </Pressable> : null}
+          <MotionPressable onPress={() => setCreateMenuOpen(true)} style={s.createQuickButton} accessibilityRole="button" accessibilityLabel={sv ? "Skapa studiematerial" : ar ? "إنشاء مجموعة دراسية" : "Create a study set"}>
+            <Ionicons name="add" size={23} color={c.onAccent} />
+          </MotionPressable>
           <MotionPressable onPress={() => setNotificationsOpen(true)} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
             <Ionicons name="notifications-outline" size={20} color={c.text} />
             {unreadCount > 0 ? <View style={s.notificationDot}><Text style={s.notificationDotText}>{unreadCount > 9 ? "9+" : unreadCount}</Text></View> : null}
@@ -182,6 +186,48 @@ export default function SnapStudyHomeDashboard({
           </MotionPressable>
         </View>
       </View>
+
+      <Modal visible={createMenuOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setCreateMenuOpen(false)}>
+        <View style={s.createMenuRoot}>
+          <Pressable style={s.notificationBackdrop} onPress={() => setCreateMenuOpen(false)} />
+          <View style={s.createMenuPopup}>
+            <View style={s.notificationPopupHeader}>
+              <View style={s.notificationPopupTitleRow}>
+                <Ionicons name="sparkles" size={17} color={c.accent} />
+                <Text style={s.notificationPopupTitle}>{sv ? "Skapa ett studiepaket" : ar ? "أنشئ مجموعة دراسية" : "Create a study set"}</Text>
+              </View>
+              <Pressable onPress={() => setCreateMenuOpen(false)} hitSlop={10} style={s.notificationClose}>
+                <Ionicons name="close" size={18} color={c.muted} />
+              </Pressable>
+            </View>
+            <Text style={s.createMenuIntro}>{sv ? "Välj hur du vill lägga till ditt studiematerial." : ar ? "اختر طريقة إضافة موادك الدراسية." : "Choose how you want to add your study material."}</Text>
+            <Pressable disabled={busy} onPress={() => { setCreateMenuOpen(false); onNotes(); }} style={s.createMenuOption}>
+              <View style={[s.createMenuIcon, { backgroundColor: "rgba(32,191,192,0.14)" }]}><Ionicons name="clipboard-outline" size={20} color="#159B98" /></View>
+              <View style={s.createMenuCopy}>
+                <Text style={s.createMenuTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
+                <Text style={s.createMenuDesc}>{sv ? "Skapa ett studiepaket från dina anteckningar" : "Turn your notes or copied text into a study set"}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={c.subtle} />
+            </Pressable>
+            <Pressable disabled={busy} onPress={() => { setCreateMenuOpen(false); onScan(); }} style={s.createMenuOption}>
+              <View style={[s.createMenuIcon, { backgroundColor: "rgba(22,127,166,0.13)" }]}><Ionicons name="camera-outline" size={20} color="#167FA6" /></View>
+              <View style={s.createMenuCopy}>
+                <Text style={s.createMenuTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
+                <Text style={s.createMenuDesc}>{sv ? "Fotografera anteckningar med kameran" : "Capture your notes with the camera"}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={c.subtle} />
+            </Pressable>
+            <Pressable disabled={busy} onPress={() => { setCreateMenuOpen(false); onPhotos(); }} style={[s.createMenuOption, s.createMenuOptionLast]}>
+              <View style={[s.createMenuIcon, { backgroundColor: "rgba(71,119,184,0.13)" }]}><Ionicons name="images-outline" size={20} color="#4777B8" /></View>
+              <View style={s.createMenuCopy}>
+                <Text style={s.createMenuTitle}>{sv ? "Välj en bild" : ar ? "اختر صورة" : "Choose an image"}</Text>
+                <Text style={s.createMenuDesc}>{sv ? "Importera anteckningar från ditt galleri" : "Import notes or screenshots from your gallery"}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={17} color={c.subtle} />
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
 
       <Modal visible={notificationsOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setNotificationsOpen(false)}>
         <View style={s.notificationModalRoot}>
@@ -340,7 +386,17 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
   upgradeButton: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#167FA6", shadowColor: "#167FA6", shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   upgradeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
+  createQuickButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, borderWidth: 1, borderColor: c.accent, shadowColor: c.accent, shadowOpacity: 0.18, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   notificationButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
+  createMenuRoot: { flex: 1, alignItems: "flex-end", paddingTop: 72, paddingRight: 20 },
+  createMenuPopup: { width: 340, maxWidth: "92%", borderRadius: 19, padding: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 12 },
+  createMenuIntro: { color: c.muted, fontSize: 11, lineHeight: 16, marginTop: 12, marginBottom: 5 },
+  createMenuOption: { minHeight: 70, flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: c.border },
+  createMenuOptionLast: { borderBottomWidth: 0 },
+  createMenuIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  createMenuCopy: { flex: 1, minWidth: 0, gap: 3 },
+  createMenuTitle: { color: c.text, fontSize: 12, fontWeight: "900" },
+  createMenuDesc: { color: c.muted, fontSize: 10, lineHeight: 14 },
   notificationModalRoot: { flex: 1, alignItems: "flex-end", paddingTop: 72, paddingRight: 20 },
   notificationBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(5,18,30,0.22)" },
   notificationPopup: { width: 320, maxWidth: "90%", borderRadius: 19, padding: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 12 },
