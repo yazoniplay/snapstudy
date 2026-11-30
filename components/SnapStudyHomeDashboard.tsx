@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import GlassSurface from "./GlassSurface";
 import { router, useFocusEffect } from "expo-router";
 
 import { LocalizedText as Text } from "./LocalizedText";
@@ -88,6 +89,14 @@ export default function SnapStudyHomeDashboard({
   };
 
   const openSession = (id: string) => router.push({ pathname: "/study", params: { id } });
+  const aiFeatures = [
+    { title: sv ? "AI-studiecoach" : ar ? "مدرب الدراسة الذكي" : "AI study coach", desc: sv ? "Få hjälp steg för steg" : "Get guided explanations", icon: "chatbubbles-outline", route: "/ai-coach", tone: "#20BFC0" },
+    { title: sv ? "Flashcards" : "AI flashcards", desc: sv ? "Minneskort från dina ämnen" : "Turn topics into memory cards", icon: "albums-outline", route: "/ai-flashcards", tone: "#167FA6" },
+    { title: sv ? "Quizgenerator" : "Quiz generator", desc: sv ? "Testa vad du kan" : "Check what you know", icon: "help-circle-outline", route: "/ai-quiz", tone: "#5279C7" },
+    { title: sv ? "Förklara enkelt" : "Explain simply", desc: sv ? "Gör svåra idéer tydliga" : "Make complex ideas click", icon: "bulb-outline", route: "/ai-guide", tone: "#20A69A" },
+    { title: sv ? "Provförberedelse" : "Exam prep", desc: sv ? "Planera inför nästa prov" : "Build an exam-ready plan", icon: "school-outline", route: "/exam-prep", tone: "#6A83B9" },
+    { title: sv ? "Smart studieplan" : "Study planner", desc: sv ? "Dela upp målen i steg" : "Break goals into steps", icon: "calendar-outline", route: "/planner", tone: "#299EBD" },
+  ];
 
   return (
     <View style={s.root}>
@@ -167,7 +176,7 @@ export default function SnapStudyHomeDashboard({
         </View>
 
         <View style={s.sideColumn}>
-          <View style={s.goalCard}>
+          <GlassSurface style={s.glassGoal} intensity={24} radius={20}><View style={s.goalCard}>
             <View style={s.goalHeader}><Text style={s.goalEyebrow}>{copy.today}</Text><Ionicons name="calendar-outline" size={17} color={c.accent} /></View>
             <View style={s.goalNumbers}><Text style={s.goalCount}>{Math.min(todaySessions, dailyGoal)}</Text><Text style={s.goalTotal}>/ {dailyGoal}</Text></View>
             <Text style={s.goalStatus}>{todaySessions >= dailyGoal ? copy.done : dailyGoal - todaySessions + " " + copy.left}</Text>
@@ -201,7 +210,7 @@ export default function SnapStudyHomeDashboard({
 }
 
 const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.create({
-  root: { gap: 22, paddingBottom: 22 },
+  root: { gap: 24, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCopy: { flex: 1, minWidth: 0 },
   date: { color: c.muted, fontSize: 11, fontWeight: "600", textTransform: "capitalize" },
@@ -210,13 +219,13 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.c
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarImage: { width: "100%", height: "100%" },
   avatarText: { color: c.accent, fontSize: 16, fontWeight: "800" },
-  mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "flex-start", gap: 22 },
+  mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 24 },
   primaryColumn: { flex: 1, minWidth: 0, gap: 13 },
-  sideColumn: { width: compact ? "100%" : 258, gap: 9 },
+  sideColumn: { width: compact ? "100%" : 292, gap: 10 },\n  glassContinue: { marginBottom: 1 },\n  glassGoal: { marginBottom: 10 },
   sectionHeading: { gap: 4, marginTop: 2 },
   sectionTitle: { color: c.text, fontSize: 17, fontWeight: "800", letterSpacing: -0.25 },
   sectionEyebrow: { color: c.muted, fontSize: 11, lineHeight: 16 },
-  continueCard: { backgroundColor: dark ? "#12334C" : "#EAF4F9", borderColor: dark ? "#28516A" : "#CFE3ED", borderWidth: 1, borderRadius: 17, padding: 18, gap: 8 },
+  continueCard: { backgroundColor: "transparent", borderColor: "transparent", borderWidth: 0, borderRadius: 21, padding: 20, gap: 9, transform: [{ perspective: 900 }, { rotateX: "1deg" }] },
   continueTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   documentIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: dark ? "rgba(32,191,192,0.16)" : "#D7F1F1", alignItems: "center", justifyContent: "center" },
   cardDate: { color: c.muted, fontSize: 10, fontWeight: "600" },
@@ -251,7 +260,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.c
   recentTitle: { color: c.text, fontSize: 11, fontWeight: "800" },
   recentMeta: { color: c.muted, fontSize: 9 },
   emptyList: { color: c.muted, fontSize: 11, paddingVertical: 18, lineHeight: 16 },
-  goalCard: { backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 16, padding: 16, marginBottom: 12 },
+  goalCard: { backgroundColor: "transparent", borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 17, marginBottom: 0 },
   goalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   goalEyebrow: { color: c.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
   goalNumbers: { flexDirection: "row", alignItems: "baseline", marginTop: 13 },
@@ -263,7 +272,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.c
   goalFooter: { borderTopWidth: 1, borderTopColor: c.border, marginTop: 14, paddingTop: 12, gap: 10 },
   miniStat: { flexDirection: "row", alignItems: "center", gap: 7 },
   miniStatText: { color: c.muted, fontSize: 10, fontWeight: "700" },
-  toolsHeading: { color: c.text, fontSize: 13, fontWeight: "800", marginTop: 4, marginBottom: 2 },
+  aiSection: { marginTop: 7, gap: 11, paddingTop: 16, paddingBottom: 4 },\n  aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },\n  aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },\n  aiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },\n  aiFeature: { width: compact ? "48%" : "31.5%", minHeight: 142, borderRadius: 19, padding: 15, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.18 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },\n  aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },\n  aiFeatureIcon: { width: 39, height: 39, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 13 },\n  aiFeatureTitle: { color: c.text, fontSize: 12, fontWeight: "900", lineHeight: 16 },\n  aiFeatureDesc: { color: c.muted, fontSize: 10, lineHeight: 15, marginTop: 5 },\n  aiFeatureArrow: { position: "absolute", right: 12, top: 12, opacity: 0.85 },\n  toolsHeading: { color: c.text, fontSize: 13, fontWeight: "800", marginTop: 4, marginBottom: 2 },
   toolRow: { minHeight: 49, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, marginBottom: 2 },
   toolIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
   toolText: { flex: 1, color: c.text, fontSize: 11, fontWeight: "700" },
