@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Image, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
 import { router, useFocusEffect } from "expo-router";
@@ -37,6 +37,7 @@ export default function SnapStudyHomeDashboard({
   const [streak, setStreak] = useState(0);
   const [dailyGoal, setDailyGoal] = useState(2);
   const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -120,7 +121,7 @@ export default function SnapStudyHomeDashboard({
             <Ionicons name="sparkles" size={14} color="#FFFFFF" />
             <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
           </Pressable> : null}
-          <Pressable onPress={() => router.push("/notifications")} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
+          <Pressable onPress={() => setNotificationsOpen(true)} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
             <Ionicons name="notifications-outline" size={20} color={c.text} />
           </Pressable>
           <Pressable onPress={() => router.push("/account")} style={s.avatar} accessibilityRole="button" accessibilityLabel="Open account">
@@ -128,6 +129,28 @@ export default function SnapStudyHomeDashboard({
           </Pressable>
         </View>
       </View>
+
+      <Modal visible={notificationsOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setNotificationsOpen(false)}>
+        <View style={s.notificationModalRoot}>
+          <Pressable style={s.notificationBackdrop} onPress={() => setNotificationsOpen(false)} />
+          <View style={s.notificationPopup}>
+            <View style={s.notificationPopupHeader}>
+              <View style={s.notificationPopupTitleRow}>
+                <Ionicons name="notifications" size={17} color={c.accent} />
+                <Text style={s.notificationPopupTitle}>{sv ? "Aviseringar" : ar ? "الإشعارات" : "Notifications"}</Text>
+              </View>
+              <Pressable onPress={() => setNotificationsOpen(false)} hitSlop={10} style={s.notificationClose}>
+                <Ionicons name="close" size={18} color={c.muted} />
+              </Pressable>
+            </View>
+            <View style={s.notificationEmpty}>
+              <View style={s.notificationEmptyIcon}><Ionicons name="checkmark-done-outline" size={23} color={c.accent} /></View>
+              <Text style={s.notificationEmptyTitle}>{sv ? "Allt är uppdaterat" : ar ? "لا توجد إشعارات جديدة" : "You're all caught up"}</Text>
+              <Text style={s.notificationEmptyText}>{sv ? "Nya aviseringar visas här." : ar ? "ستظهر الإشعارات الجديدة هنا." : "New notifications will appear here."}</Text>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <View style={s.mainGrid}>
         <View style={s.primaryColumn}>
@@ -245,6 +268,17 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   upgradeButton: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#167FA6", shadowColor: "#167FA6", shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   upgradeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   notificationButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
+  notificationModalRoot: { flex: 1, alignItems: "flex-end", paddingTop: 72, paddingRight: 20 },
+  notificationBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(5,18,30,0.22)" },
+  notificationPopup: { width: 320, maxWidth: "90%", borderRadius: 19, padding: 16, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.18, shadowRadius: 22, shadowOffset: { width: 0, height: 9 }, elevation: 12 },
+  notificationPopupHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: c.border },
+  notificationPopupTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  notificationPopupTitle: { color: c.text, fontSize: 14, fontWeight: "900" },
+  notificationClose: { width: 29, height: 29, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: c.surfaceAlt },
+  notificationEmpty: { alignItems: "center", paddingVertical: 24, paddingHorizontal: 10 },
+  notificationEmptyIcon: { width: 48, height: 48, borderRadius: 15, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center", marginBottom: 12 },
+  notificationEmptyTitle: { color: c.text, fontSize: 13, fontWeight: "900" },
+  notificationEmptyText: { color: c.muted, fontSize: 11, marginTop: 5, textAlign: "center" },
   date: { color: c.muted, fontSize: 11, fontWeight: "600", textTransform: "capitalize" },
   greeting: { color: c.text, fontSize: compact ? 25 : 31, lineHeight: compact ? 32 : 39, fontWeight: "800", letterSpacing: -0.8, marginTop: 5 },
   subtitle: { color: c.muted, fontSize: 13, marginTop: 4 },
