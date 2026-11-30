@@ -26,6 +26,9 @@ export default function Onboarding() {
    if(!user){router.replace("/auth");return;}
    const {error:updateError}=await supabase.auth.updateUser({data:prefs});
    if(updateError) throw updateError;
+   const eligible=parsedBirthYear<=new Date().getFullYear()-17;
+   const {error:profileError}=await supabase.from("profiles").update({birth_year:parsedBirthYear,leaderboard_opt_in:leaderboardChoice&&eligible,show_name_avatar:false,show_streak_xp:false,consent_set_at:new Date().toISOString()}).eq("id",user.id);
+   if(profileError) throw profileError;
    await AsyncStorage.setItem("snapstudy:preferences",JSON.stringify(prefs));
    router.replace("/");
   }catch(e:any){setError(e?.message||"Couldn't save your setup. Try again.");}
@@ -33,7 +36,7 @@ export default function Onboarding() {
  }
  return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.wrap}>
   <View style={s.top}><Text style={s.eyebrow}>LET'S SET YOU UP</Text><Text style={s.step}>0{step+1}<Text style={s.stepTotal}> / 04</Text></Text></View>
-  <View style={s.progressTrack}><Animated.View style={[s.progressFill,{width:progressMotion.interpolate({inputRange:[0,1,2],outputRange:["25%","50%","75%","100%"]})}]}/></View>
+  <View style={s.progressTrack}><Animated.View style={[s.progressFill,{width:progressMotion.interpolate({inputRange:[0,1,2,3],outputRange:["25%","50%","75%","100%"]})}]}/></View>
   {step===0?<>
     <Text style={s.title}>What are you studying?</Text><Text style={s.sub}>Choose the subjects you want to focus on first.</Text>
     <View style={s.grid}>{subjects.map((subject,i)=>{const active=selected.includes(subject);return <Pressable key={subject} onPress={()=>toggle(subject)} style={[s.subject,active&&s.subjectActive]}><View style={[s.check,active&&s.checkActive]}><Ionicons name={active?"checkmark":["calculator-outline","flask-outline","book-outline","language-outline","time-outline","globe-outline","add-outline"][i]} size={16} color={active?c.onAccent:c.muted}/></View><Text style={[s.subjectText,active&&s.subjectTextActive]}>{subject}</Text></Pressable>})}</View>
