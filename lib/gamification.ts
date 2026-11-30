@@ -121,7 +121,7 @@ export function getWeeklyQuestProgress(state:GamificationState){
   {id:"weekly-days",title:"Study on 5 different days",progress:new Set(events.map(e=>e.date)).size,goal:5,xp:200},
  ].map(q=>({...q,progress:Math.min(q.goal,q.progress),completed:q.progress>=q.goal}));
 }
-export async function useStreakFreeze():Promise<{state:GamificationState;used:boolean;message:string}>{
+export async function applyStreakFreeze():Promise<{state:GamificationState;used:boolean;message:string}>{
  const state=await loadGamification(),today=localDate(),yesterday=shiftDate(today,-1),before=shiftDate(today,-2),active=new Set(getActivityDays(state));
  if(state.streakFreezes<1)return{state,used:false,message:"You don't have a streak freeze available yet."};
  if(!active.has(today))return{state,used:false,message:"Study today first, then you can protect yesterday."};
