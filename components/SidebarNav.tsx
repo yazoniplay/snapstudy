@@ -1,11 +1,12 @@
 import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import type { ComponentProps } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, usePathname } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 
-type Item = { href: string; icon: React.ComponentProps<typeof Ionicons>["name"]; label: string; routes?: string[] };
+type Item = { href: string; icon: ComponentProps<typeof Ionicons>["name"]; label: string; routes?: string[] };
 
 export default function SidebarNav() {
   const { colors: c } = useTheme();
