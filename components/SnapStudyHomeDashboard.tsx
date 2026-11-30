@@ -12,7 +12,7 @@ import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
-type Props = {
+const cleanPreview = (value: string) => value.replace(/^\\s{0,3}#{1,6}\\s*/gm, "").replace(/\\*\\*(.*?)\\*\\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\\s*[-*+]\\s+/gm, "").replace(/\\[(.*?)\\]\\((.*?)\\)/g, "$1").replace(/\\n{2,}/g, " ").trim();\n\ntype Props = {
   name: string;
   avatarUrl: string | null;
   welcomeLine: string;
@@ -79,7 +79,7 @@ export default function SnapStudyHomeDashboard({
     today: "هدف اليوم", done: "اكتمل هدف اليوم", left: "جلسات متبقية", sessions: "جلسات", streak: "أيام متتالية",
     level: "المستوى", noRecent: "لا توجد مجموعة للمتابعة بعد", noRecentDesc: "أنشئ مجموعة من ملاحظاتك لتبدأ الدراسة.",
   } : {
-    greeting: "What are you working on today?", continue: "PICK UP WHERE YOU LEFT OFF", continueDesc: "Your most recent study set",
+    greeting: "What are you working on today?", continue: "Pick up where you left off", continueDesc: "Your most recent study set",
     open: "Continue studying", create: "Create study material", scan: "Scan notes", scanDesc: "Capture pages with your camera",
     paste: "Paste text", pasteDesc: "Turn text into flashcards and quizzes", photos: "Choose photos", photosDesc: "Import from your library",
     recent: "Recent study sets", all: "View all", empty: "Your saved study sets will appear here.",
@@ -128,7 +128,7 @@ export default function SnapStudyHomeDashboard({
                 <Text style={s.cardDate}>{new Date(latest.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
               </View>
               <Text numberOfLines={2} style={s.continueTitle}>{latest.topic || "Study set"}</Text>
-              <Text numberOfLines={2} style={s.continueSummary}>{latest.summary || copy.continueDesc}</Text>
+              <Text numberOfLines={2} style={s.continueSummary}>{latest.summary ? cleanPreview(latest.summary) : copy.continueDesc}</Text>
               <View style={s.continueBottom}>
                 <View style={s.continueButton}><Text style={s.continueButtonText}>{copy.open}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent} /></View>
                 <Text style={s.smallMeta}>{sessions.length} {copy.sessions}</Text>
@@ -151,7 +151,7 @@ export default function SnapStudyHomeDashboard({
               <View style={[s.createIconLarge, s.scanIcon]}><Ionicons name="camera-outline" size={25} color="#167FA6" /></View>
               <Text style={s.createTileTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Fotografera dina anteckningar" : ar ? "صوّر ملاحظاتك" : "Capture notes with your camera"}</Text>
-              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Ionicons name="arrow-up-right" size={15} color={c.accent}/></View>
+              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
             </Pressable>
             <Pressable onPress={onNotes} style={[s.createTile, s.pasteTile]}>
               <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
@@ -230,7 +230,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   date: { color: c.muted, fontSize: 11, fontWeight: "600", textTransform: "capitalize" },
   greeting: { color: c.text, fontSize: compact ? 25 : 31, lineHeight: compact ? 32 : 39, fontWeight: "800", letterSpacing: -0.8, marginTop: 5 },
   subtitle: { color: c.muted, fontSize: 13, marginTop: 4 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  profileButton: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 5, paddingRight: 10, borderRadius: 15, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },\n  profileLabel: { color: c.text, fontSize: 11, fontWeight: "800" },\n  avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarImage: { width: "100%", height: "100%" },
   avatarText: { color: c.accent, fontSize: 16, fontWeight: "800" },
   mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 24 },
@@ -256,7 +256,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
   createGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  createTile: { width: width < 560 ? "100%" : "31.5%", minHeight: 174, borderRadius: 19, padding: 15, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.28 : 0.13, shadowRadius: 19, shadowOffset: { width: 0, height: 10 }, elevation: 6, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
+  createTile: { width: width < 560 ? "100%" : "31.5%", minHeight: 174, borderRadius: 19, padding: 15, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
   scanTile: { borderTopWidth: 3, borderTopColor: "#167FA6" },
   pasteTile: { borderTopWidth: 3, borderTopColor: "#20BFC0" },
   photoTile: { borderTopWidth: 3, borderTopColor: "#5279C7" },
@@ -301,7 +301,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  aiFeature: { width: width >= 1280 ? "15.5%" : compact ? "48%" : "31.5%", minHeight: 142, borderRadius: 19, padding: 15, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.18 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
+  aiFeature: { width: width >= 1280 ? "15.5%" : compact ? "48%" : "31.5%", minHeight: 142, borderRadius: 19, padding: 15, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
   aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },
   aiFeatureIcon: { width: 39, height: 39, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 13 },
   aiFeatureTitle: { color: c.text, fontSize: 12, fontWeight: "900", lineHeight: 16 },
