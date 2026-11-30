@@ -25,13 +25,13 @@ export default function SidebarNav() {
     { href: "/leaderboard", icon: "trophy-outline", label: "ranks" },
   ];
   const isActive = (item: Item) => path === item.href || !!item.routes?.includes(path) || (item.href === "/account" && ["/account", "/plus", "/credits"].includes(path));
-  const label = (key: string) => key === "AI" ? "AI Studio" : t(key);
+  const label = (key: string) => key === "AI" ? "AI Studio" : ["home", "studyHub", "history", "friends", "ranks", "account"].includes(key) ? t(key as any) : key;
   const renderItem = (item: Item) => {
     const active = isActive(item);
     return (
       <Pressable key={item.href} onPress={() => router.replace(item.href)} accessibilityRole="button" accessibilityLabel={label(item.label)} style={[s.item, active && s.activeItem, compact && s.compactItem]}>
         <View style={[s.iconWrap, active && s.activeIcon]}><Ionicons name={item.icon} size={19} color={active ? c.accent : c.subtle} /></View>
-        {!compact ? <Text numberOfLines={1} style={[s.itemLabel, active && s.activeLabel]}>{label(item.label)}</Text> : null}
+        {!compact ? <Text numberOfLines={1} style={[s.itemLabel, { color: active ? c.accent : c.muted }, active && s.activeLabel]}>{label(item.label)}</Text> : null}
         {!compact && active ? <View style={s.activeMark} /> : null}
       </Pressable>
     );
@@ -41,19 +41,19 @@ export default function SidebarNav() {
     <View style={[s.sidebar, { width: compact ? 68 : 244, borderRightColor: c.border, backgroundColor: c.surface }]}>
       <Pressable onPress={() => router.replace("/")} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
-        {!compact ? <View style={s.brandText}><Text style={s.brandName}>SnapStudy</Text><Text style={s.brandBy}>by OpenMinde AI</Text></View> : null}
+        {!compact ? <View style={s.brandText}><Text style={[s.brandName, { color: c.text }]}>SnapStudy</Text><Text style={[s.brandBy, { color: c.muted }]}>by OpenMinde AI</Text></View> : null}
       </Pressable>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.navContent}>
-        {!compact ? <Text style={s.sectionLabel}>{language === "sv" ? "LÄRANDE" : language === "ar" ? "التعلّم" : "LEARNING"}</Text> : null}
+        {!compact ? <Text style={[s.sectionLabel, { color: c.subtle }]}>{language === "sv" ? "LÄRANDE" : language === "ar" ? "التعلّم" : "LEARNING"}</Text> : null}
         {main.map(renderItem)}
-        {!compact ? <Text style={[s.sectionLabel, s.secondSection]}>{language === "sv" ? "GEMENSKAP" : language === "ar" ? "المجتمع" : "COMMUNITY"}</Text> : null}
+        {!compact ? <Text style={[s.sectionLabel, s.secondSection, { color: c.subtle }]}>{language === "sv" ? "GEMENSKAP" : language === "ar" ? "المجتمع" : "COMMUNITY"}</Text> : null}
         {community.map(renderItem)}
       </ScrollView>
       <View style={s.bottom}>
         {renderItem({ href: "/progress", icon: "stats-chart-outline", label: language === "sv" ? "Framsteg" : language === "ar" ? "التقدم" : "Progress" })}
         {renderItem({ href: "/account", icon: "person-circle-outline", label: "account" })}
       </View>
-      {!compact && <Text style={s.footer}>OPENMINDE AI  ·  STUDY BETTER</Text>}
+      {!compact && <Text style={[s.footer, { color: c.subtle }]}>OPENMINDE AI  ·  STUDY BETTER</Text>}
     </View>
   );
 }
