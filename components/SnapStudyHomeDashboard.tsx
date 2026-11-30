@@ -252,7 +252,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
   createGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  createTile: { width: compact ? "100%" : "31.5%", minHeight: 174, borderRadius: 19, padding: 15, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.28 : 0.13, shadowRadius: 19, shadowOffset: { width: 0, height: 10 }, elevation: 6, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
+  createTile: { width: width < 560 ? "100%" : "31.5%", minHeight: 174, borderRadius: 19, padding: 15, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.28 : 0.13, shadowRadius: 19, shadowOffset: { width: 0, height: 10 }, elevation: 6, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
   scanTile: { borderTopWidth: 3, borderTopColor: "#167FA6" },
   pasteTile: { borderTopWidth: 3, borderTopColor: "#20BFC0" },
   photoTile: { borderTopWidth: 3, borderTopColor: "#5279C7" },
