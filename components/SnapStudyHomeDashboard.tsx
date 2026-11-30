@@ -63,7 +63,7 @@ export default function SnapStudyHomeDashboard({
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<AnnouncementPreview[]>([]);
   const [aiGridWidth, setAiGridWidth] = useState(0);
-  const aiColumns = aiGridWidth >= 980 ? 5 : aiGridWidth >= 760 ? 4 : aiGridWidth >= 540 ? 3 : aiGridWidth >= 360 ? 2 : 1;
+  const aiColumns = aiGridWidth >= 1180 ? 4 : aiGridWidth >= 820 ? 3 : aiGridWidth >= 520 ? 2 : 1;
   const aiGap = 12;
   const aiCardWidth = aiGridWidth > 0 ? Math.max(0, (aiGridWidth - aiGap * (aiColumns - 1)) / aiColumns) : undefined;
   const unreadCount = announcements.filter(item => !item.is_read).length;
@@ -613,7 +613,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 24 },
   primaryColumn: { flex: 1, minWidth: 0, gap: 13 },
   createSection: { width: "100%", minWidth: 0, flexShrink: 0, alignSelf: "stretch", gap: 13 },
-  sideColumn: { width: compact ? "100%" : 292, gap: 10 },
+  sideColumn: { width: compact ? "100%" : 340, minWidth: compact ? 0 : 320, flexShrink: 0, gap: 14 },
   glassContinue: { marginBottom: 1 },
   glassGoal: { marginBottom: 10 },
   sectionHeading: { gap: 4, marginTop: 2 },
@@ -679,12 +679,12 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 12 },
-  aiFeature: { flexGrow: 0, flexShrink: 0, minWidth: 0, height: 104, minHeight: 104, maxHeight: 104, borderRadius: 16, paddingVertical: 9, paddingHorizontal: 12, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
+  aiFeature: { flexGrow: 0, flexShrink: 0, minWidth: 0, height: 148, minHeight: 148, maxHeight: 148, borderRadius: 19, paddingVertical: 15, paddingHorizontal: 16, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
   aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },
-  aiFeatureIcon: { width: 28, height: 28, borderRadius: 9, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 2 },
-  aiFeatureTitle: { color: c.text, fontSize: 11, fontWeight: "900", lineHeight: 13, paddingRight: 13, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
-  aiFeatureDesc: { color: c.muted, fontSize: 9, lineHeight: 12, marginTop: 2, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
-  aiFeatureArrow: { position: "absolute", right: 12, top: 12, opacity: 0.85 },
+  aiFeatureIcon: { width: 38, height: 38, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 5 },
+  aiFeatureTitle: { color: c.text, fontSize: 13, fontWeight: "900", lineHeight: 17, paddingRight: 18, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  aiFeatureDesc: { color: c.muted, fontSize: 10.5, lineHeight: 15, marginTop: 3, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  aiFeatureArrow: { position: "absolute", right: 15, top: 15, opacity: 0.85 },
   toolsHeading: { color: c.text, fontSize: 13, fontWeight: "800", marginTop: 4, marginBottom: 2 },
   toolRow: { minHeight: 49, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, marginBottom: 2 },
   toolIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
