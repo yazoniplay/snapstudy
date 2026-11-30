@@ -41,11 +41,12 @@ export default function MarkdownText({ children, style, testID }: Props) {
   const blocks: { type: "line" | "table" | "code"; line?: string; rows?: string[][]; code?: string; language?: string }[] = [];
   for (let i = 0; i < lines.length;) {
     if (lines[i].trim().startsWith("\x60\x60\x60")) {
+      const language = lines[i].trim().slice(3).trim().toLowerCase();
       const code: string[] = [];
       i++;
       while (i < lines.length && !lines[i].trim().startsWith("\x60\x60\x60")) code.push(lines[i++]);
       if (i < lines.length) i++;
-      blocks.push({ type: "code", code: code.join("\n") });
+      blocks.push({ type: "code", code: code.join("\n"), language });
       continue;
     }
     if (i + 1 < lines.length && isTableRow(lines[i]) && isDivider(lines[i + 1])) {
@@ -69,9 +70,9 @@ export default function MarkdownText({ children, style, testID }: Props) {
       if (block.type === "code" && block.language === "diagram") {
         const nodeMap: Record<string, string> = {};
         const edges: [string, string][] = [];
-        (block.code || "").split("\\n").forEach(line => {
-          const node = line.match(/^\\s*([A-Za-z0-9_-]+)\\s*:\\s*(.+)\\s*$/);
-          const edge = line.match(/^\\s*([A-Za-z0-9_-]+)\\s*->\\s*([A-Za-z0-9_-]+)\\s*$/);
+        (block.code || "").split("\n").forEach(line => {
+          const node = line.match(/^\s*([A-Za-z0-9_-]+)\s*:\s*(.+)\s*$/);
+          const edge = line.match(/^\s*([A-Za-z0-9_-]+)\s*->\s*([A-Za-z0-9_-]+)\s*$/);
           if (node) nodeMap[node[1]] = node[2].slice(0, 70);
           if (edge) edges.push([edge[1], edge[2]]);
         });
