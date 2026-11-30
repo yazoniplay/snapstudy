@@ -181,7 +181,7 @@ serve(async(req)=>{
   }
   const notesText=typeof body.notesText==="string"?body.notesText.trim():"",src=Array.isArray(body.images)&&body.images.length?body.images:body.imageBase64?[{imageBase64:body.imageBase64,mimeType:body.mimeType}]:[];
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
-  const ps=providers();const geminiKey=env("GEMINI_API_KEY")&&env("GEMINI_MODEL")?env("GEMINI_API_KEY"):"";if(!ps.length&&!geminiKey)throw new Error("Configure at least one AI provider secret in Supabase.");
+  const ps=providers();const geminiKey=env("GEMINI_API_KEY")&&(env("GEMINI_MODEL")||env("GEMINI_FALLBACK_MODELS"))?env("GEMINI_API_KEY"):"";if(!ps.length&&!geminiKey)throw new Error("Configure at least one AI provider secret in Supabase.");
   const failures=[],deadline=Date.now()+112000;
   if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),45000),usagePlan==="plus"?8000:4500);console.log("AI provider success","gemini");studyReserved=false;const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({...result,usage}),{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
   for(const p of ps){
