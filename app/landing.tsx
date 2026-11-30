@@ -20,9 +20,26 @@ export default function Landing() {
   const compact = width < 620;
   const s = makeStyles(c, compact);
   const entrance = useRef(new Animated.Value(0)).current;
+  const previewFloat = useRef(new Animated.Value(0)).current;
+  const livePulse = useRef(new Animated.Value(0)).current;
+  const featureEntrances = useRef(features.map(() => new Animated.Value(0))).current;
   useEffect(() => {
-    Animated.spring(entrance, { toValue: 1, useNativeDriver: true, friction: 9, tension: 52 }).start();
-  }, [entrance]);
+    Animated.parallel([
+      Animated.spring(entrance, { toValue: 1, useNativeDriver: true, friction: 8, tension: 48 }),
+      Animated.stagger(105, featureEntrances.map(value => Animated.spring(value, { toValue: 1, useNativeDriver: true, friction: 8, tension: 58 }))),
+    ]).start();
+    const floatLoop = Animated.loop(Animated.sequence([
+      Animated.timing(previewFloat, { toValue: 1, duration: 2300, useNativeDriver: true }),
+      Animated.timing(previewFloat, { toValue: 0, duration: 2300, useNativeDriver: true }),
+    ]));
+    const pulseLoop = Animated.loop(Animated.sequence([
+      Animated.timing(livePulse, { toValue: 1, duration: 850, useNativeDriver: true }),
+      Animated.timing(livePulse, { toValue: 0, duration: 850, useNativeDriver: true }),
+    ]));
+    floatLoop.start();
+    pulseLoop.start();
+    return () => { floatLoop.stop(); pulseLoop.stop(); };
+  }, [entrance, featureEntrances, livePulse, previewFloat]);
   const start = () => router.push("/auth");
   const login = () => router.push("/auth?mode=login");
 
@@ -31,8 +48,8 @@ export default function Landing() {
       <View style={s.nav}>
         <View style={s.brand}><SnapStudyMark size={36}/><View><Text style={s.brandName}>SnapStudy</Text><Text style={s.brandBy}>by OpenMinde AI</Text></View></View>
         <View style={s.navActions}>
-          <Pressable onPress={login} style={s.loginButton}><Text style={s.loginText}>Log in</Text></Pressable>
-          <Pressable onPress={start} style={s.navCta}><Text style={s.navCtaText}>Get started</Text><Ionicons name="arrow-forward" size={15} color="#FFFFFF"/></Pressable>
+          <Pressable onPress={login} style={({ pressed }) => [s.loginButton, pressed && { opacity: 0.68, transform: [{ scale: 0.97 }] }]}><Text style={s.loginText}>Log in</Text></Pressable>
+          <Pressable onPress={start} style={({ pressed }) => [s.navCta, pressed && { transform: [{ scale: 0.96 }], opacity: 0.9 }]}><Text style={s.navCtaText}>Get started</Text><Ionicons name="arrow-forward" size={15} color="#FFFFFF"/></Pressable>
         </View>
       </View>
 
@@ -42,23 +59,23 @@ export default function Landing() {
           <Text style={s.heroTitle}>Make every study session <Text style={s.heroAccent}>count.</Text></Text>
           <Text style={s.heroBody}>Your notes are the starting point. Turn them into study sets, practice with AI, and build a learning routine that moves you forward.</Text>
           <View style={s.heroActions}>
-            <Pressable onPress={start} style={s.primary}><Text style={s.primaryText}>Start studying for free</Text><Ionicons name="arrow-forward" size={17} color="#FFFFFF"/></Pressable>
-            <Pressable onPress={login} style={s.secondary}><Text style={s.secondaryText}>I already have an account</Text></Pressable>
+            <Pressable onPress={start} style={({ pressed }) => [s.primary, pressed && { transform: [{ scale: 0.975 }], opacity: 0.92 }]}><Text style={s.primaryText}>Start studying for free</Text><Ionicons name="arrow-forward" size={17} color="#FFFFFF"/></Pressable>
+            <Pressable onPress={login} style={({ pressed }) => [s.secondary, pressed && { opacity: 0.65, transform: [{ translateY: 1 }] }]}><Text style={s.secondaryText}>I already have an account</Text></Pressable>
           </View>
           <View style={s.trustRow}><Ionicons name="checkmark-circle" size={15} color={c.accent}/><Text style={s.trustText}>Your study material, tools, and progress in one place</Text></View>
         </View>
 
-        <View style={s.previewWrap}>
+        <Animated.View style={[s.previewWrap, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0,1], outputRange: [34,0] }) }, { scale: entrance.interpolate({ inputRange: [0,1], outputRange: [0.94,1] }) }] }]}>
           <View style={s.previewGlow}/>
           <View style={s.previewCard}>
-            <View style={s.previewTop}><View style={s.previewBrand}><SnapStudyMark size={25}/><Text style={s.previewBrandText}>Your study space</Text></View><View style={s.livePill}><View style={s.liveDot}/><Text style={s.liveText}>READY TO LEARN</Text></View></View>
+            <View style={s.previewTop}><View style={s.previewBrand}><SnapStudyMark size={25}/><Text style={s.previewBrandText}>Your study space</Text></View><View style={s.livePill}><Animated.View style={[s.liveDot,{ opacity: livePulse.interpolate({ inputRange:[0,1], outputRange:[0.65,1] }), transform:[{ scale: livePulse.interpolate({ inputRange:[0,1], outputRange:[0.85,1.22] }) }] }]}/><Text style={s.liveText}>READY TO LEARN</Text></View></View>
             <View style={s.previewGreeting}><Text style={s.previewSmall}>TODAY'S FOCUS</Text><Text style={s.previewHeading}>Understand. Practice. Improve.</Text><Text style={s.previewMuted}>A little progress adds up.</Text></View>
             <View style={s.previewActions}>
               <View style={[s.previewAction,{backgroundColor:"rgba(22,127,166,0.12)"}]}><View style={[s.previewIcon,{backgroundColor:"rgba(22,127,166,0.16)"}]}><Ionicons name="camera-outline" size={19} color="#167FA6"/></View><Text style={s.previewActionTitle}>Take a picture</Text><Text style={s.previewActionSub}>Create from notes</Text></View>
               <View style={[s.previewAction,{backgroundColor:"rgba(32,191,192,0.11)"}]}><View style={[s.previewIcon,{backgroundColor:"rgba(32,191,192,0.16)"}]}><Ionicons name="sparkles-outline" size={19} color="#159B98"/></View><Text style={s.previewActionTitle}>AI practice</Text><Text style={s.previewActionSub}>Learn by doing</Text></View>
             </View>
             <View style={s.previewProgress}><View style={s.progressTop}><Text style={s.previewActionTitle}>Your learning streak</Text><Text style={s.progressValue}>Keep it going</Text></View><View style={s.progressTrack}><View style={s.progressFill}/></View><View style={s.progressBottom}><Text style={s.previewMuted}>Study at your own pace</Text><Ionicons name="trending-up" size={17} color="#20BFC0"/></View></View>
-            <View style={s.previewFloat}><Ionicons name="checkmark-circle" size={18} color="#20BFC0"/><View><Text style={s.floatTitle}>One place to learn</Text><Text style={s.floatSub}>Notes → practice → progress</Text></View></View>
+            <Animated.View style={[s.previewFloat,{ transform:[{ translateY: previewFloat.interpolate({ inputRange:[0,1], outputRange:[0,-9] }) }, { rotate: previewFloat.interpolate({ inputRange:[0,1], outputRange:["0deg","-1deg"] }) }] }]}><Ionicons name="checkmark-circle" size={18} color="#20BFC0"/><View><Text style={s.floatTitle}>One place to learn</Text><Text style={s.floatSub}>Notes → practice → progress</Text></View></View>
           </View>
         </View>
       </Animated.View>
@@ -74,16 +91,16 @@ export default function Landing() {
       <View style={s.section}>
         <View style={s.sectionIntro}><Text style={s.sectionEyebrow}>FROM NOTES TO KNOWLEDGE</Text><Text style={s.sectionTitle}>Everything you need to study with purpose.</Text><Text style={s.sectionBody}>Spend less time organizing material and more time understanding it.</Text></View>
         <View style={[s.featureGrid, wide && { gap: 16 }]}>
-          {features.map((feature, i) => <View key={feature.title} style={[s.featureCard, wide ? { width: "23.8%" } : compact ? { width: "100%" } : { width: "48.5%" }]}>
+          {features.map((feature, i) => <Animated.View key={feature.title} style={[s.featureCard, wide ? { width: "23.8%" } : compact ? { width: "100%" } : { width: "48.5%" }, { opacity: featureEntrances[i], transform: [{ translateY: featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[24,0] }) }, { scale: featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[0.96,1] }) }] }]}>
             <View style={[s.featureIcon,{backgroundColor:feature.color+"18"}]}><Ionicons name={feature.icon} size={22} color={feature.color}/></View>
             <Text style={s.featureTitle}>{feature.title}</Text><Text style={s.featureBody}>{feature.body}</Text>
-          </View>)}
+          </Animated.View>)}
         </View>
       </View>
 
       <View style={s.bottomCta}>
         <View style={s.bottomCtaCopy}><Text style={s.bottomEyebrow}>YOUR NEXT STUDY SESSION STARTS HERE</Text><Text style={s.bottomTitle}>Ready to make studying work better?</Text><Text style={s.bottomBody}>Create your account and build your study space with SnapStudy.</Text></View>
-        <Pressable onPress={start} style={s.bottomButton}><Text style={s.bottomButtonText}>Get started for free</Text><Ionicons name="arrow-forward" size={17} color="#FFFFFF"/></Pressable>
+        <Pressable onPress={start} style={({ pressed }) => [s.bottomButton, pressed && { transform: [{ scale: 0.97 }], opacity: 0.9 }]}><Text style={s.bottomButtonText}>Get started for free</Text><Ionicons name="arrow-forward" size={17} color="#FFFFFF"/></Pressable>
       </View>
 
       <View style={s.footer}><View style={s.footerBrand}><SnapStudyMark size={25}/><Text style={s.footerName}>SnapStudy</Text></View><Text style={s.footerText}>An AI-powered learning product by OpenMinde AI.</Text><Text style={s.footerCopy}>© {new Date().getFullYear()} OpenMinde AI</Text></View>
