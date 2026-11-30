@@ -1,6 +1,6 @@
 export function extractJson(raw:string):string {
  let text=String(raw||"").trim().replace(/^\uFEFF/,"");
- text=text.replace(/^\s*\`\`\`(?:json|javascript|js)?\s*/i,"").replace(/\s*\`\`\`\s*$/,"").trim();
+ text=text.replace(/^\s*```(?:json|javascript|js)?\s*/i,"").replace(/\s*```\s*$/,"").trim();
  const first=text.indexOf("{");
  if(first<0)throw new Error("Provider did not return a JSON object");
  let depth=0,inString=false,escaped=false,end=-1;
