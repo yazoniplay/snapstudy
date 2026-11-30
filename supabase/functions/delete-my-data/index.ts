@@ -24,11 +24,13 @@ serve(async(req:Request)=>{
   if(friendError)throw friendError;
   for(const friendship of friendships||[]){
    const prefix=friendship.id+"/"+userId;
-   const {data:files}=await admin.storage.from("chat-images").list(prefix,{limit:1000});
-   if(files?.length)await admin.storage.from("chat-images").remove(files.map((file:any)=>prefix+"/"+file.name));
+   const {data:files,error:listError}=await admin.storage.from("chat-images").list(prefix,{limit:1000});
+   if(listError)throw listError;
+   if(files?.length){const {error:removeError}=await admin.storage.from("chat-images").remove(files.map((file:any)=>prefix+"/"+file.name));if(removeError)throw removeError;}
   }
-  const {data:avatars}=await admin.storage.from("avatars").list(userId,{limit:1000});
-  if(avatars?.length)await admin.storage.from("avatars").remove(avatars.map((file:any)=>userId+"/"+file.name));
+  const {data:avatars,error:avatarListError}=await admin.storage.from("avatars").list(userId,{limit:1000});
+  if(avatarListError)throw avatarListError;
+  if(avatars?.length){const {error:avatarRemoveError}=await admin.storage.from("avatars").remove(avatars.map((file:any)=>userId+"/"+file.name));if(avatarRemoveError)throw avatarRemoveError;}
 
   const {error:reactionError}=await admin.from("message_reactions").delete().eq("user_id",userId);
   if(reactionError)throw reactionError;
