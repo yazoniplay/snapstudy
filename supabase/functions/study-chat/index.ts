@@ -88,7 +88,7 @@ Deno.serve(async(req:Request)=>{
   const chatQuota=await reserveQuota(quotaClient.client,"chat");
   if(!chatQuota.allowed)return json({error:"You've reached today's SnapStudy AI chat limit. Your chats reset at midnight (Sweden time).",code:"DAILY_LIMIT_REACHED",usage:await readUsage(quotaClient.client)},429);
   chatReserved=true;
-  if(body.feature==="ai_coach"&&chatQuota.plan!=="plus"){await releaseQuota(quotaClient.admin,"chat",quotaClient.userId);chatReserved=false;return json({error:"AI Study Coach requires SnapStudy Plus.",code:"PLUS_REQUIRED"},403);}
+  if((body.feature==="ai_coach"||Array.isArray(body.context?.weakTopics)||body.context?.includeSessionTopics===true)&&chatQuota.plan!=="plus"){await releaseQuota(quotaClient.admin,"chat",quotaClient.userId);chatReserved=false;return json({error:"AI Study Coach requires SnapStudy Plus.",code:"PLUS_REQUIRED"},403);}
   if(wantsStudyActivity(latestUser)){
    const studyQuota=await reserveQuota(quotaClient.client,"study");
    if(!studyQuota.allowed){await releaseQuota(quotaClient.admin,"chat",quotaClient.userId);chatReserved=false;return json({error:"You've reached today's study-generation limit. You can make more study materials after midnight (Sweden time).",code:"DAILY_LIMIT_REACHED",usage:await readUsage(quotaClient.client)},429);}
