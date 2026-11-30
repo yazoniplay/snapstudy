@@ -47,7 +47,7 @@ as $$
     case when p.id=auth.uid() then p.id else md5(p.id::text)::uuid end,
     case when p.show_name_avatar then coalesce(nullif(p.display_name,''),nullif(p.username,''),'Student')
       else 'Student ' || (1000 + mod(abs(hashtextextended(p.id::text,0)),9000))::text end,
-    case when p.show_name_avatar then p.username else null end,
+    null::text,
     case when p.show_name_avatar then p.avatar_url else null end,
     case when p.show_streak_xp then coalesce(p.weekly_xp,0) else null end,
     p.weekly_league,
