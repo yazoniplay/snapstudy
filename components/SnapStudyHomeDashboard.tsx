@@ -1,5 +1,5 @@
-import { useCallback, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Animated, Easing, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
 import { router, useFocusEffect } from "expo-router";
@@ -13,6 +13,22 @@ import { useLanguage } from "../lib/language";
 import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
+
+function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel }: {
+  children: React.ReactNode; style?: any; onPress?: () => void; disabled?: boolean;
+  accessibilityRole?: "button"; accessibilityLabel?: string;
+}) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const lift = useRef(new Animated.Value(0)).current;
+  const animate = (pressed: boolean) => Animated.parallel([
+    Animated.spring(scale, { toValue: pressed ? 0.965 : 1, useNativeDriver: true, speed: 28, bounciness: 8 }),
+    Animated.spring(lift, { toValue: pressed ? 2 : 0, useNativeDriver: true, speed: 25, bounciness: 7 }),
+  ]).start();
+  return <Animated.View style={{ transform: [{ scale }, { translateY: lift }] }}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel}
+      onPressIn={() => animate(true)} onPressOut={() => animate(false)} style={style}>{children}</Pressable>
+  </Animated.View>;
+}
 const cleanPreview = (value: string) => value.replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\[(.*?)\]\((.*?)\)/g, "$1").replace(/\n{2,}/g, " ").trim();
 type Props = {
   name: string;
@@ -38,6 +54,14 @@ export default function SnapStudyHomeDashboard({
   const [dailyGoal, setDailyGoal] = useState(2);
   const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const entrance = useRef(new Animated.Value(0)).current;
+  const notificationMotion = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(entrance, { toValue: 1, duration: 720, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [entrance]);
+  useEffect(() => {
+    Animated.spring(notificationMotion, { toValue: notificationsOpen ? 1 : 0, useNativeDriver: true, friction: 8, tension: 105 }).start();
+  }, [notificationsOpen, notificationMotion]);
 
   useFocusEffect(useCallback(() => {
     let active = true;
@@ -109,7 +133,7 @@ export default function SnapStudyHomeDashboard({
   ];
 
   return (
-    <View style={s.root}>
+    <Animated.View style={[s.root, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }, { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }]}>
       <View style={s.header}>
         <View style={s.headerCopy}>
           <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
@@ -121,19 +145,19 @@ export default function SnapStudyHomeDashboard({
             <Ionicons name="sparkles" size={14} color="#FFFFFF" />
             <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
           </Pressable> : null}
-          <Pressable onPress={() => setNotificationsOpen(true)} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
+          <MotionPressable onPress={() => setNotificationsOpen(true)} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
             <Ionicons name="notifications-outline" size={20} color={c.text} />
-          </Pressable>
-          <Pressable onPress={() => router.push("/account")} style={s.avatar} accessibilityRole="button" accessibilityLabel="Open account">
+          </MotionPressable>
+          <MotionPressable onPress={() => router.push("/account")} style={s.avatar} accessibilityRole="button" accessibilityLabel="Open account">
             {avatarUrl ? <Image source={{ uri: avatarUrl }} style={s.avatarImage} /> : <Text style={s.avatarText}>{name[0]?.toUpperCase() || "S"}</Text>}
-          </Pressable>
+          </MotionPressable>
         </View>
       </View>
 
       <Modal visible={notificationsOpen} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setNotificationsOpen(false)}>
         <View style={s.notificationModalRoot}>
           <Pressable style={s.notificationBackdrop} onPress={() => setNotificationsOpen(false)} />
-          <View style={s.notificationPopup}>
+          <Animated.View style={[s.notificationPopup, { opacity: notificationMotion, transform: [{ translateY: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }]}>
             <View style={s.notificationPopupHeader}>
               <View style={s.notificationPopupTitleRow}>
                 <Ionicons name="notifications" size={17} color={c.accent} />
@@ -148,7 +172,7 @@ export default function SnapStudyHomeDashboard({
               <Text style={s.notificationEmptyTitle}>{sv ? "Allt är uppdaterat" : ar ? "لا توجد إشعارات جديدة" : "You're all caught up"}</Text>
               <Text style={s.notificationEmptyText}>{sv ? "Nya aviseringar visas här." : ar ? "ستظهر الإشعارات الجديدة هنا." : "New notifications will appear here."}</Text>
             </View>
-          </View>
+          </Animated.View>
         </View>
       </Modal>
 
@@ -184,24 +208,24 @@ export default function SnapStudyHomeDashboard({
             <Text style={s.sectionTitle}>{copy.create}</Text>
           </View>
           <View style={s.createGrid}>
-            <Pressable disabled={busy} onPress={onScan} style={[s.createTile, s.scanTile]}>
+            <MotionPressable disabled={busy} onPress={onScan} style={[s.createTile, s.scanTile]}>
               <View style={[s.createIconLarge, s.scanIcon]}><Ionicons name="camera-outline" size={25} color="#167FA6" /></View>
               <Text style={s.createTileTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Fotografera dina anteckningar" : ar ? "صوّر ملاحظاتك" : "Capture notes with your camera"}</Text>
               <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
-            </Pressable>
-            <Pressable onPress={onNotes} style={[s.createTile, s.pasteTile]}>
+            </MotionPressable>
+            <MotionPressable onPress={onNotes} style={[s.createTile, s.pasteTile]}>
               <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
               <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Förvandla text till studiematerial" : ar ? "حوّل النص إلى مواد دراسية" : "Turn notes or copied text into study material"}</Text>
               <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
-            </Pressable>
-            <Pressable onPress={onPhotos} style={[s.createTile, s.photoTile]}>
+            </MotionPressable>
+            <MotionPressable onPress={onPhotos} style={[s.createTile, s.photoTile]}>
               <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
               <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Importera sidor från galleriet" : ar ? "استورد صفحات من معرض الصور" : "Import pages and screenshots from your library"}</Text>
               <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna galleri" : ar ? "افتح المعرض" : "Open gallery"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
-            </Pressable>
+            </MotionPressable>
           </View>
 
 
@@ -254,9 +278,9 @@ export default function SnapStudyHomeDashboard({
       <View style={s.aiSection}>
         <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI tools" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI tools"}</Text><Text style={s.aiBadge}>AI</Text></View>
         <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
-        <View style={s.aiGrid}>{aiFeatures.map((feature, index) => <Pressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></Pressable>)}</View>
+        <View style={s.aiGrid}>{aiFeatures.map((feature, index) => <MotionPressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></MotionPressable>)}</View>
       </View>
-    </View>
+    </Animated.View>
   );
 }
 
