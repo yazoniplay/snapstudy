@@ -15,8 +15,8 @@ function AppStack() {
   const { mode, colors } = useTheme();
   const pathname = usePathname();
   const segments = useSegments();
-  const normalizedPath = pathname.replace(/\\/+$/, "");
-  const isLandingPage = normalizedPath === "/landing" || segments.some(segment => String(segment).replace(/^\\(.+\\)$/, "") === "landing");
+  const normalizedPath = pathname.replace(/\/+$/, "");
+  const isLandingPage = normalizedPath === "/landing" || segments.some(segment => String(segment).replace(/[()]/g, "") === "landing");
   const presenceRef = useRef<any>(null);
   const { width } = useWindowDimensions();
   const mobile = width < 820;
