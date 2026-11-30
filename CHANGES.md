@@ -13,7 +13,7 @@ All changes in this work were committed directly to `main`.
 - Removed AI Horde and its anonymous volunteer-worker routing.
 - Removed the Gemini URL sentinel; Gemini now has a separate request function.
 - Removed hard-coded provider fallback model guesses. Provider model IDs must be configured explicitly. A TODO remains to verify each configured model against the provider's live model list.
-- Moved chat message normalization into a shared server helper. It accepts only `user` and `assistant` roles, drops client-supplied `system` messages, and caps history at 12 messages / 24,000 characters.
+- Moved chat message normalization into a shared server helper. It accepts only `user` and `assistant` roles, drops client-supplied `system` messages, and caps history at 12 messages / 16,000 characters, with the combined study/research context separately capped at 8,000 characters.
 - Added a server-side allowlist for Coach study context. It accepts weak-topic names and only includes session topic names when the session-topic opt-in is true. Session summaries are excluded.
 - Added tests for system-message rejection, message limits, mastered-topic filtering, and session-topic opt-in.
 - Added `lib/weak-topic-mastery.ts` and used it in study mode, AI quizzes, and AI flashcards. Two correct answers in a row mark an item mastered; a wrong answer resets the streak.
