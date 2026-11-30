@@ -191,7 +191,7 @@ export default function SnapStudyHomeDashboard({
               <View style={s.miniStat}><Ionicons name="flame-outline" size={15} color="#E99A52" /><Text style={s.miniStatText}>{streak} {copy.streak}</Text></View>
               <View style={s.miniStat}><Ionicons name="flash-outline" size={15} color={c.accent} /><Text style={s.miniStatText}>{copy.level} {level.level} · {rank.title}</Text></View>
             </View>
-          </View>
+          </View></GlassSurface>
 
           <Text style={s.toolsHeading}>{copy.tools}</Text>
           <Pressable onPress={() => router.push("/focus")} style={s.toolRow}>
@@ -227,7 +227,9 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.c
   avatarText: { color: c.accent, fontSize: 16, fontWeight: "800" },
   mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 24 },
   primaryColumn: { flex: 1, minWidth: 0, gap: 13 },
-  sideColumn: { width: compact ? "100%" : 292, gap: 10 },\n  glassContinue: { marginBottom: 1 },\n  glassGoal: { marginBottom: 10 },
+  sideColumn: { width: compact ? "100%" : 292, gap: 10 },
+  glassContinue: { marginBottom: 1 },
+  glassGoal: { marginBottom: 10 },
   sectionHeading: { gap: 4, marginTop: 2 },
   sectionTitle: { color: c.text, fontSize: 17, fontWeight: "800", letterSpacing: -0.25 },
   sectionEyebrow: { color: c.muted, fontSize: 11, lineHeight: 16 },
@@ -278,7 +280,17 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean) => StyleSheet.c
   goalFooter: { borderTopWidth: 1, borderTopColor: c.border, marginTop: 14, paddingTop: 12, gap: 10 },
   miniStat: { flexDirection: "row", alignItems: "center", gap: 7 },
   miniStatText: { color: c.muted, fontSize: 10, fontWeight: "700" },
-  aiSection: { marginTop: 7, gap: 11, paddingTop: 16, paddingBottom: 4 },\n  aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },\n  aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },\n  aiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },\n  aiFeature: { width: compact ? "48%" : "31.5%", minHeight: 142, borderRadius: 19, padding: 15, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.18 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },\n  aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },\n  aiFeatureIcon: { width: 39, height: 39, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 13 },\n  aiFeatureTitle: { color: c.text, fontSize: 12, fontWeight: "900", lineHeight: 16 },\n  aiFeatureDesc: { color: c.muted, fontSize: 10, lineHeight: 15, marginTop: 5 },\n  aiFeatureArrow: { position: "absolute", right: 12, top: 12, opacity: 0.85 },\n  toolsHeading: { color: c.text, fontSize: 13, fontWeight: "800", marginTop: 4, marginBottom: 2 },
+  aiSection: { marginTop: 7, gap: 11, paddingTop: 16, paddingBottom: 4 },
+  aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
+  aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
+  aiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  aiFeature: { width: compact ? "48%" : "31.5%", minHeight: 142, borderRadius: 19, padding: 15, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.18 : 0.08, shadowRadius: 16, shadowOffset: { width: 0, height: 7 }, elevation: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
+  aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },
+  aiFeatureIcon: { width: 39, height: 39, borderRadius: 13, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 13 },
+  aiFeatureTitle: { color: c.text, fontSize: 12, fontWeight: "900", lineHeight: 16 },
+  aiFeatureDesc: { color: c.muted, fontSize: 10, lineHeight: 15, marginTop: 5 },
+  aiFeatureArrow: { position: "absolute", right: 12, top: 12, opacity: 0.85 },
+  toolsHeading: { color: c.text, fontSize: 13, fontWeight: "800", marginTop: 4, marginBottom: 2 },
   toolRow: { minHeight: 49, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, borderRadius: 12, marginBottom: 2 },
   toolIcon: { width: 30, height: 30, borderRadius: 9, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
   toolText: { flex: 1, color: c.text, fontSize: 11, fontWeight: "700" },
