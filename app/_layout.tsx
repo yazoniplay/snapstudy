@@ -1,7 +1,8 @@
 import { Stack, usePathname, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { Animated, View } from "react-native";
+import { Animated, View, useWindowDimensions } from "react-native";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import SidebarNav from "../components/SidebarNav";
 import MessageNotification from "../components/MessageNotification";
 import XPRewardSplash from "../components/XPRewardSplash";
@@ -13,6 +14,9 @@ import { subscribeMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 
 function AppStack() {
   const { mode, colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const mobile = width < 820;
   const pathname = usePathname();
   const segments = useSegments();
   const routeSignature = [pathname, ...segments.map(String)].join("/").toLowerCase();
@@ -76,8 +80,8 @@ function AppStack() {
   return (
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
-      {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} /> : null}
-      <Animated.View style={{ flex: 1, minWidth: 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+      {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} safeTop={insets.top} /> : null}
+      <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: mobile ? Math.max(insets.top, 12) : 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
         <Stack
           screenOptions={{
             headerShown: false,
@@ -94,10 +98,12 @@ function AppStack() {
 
 export default function Layout() {
   return (
-    <ThemeProvider>
-      <LanguageProvider>
-        <AppStack />
-      </LanguageProvider>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <LanguageProvider>
+          <AppStack />
+        </LanguageProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
