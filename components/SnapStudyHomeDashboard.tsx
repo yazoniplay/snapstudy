@@ -527,7 +527,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   mobileCreatePhotos: { backgroundColor:dark?"rgba(28,48,78,0.84)":"#F4F7FD", borderColor:dark?"rgba(117,151,205,0.34)":"#D7E1F2", borderBottomColor:"#4777B8" },
   mobileCreateIcon: { width:48, height:48, minWidth:48, borderRadius:15, backgroundColor:c.surface, borderWidth:1, borderColor:c.border, alignItems:"center", justifyContent:"center", shadowColor:"#0B3550", shadowOpacity:0.09, shadowRadius:5, shadowOffset:{width:0,height:3}, elevation:2 },
   mobileCreateCopy: { flex:1, minWidth:0, gap:5 },
-  mobileCreateTitle: { color:c.text, fontSize:14, fontWeight:"850", lineHeight:19 },
+  mobileCreateTitle: { color:c.text, fontSize:14, fontWeight:"800", lineHeight:19 },
   mobileCreateDesc: { color:c.muted, fontSize:11, lineHeight:16 },
   mobileGoalShell: { borderRadius:19, shadowColor:"#0B3550", shadowOpacity:dark?0.14:0.08, shadowRadius:9, shadowOffset:{width:0,height:4}, elevation:3 },
   mobileGoalCard: { padding:14, borderRadius:19, backgroundColor:dark?"rgba(12,39,59,0.52)":"rgba(255,255,255,0.62)", borderWidth:1, borderColor:c.border },
@@ -554,7 +554,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   mobileAICard: { width:"100%", minWidth:0, minHeight:88, paddingHorizontal:16, paddingVertical:13, flexDirection:"row", alignItems:"center", gap:14, borderRadius:18, borderWidth:1, borderBottomWidth:3, borderColor:dark?"rgba(168,229,242,0.25)":"rgba(22,127,166,0.18)", borderBottomColor:dark?"rgba(32,191,192,0.55)":"rgba(22,127,166,0.28)", backgroundColor:dark?"rgba(12,39,59,0.68)":"rgba(255,255,255,0.82)", shadowColor:"#0B3550", shadowOpacity:dark?0.14:0.075, shadowRadius:8, shadowOffset:{width:0,height:4}, elevation:3, transform:[{perspective:900},{rotateX:"1deg"}] },
   mobileAIIcon: { width:46, height:46, minWidth:46, borderRadius:14, borderWidth:1, alignItems:"center", justifyContent:"center" },
   mobileAICopy: { flex:1, minWidth:0, gap:4 },
-  mobileAITitle: { color:c.text, fontSize:13, fontWeight:"850", paddingRight:2 },
+  mobileAITitle: { color:c.text, fontSize:13, fontWeight:"800", paddingRight:2 },
   mobileAIDesc: { color:c.muted, fontSize:10.5, lineHeight:15 },
   mobileAIArrow: { width:30, height:30, borderRadius:10, alignItems:"center", justifyContent:"center", backgroundColor:c.accentSoft },
 
