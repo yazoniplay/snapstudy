@@ -181,11 +181,11 @@ export default function SnapStudyHomeDashboard({
           <View style={s.headerCopy}>
             <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
             <Text style={s.headerWelcome}>{compact ? (sv ? "Välkommen tillbaka" : ar ? "مرحبًا بعودتك" : "WELCOME BACK") : (welcomeLine || name)}</Text>
-            <Text style={s.greeting}>{compact ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
+            <Text numberOfLines={1} style={s.greeting}>{compact ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
           </View>
         </View>
         <View style={[s.headerActions, compact && s.headerActionsCompact]}>
-          {plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
+          {!compact && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
             <Ionicons name="sparkles" size={14} color="#FFFFFF" />
             <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
           </Pressable> : null}
@@ -592,7 +592,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   notificationEmptyText: { color: c.muted, fontSize: 11, marginTop: 5, textAlign: "center" },
   date: { color: c.muted, fontSize: 11, fontWeight: "600", textTransform: "capitalize" },
   headerWelcome: { color: c.accent, fontSize: 12, lineHeight: 17, fontWeight: "700", marginTop: 4, marginBottom: 2 },
-  greeting: { color: c.text, fontSize: compact ? 23 : 29, lineHeight: compact ? 29 : 36, fontWeight: "800", letterSpacing: -0.75, marginTop: 1 },
+  greeting: { color: c.text, fontSize: compact ? 19 : 29, lineHeight: compact ? 24 : 36, fontWeight: "800", letterSpacing: -0.65, marginTop: 1 },
   profileButton: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 5, paddingRight: 10, borderRadius: 15, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border },
   profileLabel: { color: c.text, fontSize: 11, fontWeight: "800" },
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
