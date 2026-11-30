@@ -50,6 +50,7 @@ export default function SnapStudyHomeDashboard({
   const { colors: c, mode } = useTheme();
   const { language } = useLanguage();
   const { width } = useWindowDimensions();
+  const mobile = width < 820;
   const compact = width < 900;
   const s = styles(c, compact, mode === "dark", width);
   const [sessions, setSessions] = useState<Session[]>([]);
@@ -176,16 +177,16 @@ export default function SnapStudyHomeDashboard({
 
   return (
     <Animated.View style={[s.root, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }, { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }]}>
-      <View style={[s.header, compact && s.headerCompact]}>
+      <View style={[s.header, mobile && s.headerCompact]}>
         <View style={s.headerMain}>
           <View style={s.headerCopy}>
             <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
-            <Text style={s.headerWelcome}>{compact ? (sv ? "Välkommen tillbaka" : ar ? "مرحبًا بعودتك" : "WELCOME BACK") : (welcomeLine || name)}</Text>
-            <Text numberOfLines={1} style={s.greeting}>{compact ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
+            <Text style={s.headerWelcome}>{mobile ? (sv ? "Välkommen tillbaka" : ar ? "مرحبًا بعودتك" : "WELCOME BACK") : (welcomeLine || name)}</Text>
+            <Text numberOfLines={1} style={s.greeting}>{mobile ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
           </View>
         </View>
-        <View style={[s.headerActions, compact && s.headerActionsCompact]}>
-          {!compact && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
+        <View style={[s.headerActions, mobile && s.headerActionsCompact]}>
+          {!mobile && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
             <Ionicons name="sparkles" size={14} color="#FFFFFF" />
             <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
           </Pressable> : null}
@@ -278,7 +279,7 @@ export default function SnapStudyHomeDashboard({
         </View>
       </Modal>
 
-      {compact ? (
+      {mobile ? (
         <View style={s.mobileHome}>
           <View style={s.mobileSectionHeading}>
             <Text style={s.mobileSectionTitle}>{sv ? "Fortsätt lära dig" : ar ? "تابع التعلم" : "Continue learning"}</Text>
