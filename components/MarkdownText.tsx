@@ -38,7 +38,7 @@ function isDivider(line: string) {
 export default function MarkdownText({ children, style, testID }: Props) {
   const { colors: c } = useTheme();
   const lines = String(children ?? "").replace(/\r/g, "").split("\n");
-  const blocks: { type: "line" | "table" | "code"; line?: string; rows?: string[][]; code?: string }[] = [];
+  const blocks: { type: "line" | "table" | "code"; line?: string; rows?: string[][]; code?: string; language?: string }[] = [];
   for (let i = 0; i < lines.length;) {
     if (lines[i].trim().startsWith("\x60\x60\x60")) {
       const code: string[] = [];
@@ -66,6 +66,25 @@ export default function MarkdownText({ children, style, testID }: Props) {
 
   return <View testID={testID} style={s.root}>
     {blocks.map((block, index) => {
+      if (block.type === "code" && block.language === "diagram") {
+        const nodeMap: Record<string, string> = {};
+        const edges: [string, string][] = [];
+        (block.code || "").split("\\n").forEach(line => {
+          const node = line.match(/^\\s*([A-Za-z0-9_-]+)\\s*:\\s*(.+)\\s*$/);
+          const edge = line.match(/^\\s*([A-Za-z0-9_-]+)\\s*->\\s*([A-Za-z0-9_-]+)\\s*$/);
+          if (node) nodeMap[node[1]] = node[2].slice(0, 70);
+          if (edge) edges.push([edge[1], edge[2]]);
+        });
+        const order = Object.keys(nodeMap);
+        if (!order.length) return <ScrollView key={index} horizontal style={[s.codeBlock, { backgroundColor: c.input, borderColor: c.border }]}><Text style={[s.codeText, { color: c.text }]}>{block.code}</Text></ScrollView>;
+        return <View key={index} style={[s.diagram, { backgroundColor: c.surface, borderColor: c.border }]}>
+          <Text style={[s.diagramLabel, { color: c.accent }]}>✧ VISUAL EXPLANATION</Text>
+          {order.map((id, ni) => <View key={id} style={{alignItems:"center"}}>
+            <View style={[s.diagramNode,{backgroundColor:c.accentSoft,borderColor:c.border}]}><Text style={[s.diagramNodeText,{color:c.text}]}>{nodeMap[id]}</Text></View>
+            {ni < order.length-1 ? <Text style={[s.diagramArrow,{color:c.accent}]}>{edges.some(e=>e[0]===id&&e[1]===order[ni+1])?"↓":"· · ·"}</Text>:null}
+          </View>)}
+        </View>;
+      }
       if (block.type === "code") return <ScrollView key={index} horizontal style={[s.codeBlock, { backgroundColor: c.input, borderColor: c.border }]}><Text selectable style={[s.codeText, { color: c.text }]}>{block.code}</Text></ScrollView>;
       if (block.type === "table") {
         const rows = block.rows || [];
@@ -113,5 +132,5 @@ const s = StyleSheet.create({
   tableRow: { flexDirection: "row", borderBottomWidth: 1 }, tableCell: { paddingHorizontal: 9, paddingVertical: 9, borderRightWidth: 1, justifyContent: "center" },
   tableText: { fontSize: 11, lineHeight: 16 }, tableHeader: { fontWeight: "900" },
   codeBlock: { maxWidth: "100%", borderWidth: 1, borderRadius: 10, padding: 12, marginVertical: 5 },
-  codeText: { fontFamily: "monospace", fontSize: 12, lineHeight: 19 },
+  codeText: { fontFamily: "monospace", fontSize: 12, lineHeight: 19 },\n  diagram: { borderWidth: 1, borderRadius: 16, padding: 14, marginVertical: 8, alignItems: "stretch" },\n  diagramLabel: { fontSize: 9, fontWeight: "900", letterSpacing: 1.2, marginBottom: 12 },\n  diagramNode: { minWidth: "75%", maxWidth: "100%", borderWidth: 1, borderRadius: 12, paddingVertical: 11, paddingHorizontal: 14, alignItems: "center" },\n  diagramNodeText: { fontSize: 12, fontWeight: "800", textAlign: "center" },\n  diagramArrow: { fontSize: 20, fontWeight: "900", paddingVertical: 3 },
 });
