@@ -330,7 +330,7 @@ export default function SnapStudyHomeDashboard({
 }
 
 const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) => StyleSheet.create({
-  root: { gap: 24, paddingBottom: 28 },
+  root: { width: "100%", minWidth: 0, alignSelf: "stretch", gap: 24, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
@@ -369,7 +369,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   avatarText: { color: c.accent, fontSize: 16, fontWeight: "800" },
   mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 24 },
   primaryColumn: { flex: 1, minWidth: 0, gap: 13 },
-  createSection: { width: "100%", minWidth: 0, gap: 13 },
+  createSection: { width: "100%", minWidth: 0, flexShrink: 0, alignSelf: "stretch", gap: 13 },
   sideColumn: { width: compact ? "100%" : 292, gap: 10 },
   glassContinue: { marginBottom: 1 },
   glassGoal: { marginBottom: 10 },
@@ -390,8 +390,8 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
-  createGrid: { width: "100%", minWidth: 0, flexDirection: "row", flexWrap: width < 560 ? "wrap" : "nowrap", gap: 16, alignItems: "stretch" },
-  createTile: { flex: width < 560 ? undefined : 1, width: width < 560 ? "100%" : undefined, minWidth: 0, minHeight: 190, height: "100%", borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
+  createGrid: { width: "100%", minWidth: 0, flexDirection: "row", flexWrap: width < 560 ? "wrap" : "nowrap", gap: 16, alignItems: "stretch", alignSelf: "stretch" },
+  createTile: { flex: width < 560 ? undefined : 1, flexBasis: width < 560 ? "100%" : 0, width: width < 560 ? "100%" : undefined, minWidth: 0, minHeight: 190, height: "100%", borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
   scanTile: {},
   pasteTile: {},
   photoTile: {},
