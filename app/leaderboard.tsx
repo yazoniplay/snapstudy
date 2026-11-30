@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 
-type Profile = { id:string; username:string; display_name:string; avatar_url:string|null; current_streak:number; longest_streak:number; last_study_date:string|null };
+type Profile = { id:string; username:string|null; display_name:string; avatar_url:string|null; current_streak:number; longest_streak:number; weekly_xp:number; league:string };
 export default function Leaderboard() {
   const {colors:c}=useTheme(); const s=makeStyles(c);
   const [rows,setRows]=useState<Profile[]>([]); const [loading,setLoading]=useState(true); const [error,setError]=useState(""); const [myId,setMyId]=useState("");
@@ -13,7 +13,7 @@ export default function Leaderboard() {
     try {
       const {data:{user}}=await supabase.auth.getUser();
       if(!user){router.replace("/auth");return;} setMyId(user.id);
-      const {data,error}=await supabase.from("profiles").select("id,username,display_name,avatar_url,current_streak,longest_streak,last_study_date").order("longest_streak",{ascending:false}).order("current_streak",{ascending:false}).limit(100);
+      const {data,error}=await supabase.rpc("get_weekly_leaderboard");
       if(error) throw error;
       if(active) setRows((data||[]) as Profile[]);
     } catch(e:any){if(active)setError(e?.message||"Couldn't load the leaderboard.");}
@@ -21,11 +21,11 @@ export default function Leaderboard() {
   })();return()=>{active=false}},[]);
   return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
     <Pressable onPress={()=>router.replace("/account")}><Text style={s.back}>← Account</Text></Pressable>
-    <Text style={s.eyebrow}>SNAPSTUDY COMMUNITY</Text><Text style={s.title}>Community streak leaderboard 🔥</Text>
-    <Text style={s.sub}>Build a daily habit. Every study day counts.</Text>
-    <View style={s.hero}><Text style={s.heroEmoji}>🔥</Text><Text style={s.heroTitle}>Consistency wins.</Text><Text style={s.heroSub}>Ranked by longest streak, then current streak. Everyone is included automatically.</Text></View>
-    {loading?<View style={s.center}><ActivityIndicator color={c.accent}/><Text style={s.muted}>Loading students…</Text></View>:error?<Text style={s.error}>{error}</Text>:rows.length===0?<View style={s.empty}><Text style={s.emptyTitle}>It's quiet in here… for now.</Text><Text style={s.muted}>Start studying to build your streak and show up in the rankings.</Text><Pressable style={s.primary} onPress={()=>router.replace("/account")}><Text style={s.primaryText}>Set up my profile</Text></Pressable></View>:<View style={s.list}>{rows.map((p,i)=><View key={p.id} style={[s.row,p.id===myId&&s.myRow]}><Text style={[s.rank,i<3&&s.topRank]}>{i===0?"👑":i===1?"🥈":i===2?"🥉":String(i+1).padStart(2,"0")}</Text><Pressable accessibilityRole="button" accessibilityLabel={`View ${p.display_name||p.username} profile`} onPress={()=>router.push({pathname:"/profile",params:{userId:p.id}})} style={s.avatar}>{p.avatar_url?<Image source={{uri:p.avatar_url}} style={{width:42,height:42,borderRadius:15}}/>:<Text style={s.avatarText}>{(p.display_name||p.username||"S")[0].toUpperCase()}</Text>}</Pressable><View style={{flex:1,minWidth:0}}><Text numberOfLines={1} style={s.name}>{p.display_name||p.username}</Text><Text numberOfLines={1} style={s.handle}>@{p.username}{p.id===myId?" · YOU":""}</Text></View><View style={s.score}><Text style={s.streak}>🔥 {p.longest_streak}</Text><Text style={s.scoreLabel}>best days</Text><Text style={s.current}>{p.current_streak} current</Text></View></View>)}</View>}
-    <Text style={s.foot}>Streaks update when you open a study session. Keep going daily to build your best streak.</Text>
+    <Text style={s.eyebrow}>SNAPSTUDY COMMUNITY</Text><Text style={s.title}>Weekly XP leagues 🏆</Text>
+    <Text style={s.sub}>Compete only with students in your league. Participation is optional.</Text>
+    <View style={s.hero}><Text style={s.heroEmoji}>🔥</Text><Text style={s.heroTitle}>Consistency wins.</Text><Text style={s.heroSub}>Weekly XP determines your league. Your name and stats appear only when you enable those settings.</Text></View>
+    {loading?<View style={s.center}><ActivityIndicator color={c.accent}/><Text style={s.muted}>Loading students…</Text></View>:error?<Text style={s.error}>{error}</Text>:rows.length===0?<View style={s.empty}><Text style={s.emptyTitle}>It's quiet in here… for now.</Text><Text style={s.muted}>Start studying to build your streak and show up in the rankings.</Text><Pressable style={s.primary} onPress={()=>router.replace("/account")}><Text style={s.primaryText}>Set up my profile</Text></Pressable></View>:<View style={s.list}>{rows.map((p,i)=><View key={p.id} style={[s.row,p.id===myId&&s.myRow]}><Text style={[s.rank,i<3&&s.topRank]}>{i===0?"👑":i===1?"🥈":i===2?"🥉":String(i+1).padStart(2,"0")}</Text><Pressable accessibilityRole="button" accessibilityLabel={`${p.display_name||"Student"} leaderboard entry`} style={s.avatar}>{p.avatar_url?<Image source={{uri:p.avatar_url}} style={{width:42,height:42,borderRadius:15}}/>:<Text style={s.avatarText}>{(p.display_name||p.username||"S")[0].toUpperCase()}</Text>}</Pressable><View style={{flex:1,minWidth:0}}><Text numberOfLines={1} style={s.name}>{p.display_name||p.username}</Text><Text numberOfLines={1} style={s.handle}>@{p.username}{p.id===myId?" · YOU":""}</Text></View><View style={s.score}><Text style={s.streak}>⚡ {p.weekly_xp} XP</Text><Text style={s.scoreLabel}>{p.league} league</Text>{p.longest_streak>0?<Text style={s.current}>🔥 {p.current_streak} day streak</Text>:null}</View></View>)}</View>}
+    <Text style={s.foot}>Only opted-in students who meet the age and consent requirements appear here. Names and stats follow each student’s visibility settings.</Text>
   </ScrollView></SafeAreaView>;
 }
 const makeStyles=(c:ThemeColors)=>StyleSheet.create({
