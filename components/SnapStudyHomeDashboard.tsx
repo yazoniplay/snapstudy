@@ -215,7 +215,7 @@ export default function SnapStudyHomeDashboard({
       </View>
 
       <View style={s.aiSection}>
-        <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI study studio" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI study studio"}</Text><Text style={s.aiBadge}>AI</Text></View>
+        <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI tools" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI tools"}</Text><Text style={s.aiBadge}>AI</Text></View>
         <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
         <View style={s.aiGrid}>{aiFeatures.map((feature, index) => <Pressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle}>{feature.title}</Text><Text style={s.aiFeatureDesc}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></Pressable>)}</View>
       </View>
