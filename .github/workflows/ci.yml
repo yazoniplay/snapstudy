@@ -25,8 +25,11 @@ jobs:
       - name: TypeScript
         run: npx tsc --noEmit
       - name: ESLint
+        if: always()
         run: npx eslint .
       - name: Deno tests
+        if: always()
         run: deno test supabase/functions
       - name: Expo web export
+        if: always()
         run: npx expo export --platform web
