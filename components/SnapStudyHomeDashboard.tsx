@@ -167,7 +167,7 @@ export default function SnapStudyHomeDashboard({
   const aiFeatures = [
     { title: sv ? "AI-studiecoach" : ar ? "مدرب الدراسة الذكي" : "AI study coach", desc: sv ? "Få hjälp steg för steg" : "Get guided explanations", icon: "chatbubbles-outline", route: "/ai-coach", tone: "#20BFC0" },
     { title: sv ? "Flashcards" : "AI flashcards", desc: sv ? "Minneskort från dina ämnen" : "Turn topics into memory cards", icon: "albums-outline", route: "/ai-flashcards", tone: "#167FA6" },
-    { title: sv ? "Quizgenerator" : "Quiz generator", desc: sv ? "Testa vad du kan" : "Check what you know", icon: "help-circle-outline", route: "/ai-quiz", tone: "#5279C7" },
+    { title: sv ? "Quizgenerator" : "Quiz generator", desc: sv ? "Testa vad du kan" : "Check what you know", icon: "clipboard-outline", route: "/ai-quiz", tone: "#5279C7" },
     { title: sv ? "Förklara enkelt" : "Explain simply", desc: sv ? "Gör svåra idéer tydliga" : "Make complex ideas click", icon: "bulb-outline", route: "/ai-guide", tone: "#20A69A" },
     { title: sv ? "Provförberedelse" : "Exam prep", desc: sv ? "Planera inför nästa prov" : "Build an exam-ready plan", icon: "school-outline", route: "/exam-prep", tone: "#6A83B9" },
     { title: sv ? "Smart studieplan" : "Study planner", desc: sv ? "Dela upp målen i steg" : "Break goals into steps", icon: "calendar-outline", route: "/planner", tone: "#299EBD" },
