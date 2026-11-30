@@ -99,6 +99,7 @@ export default function SnapStudyHomeDashboard({
     { title: sv ? "Kunskapskarta" : "Knowledge map", desc: sv ? "Se hur begreppen hänger ihop" : "Visualize how concepts connect", icon: "git-network-outline", route: "/ai-lab?tool=map", tone: "#20BFC0" },
     { title: sv ? "Adaptiv övning" : "Adaptive practice", desc: sv ? "Quiz som fokuserar på dina luckor" : "Quizzes that target your knowledge gaps", icon: "analytics-outline", route: "/ai-lab?tool=adaptive", tone: "#167FA6" },
     { title: sv ? "Smart repetition" : "Smart revision", desc: sv ? "Skapa en personlig repetitionsplan" : "Build a personalized revision plan", icon: "calendar-clear-outline", route: "/ai-lab?tool=revision", tone: "#5279C7" },
+    { title: sv ? "Kontrollera svar" : "AI answer checker", desc: sv ? "Få feedback på dina egna svar" : "Get feedback on your own answers", icon: "checkmark-done-outline", route: "/ai-checker", tone: "#20A69A" },
   ];
 
   return (
