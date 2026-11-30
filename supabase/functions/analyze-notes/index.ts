@@ -57,22 +57,31 @@ function providers():P[] {
  {id:"requesty",key:env("REQUESTY_API_KEY"),url:env("REQUESTY_BASE_URL")||"https://router.requesty.ai/v1",model:env("REQUESTY_MODEL")||"nvidia/muse-glimmer-30b"},
  {id:"fastrouter",key:env("FASTROUTER_API_KEY"),url:env("FASTROUTER_BASE_URL")||"https://api.fastrouter.ai/api/v1",model:env("FASTROUTER_MODEL")||"openai/gpt-oss-120b:free"},
  {id:"opencodezen",key:env("OPENCODE_API_KEY")||env("OPENCODE_ZEN_API_KEY"),url:env("OPENCODE_ZEN_BASE_URL")||"https://opencode.ai/zen/v1",model:env("OPENCODE_ZEN_MODEL")||"nemotron-3.5-lightning-free"},
- {id:"aihorde",key:env("AIHORDE_API_KEY")||"0000000000",url:env("AIHORDE_BASE_URL")||"https://oai.aihorde.net/v1",model:env("AIHORDE_MODEL")||"auto"},
  {id:"sambanova",key:env("SAMBANOVA_API_KEY"),url:env("SAMBANOVA_BASE_URL")||"https://api.sambanova.ai/v1",model:env("SAMBANOVA_MODEL")||"deepseek-ai/DeepSeek-V3.2"}
  ];
  const order=env("AI_PROVIDER_ORDER").split(",").map(x=>x.trim().toLowerCase());
- return list.filter(p=>(p.key||p.id==="aihorde")&&(p.url==="gemini"||p.url)&&(p.id!=="opencodezen"||!/-free$/i.test(p.model))).sort((a,b)=>{const x=order.indexOf(a.id),y=order.indexOf(b.id);return (x<0?999:x)-(y<0?999:y);});
+ return list.filter(p=>p.key&&p.url&&(p.id!=="opencodezen"||!/-free$/i.test(p.model))).sort((a,b)=>{const x=order.indexOf(a.id),y=order.indexOf(b.id);return (x<0?999:x)-(y<0?999:y);});
 }
-function extractJson(raw:string):string {
+export function extractJson(raw:string):string {
  let text=String(raw||"").trim().replace(/^\uFEFF/,"");
- text=text.replace(/^\s*```(?:json|javascript|js)?\s*/i,"").replace(/\s*```\s*$/,"").trim();
- const first=text.indexOf("{"); if(first<0)throw new Error("Provider did not return a JSON object");
+ text=text.replace(/^\s*\`\`\`(?:json|javascript|js)?\s*/i,"").replace(/\s*\`\`\`\s*$/,"").trim();
+ const first=text.indexOf("{");
+ if(first<0)throw new Error("Provider did not return a JSON object");
  let depth=0,inString=false,escaped=false;
  for(let i=first;i<text.length;i++){
   const ch=text[i];
-  if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}
+  if(inString){
+   if(escaped){escaped=false;continue;}
+   if(ch==="\\"){escaped=true;continue;}
+   if(ch==='"')inString=false;
+   continue;
+  }
   if(ch==='"'){inString=true;continue;}
-  if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0)return text.slice(first,i+1).replace(/,\s*([}\]])/g,"$1");}
+  if(ch==="{")depth++;
+  else if(ch==="}"){
+   depth--;
+   if(depth===0)return text.slice(first,i+1);
+  }
  }
  throw new Error("Provider returned incomplete JSON");
 }
@@ -106,14 +115,6 @@ async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<
   throw error;
  }finally{clearTimeout(timer);}
 }
-async function availableHordeChatModels(p:P):Promise<string[]>{
- try{
-  const response=await fetchTimed(p.url.replace(/\/$/,"")+"/models",{method:"GET",headers:{...(p.key?{"Authorization":"Bearer "+p.key}:{})}},5000);
-  if(!response.ok)return [];
-  const body=await response.json();
-  return (Array.isArray(body.data)?body.data:[]).map((item:any)=>String(item?.id||"")).filter(Boolean);
- }catch{return [];}
-}
 async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxTokens=4500) {
  const runStarted=Date.now();
  const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="gemini"?20000:p.id==="groq"?26000:p.id==="tokenharbor"?28000:p.id==="cloudflare"?26000:p.id==="nvidia"?28000:p.id==="opencodezen"?12000:20000));
@@ -121,7 +122,7 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  if(p.id==="groq"&&notesText.length>26000)throw new Error("Groq skipped for long notes to avoid its request-size limit; another configured provider will process the full source");
  const sourceText=notesText? "\n\nSOURCE NOTES (use only these facts):\n"+notesText : "";
  const hordeCompact=p.id==="aihorde"?"\n\nAI HORDE OUTPUT LIMIT: This provider has a strict 3500-token output cap. Override the usual quantity requirements: produce a compact 250-word lesson, 8 flashcards, 8 quiz questions and 5 written practice questions, all complete and valid JSON. Do not exceed the output cap.":"";
- const content=[{type:"text",text:prompt+"\n"+instruction+hordeCompact+sourceText},...images.map(x=>({type:"image_url",image_url:{url:"data:"+(x.mimeType||"image/jpeg")+";base64,"+x.imageBase64}}))];
+ const content=[{type:"text",text:prompt+"\n"+instruction+sourceText},...images.map(x=>({type:"image_url",image_url:{url:"data:"+(x.mimeType||"image/jpeg")+";base64,"+x.imageBase64}}))];
  if(p.url==="gemini") {
   const candidates=[p.model,"gemini-3.5-flash-lite","gemini-3.1-flash-lite","gemini-3.8-flash","gemini-3.5-flash",...env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&!/^gemini-2\.5-/i.test(x)&&a.indexOf(x)===i).slice(0,5);
   const errors:string[]=[];
@@ -148,16 +149,6 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
   models=candidates.filter((x,i,a)=>x&&a.indexOf(x)===i);
   models=images.length?models.filter(x=>/vl|vision|step-3\.7-flash/i.test(x)).slice(0,3):models.slice(0,4);
  }
- if(p.id==="aihorde"){
-  if(images.length)throw new Error("AI Horde text models are skipped for image notes because the selected worker does not declare vision support");
-  const live=await availableHordeChatModels(p);
-  if(live.length){
-   const preferred=env("AIHORDE_MODEL").trim();
-   const chosen=preferred&&preferred!=="auto"&&live.includes(preferred)?preferred:live[0];
-   models=[chosen];
-   console.log("AI Horde live model selected",chosen);
-  }else if(p.model==="auto")throw new Error("AI Horde could not load its live chat model list");
- }
  const errors:string[]=[];
  if(p.id==="groq"){
   const fallbacks=images.length?["qwen/qwen3.8-27b"]:["openai/gpt-oss-120b","openai/gpt-oss-20b","llama-3.3-70b-versatile","llama-3.1-8b-instant"];
@@ -167,7 +158,7 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  for(const model of models){
   if(budgetMs-(Date.now()-runStarted)<4000)break;
   try{
-   const response=await fetchTimed(p.url.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...(p.key?{"Authorization":"Bearer "+p.key}:{})},body:JSON.stringify({model,messages:[{role:"system",content:"Return only valid JSON study materials."},{role:"user",content}],temperature:0.2,max_tokens:p.id==="aihorde"?3500:maxTokens,...(["groq","openrouter","siliconflow","sambanova","ollama","opencodezen","cloudflare"].includes(p.id)?{response_format:{type:"json_object"}}:{})})},Math.max(3000,Math.min(providerTimeout,budgetMs-(Date.now()-runStarted))));
+   const response=await fetchTimed(p.url.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...(p.key?{"Authorization":"Bearer "+p.key}:{})},body:JSON.stringify({model,messages:[{role:"system",content:"Return only valid JSON study materials."},{role:"user",content}],temperature:0.2,max_tokens:maxTokens,...(["groq","openrouter","siliconflow","sambanova","ollama","opencodezen","cloudflare"].includes(p.id)?{response_format:{type:"json_object"}}:{})})},Math.max(3000,Math.min(providerTimeout,budgetMs-(Date.now()-runStarted))));
    const raw=await response.text();
    if(!response.ok){let detail=raw;try{const e=JSON.parse(raw);detail=e.error?.message||e.message||raw;}catch{}throw new Error(String(detail).slice(0,500)||"HTTP "+response.status);}
    let data:any;
