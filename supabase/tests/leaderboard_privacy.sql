@@ -23,7 +23,11 @@ set local role service_role;
 create temporary table privacy_test_ids as
 select
   (select id from public.profiles where consent_set_at is null or leaderboard_opt_in is false limit 1) as opted_out_user,
-  (select id from public.profiles where show_name_avatar is false limit 1) as hidden_profile;
+  (select id from public.profiles where show_name_avatar is false limit 1) as hidden_profile,
+  (select id from public.profiles where leaderboard_opt_in is true and consent_set_at is not null
+    and ((birth_year is not null and birth_year <= extract(year from now())::integer - 17) or guardian_consent_at is not null)
+    limit 1) as opted_in_viewer,
+  (select id from public.profiles where leaderboard_opt_in is false or consent_set_at is null limit 1) as opted_out_target;
 do $$
 begin
   if exists(select 1 from public.profiles where consent_set_at is null and leaderboard_opt_in is true) then
@@ -42,6 +46,12 @@ begin
     select count(*) into visible_rows from public.get_weekly_leaderboard();
     if visible_rows <> 0 then
       raise exception 'An opted-out viewer can see leaderboard rows';
+    end if;
+  end if;
+  if opted_in_id is not null and opted_out_id is not null then
+    perform set_config('request.jwt.claim.sub',opted_in_id::text,true);
+    if exists(select 1 from public.get_weekly_leaderboard() where id=md5(opted_out_id::text)::uuid or id=opted_out_id) then
+      raise exception 'An opted-out profile appears on the leaderboard';
     end if;
   end if;
   if viewer_id is not null and target_id is not null and viewer_id <> target_id then
