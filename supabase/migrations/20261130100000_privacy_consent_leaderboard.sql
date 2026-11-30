@@ -127,3 +127,9 @@ as $$
 $$;
 revoke all on function public.suggest_social_profiles(integer) from public, anon;
 grant execute on function public.suggest_social_profiles(integer) to authenticated;
+
+alter table public.profiles
+  add column if not exists ai_coach_consent_at timestamptz,
+  add column if not exists ai_coach_consent_version text,
+  add column if not exists ai_coach_consent_accepted boolean not null default false,
+  add column if not exists ai_coach_session_topics_opt_in boolean not null default false;
