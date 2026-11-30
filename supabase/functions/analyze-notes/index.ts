@@ -98,7 +98,7 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
  const runStarted=Date.now(),providerTimeout=Math.max(3000,Math.min(budgetMs,20000));
  const instruction=lang&&lang!=="auto"?\`EXPLICIT OUTPUT LANGUAGE: \${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.\`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Identify the dominant language carrying the lesson and write every student-facing field in that same language.";
  const sourceText=notesText?"\\n\\nSOURCE NOTES (use only these facts):\\n"+notesText:"";
- if(true) {
+  {
   const candidates=[env("GEMINI_MODEL"),...env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
   const errors:string[]=[];
   for(const model of candidates){
@@ -117,28 +117,27 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
 }
 async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxTokens=4500) {
  const runStarted=Date.now();
- const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="gemini"?20000:p.id==="groq"?26000:p.id==="tokenharbor"?28000:p.id==="cloudflare"?26000:p.id==="nvidia"?28000:p.id==="opencodezen"?12000:20000));
+ const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="groq"?26000:p.id==="tokenharbor"?28000:p.id==="cloudflare"?26000:p.id==="nvidia"?28000:p.id==="opencodezen"?12000:20000));
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Inspect the pasted text or OCR-readable image text first, identify the dominant language carrying the lesson, and write every student-facing field in that same language. The UI language is irrelevant and must not override the source. Swedish source material—including a photo of Swedish notes—must produce natural Swedish throughout, with å, ä and ö preserved. Never translate Swedish into English by default. Do not mix languages unless the source itself requires it.";
  if(p.id==="groq"&&notesText.length>26000)throw new Error("Groq skipped for long notes to avoid its request-size limit; another configured provider will process the full source");
  const sourceText=notesText? "\n\nSOURCE NOTES (use only these facts):\n"+notesText : "";
  const content=[{type:"text",text:prompt+"\n"+instruction+sourceText},...images.map(x=>({type:"image_url",image_url:{url:"data:"+(x.mimeType||"image/jpeg")+";base64,"+x.imageBase64}}))];
  let models=[p.model];
  if(p.id==="cloudflare"){
-  const currentModels=["@cf/deepseek-ai/deepseek-v4.1-flash-1017","@cf/google/gemma-4-26b-a4b-it","@cf/qwen/qwen3.8-27b"];
   const configured=env("CLOUDFLARE_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(Boolean);
-  models=[p.model,...currentModels,...configured].filter((x,i,a)=>x&&!/@cf\/(?:zai-org\/glm-4\.7-flash|zai-org\/glm-5\.2|deepseek-ai\/deepseek-v4-(?:flash-0731|pro-0813)|qwen\/qwen3-30b-a3b-fp8)/i.test(x)&&a.indexOf(x)===i).slice(0,4);
+  models=[p.model,...configured].filter((x,i,a)=>x&&!/@cf\/(?:zai-org\/glm-4\.7-flash|zai-org\/glm-5\.2|deepseek-ai\/deepseek-v4-(?:flash-0731|pro-0813)|qwen\/qwen3-30b-a3b-fp8)/i.test(x)&&a.indexOf(x)===i).slice(0,4);
  }
  if(p.id==="nvidia"){
-  const candidates=[p.model,"nvidia/nemotron-3.5-super-120b-a12b","nvidia/nemotron-3.5-super-vl-120b-a12b","stepfun-ai/step-3.7-flash",...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim())];
+  const candidates=[p.model,...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim())];
   models=candidates.filter((x,i,a)=>x&&a.indexOf(x)===i);
   models=images.length?models.filter(x=>/vl|vision|step-3\.7-flash/i.test(x)).slice(0,3):models.slice(0,4);
  }
  const errors:string[]=[];
  if(p.id==="groq"){
-  const fallbacks=images.length?["qwen/qwen3.8-27b"]:["openai/gpt-oss-120b","openai/gpt-oss-20b","llama-3.3-70b-versatile","llama-3.1-8b-instant"];
+  const fallbacks=env("GROQ_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(Boolean);
   models=[...models,...fallbacks].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
  }
- if(p.id==="tokenharbor")models=[...models,"deepseek-v4.1-flash:free","mimo-v2.6-flash:free"].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
+ if(p.id==="tokenharbor")models=[...models,...env("TOKEN_HARBOR_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
  for(const model of models){
   if(budgetMs-(Date.now()-runStarted)<4000)break;
   try{
