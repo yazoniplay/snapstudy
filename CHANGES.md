@@ -31,8 +31,9 @@ All changes in this work were committed directly to `main`.
 - Added independent name/avatar and streak/XP visibility controls, plus a one-tap leave action.
 - Replaced direct leaderboard table reads with `get_weekly_leaderboard()`, which returns only opted-in users in the viewer's league and applies anonymous naming and stat visibility on the server.
 - Restricted direct profile-row reads to the authenticated owner. Public profile and social discovery RPCs were tightened to return only permitted profile fields to friends or opted-in discoverable users.
-- Added a first-session AI Coach consent screen with an optional session-topic toggle and a versioned consent record. Voice provider access is deferred until consent is accepted.
+- Added a first-session AI Coach consent screen with an optional session-topic toggle and a versioned consent record. Voice provider access is deferred until consent is accepted. Added a one-tap Account control to withdraw that consent.
 - Added an authenticated server-side `delete-my-data` function and a destructive confirmation modal. It deletes profile/social records and attempts to remove avatar and chat-image storage objects before deleting the auth user.
+- Added `supabase/tests/leaderboard_privacy.sql` for post-migration checks of anonymous profile reads, opted-out leaderboard visibility, hidden profile rows, and null-consent enrollment.
 - Added `docs/privacy.md`, marked as a draft, and linked it from Account.
 - The current export remains local-only. A complete server-side JSON export is listed below as unfinished.
 
