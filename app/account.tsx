@@ -64,7 +64,7 @@ export default function Account() {
       setProfileStatus(typeof user.user_metadata?.profile_status==="string"?user.user_metadata.profile_status:"Ready to study");
       setProfileBanner(typeof user.user_metadata?.profile_banner==="string"?user.user_metadata.profile_banner:"violet");
       setAvatarEffect(typeof user.user_metadata?.avatar_effect==="string"?user.user_metadata.avatar_effect:"glow");
-      const profileResult = await supabase.from("profiles").select("username,display_name,avatar_url,current_streak,longest_streak,profile_about,profile_status,leaderboard_opt_in,show_name_avatar,show_streak_xp,birth_year,guardian_consent_at").eq("id", user.id).maybeSingle();
+      const profileResult = await supabase.from("profiles").select("username,display_name,avatar_url,current_streak,longest_streak,profile_about,profile_status,leaderboard_opt_in,consent_set_at,show_name_avatar,show_streak_xp,birth_year,guardian_consent_at").eq("id", user.id).maybeSingle();
       if (profileResult.data) { setHandle(profileResult.data.username || ""); if (profileResult.data.display_name) setName(profileResult.data.display_name); setAvatarUrl(profileResult.data.avatar_url || null); setCurrentStreak(profileResult.data.current_streak || 0); setLongestStreak(profileResult.data.longest_streak || 0); setProfileAbout(profileResult.data.profile_about || ""); setProfileStatus(profileResult.data.profile_status || "Ready to study"); setLeaderboardOptIn(profileResult.data.leaderboard_opt_in===true&&!!profileResult.data.consent_set_at); setShowNameAvatar(profileResult.data.show_name_avatar===true); setShowStreakXp(profileResult.data.show_streak_xp===true); setBirthYear(typeof profileResult.data.birth_year==="number"?profileResult.data.birth_year:null); setGuardianConsentAt(profileResult.data.guardian_consent_at||null); }
       supabase.from("profiles").update({ leaderboard_opt_in: true }).eq("id", user.id).then(() => {});
       const savedAccent = user.user_metadata?.accent_color;
@@ -75,7 +75,7 @@ export default function Account() {
 
   async function updateLeaderboardConsent(nextOptIn:boolean,nextName=showNameAvatar,nextStats=showStreakXp){
     const currentYear=new Date().getFullYear();
-    const isAdult=birthYear!==null&&currentYear-birthYear>=16;
+    const isAdult=birthYear!==null&&currentYear-birthYear>=17;
     if(nextOptIn&&!isAdult&&!guardianConsentAt){
       Alert.alert("Leaderboard unavailable","If your age is unknown or you are under 16, leaderboard visibility stays off until a guardian has provided consent.");
       return;
