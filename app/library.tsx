@@ -7,7 +7,8 @@ import {loadStudyData,saveStudyData} from "../lib/cloud-study-data";
 import {useTheme,type ThemeColors} from "../lib/theme";
 import {useLanguage} from "../lib/language";
 
-type Session={id:string;topic:string;summary?:string;createdAt:number};\nconst cleanPreview=(value:string)=>value.replace(/^\\s{0,3}#{1,6}\\s*/gm,"").replace(/\\*\\*(.*?)\\*\\*/g,"$1").replace(/__(.*?)__/g,"$1").replace(/`{1,3}/g,"").replace(/^\\s*[-*+]\\s+/gm,"").replace(/\\[(.*?)\\]\\((.*?)\\)/g,"$1").replace(/\\n{2,}/g," ").trim();
+type Session={id:string;topic:string;summary?:string;createdAt:number};
+const cleanPreview=(value:string)=>value.replace(/^\s*#+\s*/gm,"").replace(/\*\*(.*?)\*\*/g,"$1").replace(/\n+/g," ").trim();
 type Subject={id:string;name:string};
 type ManualCard={question:string;answer:string};
 type StudyResult={topic:string;summary:string;flashcards:ManualCard[];quiz:{question:string;options:string[];answer:number;explanation:string;topic?:string}[];practiceTest:{question:string;answer:string}[]};
