@@ -12,7 +12,7 @@ import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
-const cleanPreview = (value: string) => value.replace(/^\\s{0,3}#{1,6}\\s*/gm, "").replace(/\\*\\*(.*?)\\*\\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\\s*[-*+]\\s+/gm, "").replace(/\\[(.*?)\\]\\((.*?)\\)/g, "$1").replace(/\\n{2,}/g, " ").trim();\n\ntype Props = {
+const cleanPreview = (value: string) => value.replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\[(.*?)\]\((.*?)\)/g, "$1").replace(/\n{2,}/g, " ").trim();
   name: string;
   avatarUrl: string | null;
   welcomeLine: string;
@@ -157,13 +157,13 @@ export default function SnapStudyHomeDashboard({
               <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
               <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Förvandla text till studiematerial" : ar ? "حوّل النص إلى مواد دراسية" : "Turn notes or copied text into study material"}</Text>
-              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Ionicons name="arrow-up-right" size={15} color={c.accent}/></View>
+              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
             </Pressable>
             <Pressable onPress={onPhotos} style={[s.createTile, s.photoTile]}>
               <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
               <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Importera sidor från galleriet" : ar ? "استورد صفحات من معرض الصور" : "Import pages and screenshots from your library"}</Text>
-              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna galleri" : ar ? "افتح المعرض" : "Open gallery"}</Text><Ionicons name="arrow-up-right" size={15} color={c.accent}/></View>
+              <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna galleri" : ar ? "افتح المعرض" : "Open gallery"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>
             </Pressable>
           </View>
 
@@ -257,9 +257,9 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
   createGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   createTile: { width: width < 560 ? "100%" : "31.5%", minHeight: 174, borderRadius: 19, padding: 15, borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.24)" : "rgba(22,127,166,0.18)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.035, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, transform: [{ perspective: 850 }, { rotateX: "2deg" }, { translateY: -2 }] },
-  scanTile: { borderTopWidth: 3, borderTopColor: "#167FA6" },
-  pasteTile: { borderTopWidth: 3, borderTopColor: "#20BFC0" },
-  photoTile: { borderTopWidth: 3, borderTopColor: "#5279C7" },
+  scanTile: {},
+  pasteTile: {},
+  photoTile: {},
   createIconLarge: { width: 48, height: 48, borderRadius: 15, alignItems: "center", justifyContent: "center", marginBottom: 13, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)" },
   createTileTitle: { color: c.text, fontSize: 13, fontWeight: "900", lineHeight: 18 },
   createTileDesc: { color: c.muted, fontSize: 10, lineHeight: 15, marginTop: 5, minHeight: 30 },
