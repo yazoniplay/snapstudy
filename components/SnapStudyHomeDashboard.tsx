@@ -184,7 +184,7 @@ export default function SnapStudyHomeDashboard({
           {mobile ? <MotionPressable onPress={requestMobileSidebarOpen} style={s.mobileMenuButton} accessibilityRole="button" accessibilityLabel={sv ? "Öppna meny" : ar ? "فتح القائمة" : "Open menu"}><Ionicons name="menu" size={22} color={c.text}/></MotionPressable> : null}
           <View style={s.headerCopy}>
             <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
-            <Text style={s.headerWelcome}>{mobile ? (sv ? "Välkommen tillbaka" : ar ? "مرحبًا بعودتك" : "WELCOME BACK") : (welcomeLine || name)}</Text>
+            {!mobile ? <Text style={s.headerWelcome}>{welcomeLine || name}</Text> : null}
             <Text numberOfLines={1} style={s.greeting}>{mobile ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
           </View>
         </View>
@@ -523,9 +523,9 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   mobileEmptyContinue: { padding:18, gap:10, alignItems:"flex-start" },
   mobileCreateGrid: { width:"100%", minWidth:0, flexDirection:"column", gap:12, alignItems:"stretch" },
   mobileCreateCard: { width:"100%", minWidth:0, minHeight:96, paddingHorizontal:17, paddingVertical:15, borderRadius:19, borderWidth:1, borderBottomWidth:3, flexDirection:"row", alignItems:"center", gap:14, shadowColor:"#0B3550", shadowOpacity:dark?0.16:0.085, shadowRadius:9, shadowOffset:{width:0,height:5}, elevation:4, transform:[{perspective:900},{rotateX:"1.1deg"}] },
-  mobileCreateScan: { backgroundColor:dark?"rgba(14,54,78,0.86)":"#F5FBFE", borderColor:dark?"rgba(91,180,210,0.38)":"#C9E4EF", borderBottomColor:"#167FA6" },
-  mobileCreateImport: { backgroundColor:dark?"rgba(13,66,66,0.82)":"#F1FBF8", borderColor:dark?"rgba(73,194,177,0.34)":"#C8EAE3", borderBottomColor:"#20A69A" },
-  mobileCreatePhotos: { backgroundColor:dark?"rgba(28,48,78,0.84)":"#F4F7FD", borderColor:dark?"rgba(117,151,205,0.34)":"#D7E1F2", borderBottomColor:"#4777B8" },
+  mobileCreateScan: { backgroundColor:dark?"rgba(14,54,78,0.86)":"#F5FBFE", borderColor:dark?"rgba(168,229,242,0.28)":"rgba(22,127,166,0.18)", borderBottomColor:dark?"rgba(168,229,242,0.34)":"rgba(22,127,166,0.24)" },
+  mobileCreateImport: { backgroundColor:dark?"rgba(13,66,66,0.82)":"#F1FBF8", borderColor:dark?"rgba(168,229,242,0.28)":"rgba(22,127,166,0.18)", borderBottomColor:dark?"rgba(168,229,242,0.34)":"rgba(22,127,166,0.24)" },
+  mobileCreatePhotos: { backgroundColor:dark?"rgba(28,48,78,0.84)":"#F4F7FD", borderColor:dark?"rgba(168,229,242,0.28)":"rgba(22,127,166,0.18)", borderBottomColor:dark?"rgba(168,229,242,0.34)":"rgba(22,127,166,0.24)" },
   mobileCreateIcon: { width:48, height:48, minWidth:48, borderRadius:15, backgroundColor:c.surface, borderWidth:1, borderColor:c.border, alignItems:"center", justifyContent:"center", shadowColor:"#0B3550", shadowOpacity:0.09, shadowRadius:5, shadowOffset:{width:0,height:3}, elevation:2 },
   mobileCreateCopy: { flex:1, minWidth:0, gap:5 },
   mobileCreateTitle: { color:c.text, fontSize:14, fontWeight:"800", lineHeight:19 },
@@ -561,12 +561,12 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
 
   root: { width: "100%", minWidth: 0, alignSelf: "stretch", gap: 24, paddingBottom: 28 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
-  headerCompact: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 },
-  headerMain: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 },
+  headerCompact: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2, minHeight: 62 },
+  headerMain: { flex: 1, minWidth: 0, minHeight: 58, flexDirection: "row", alignItems: "center", gap: 10 },
   mobileMenuButton: { width: 42, height: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, shadowColor: "#071827", shadowOpacity: 0.06, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
   headerCopy: { flex: 1, minWidth: 0 },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 9 },
-  headerActionsCompact: { alignSelf: "center", gap: 6 },
+  headerActionsCompact: { alignSelf: "center", alignItems: "center", gap: 6 },
   upgradeButton: { minHeight: 38, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 12, borderRadius: 12, backgroundColor: "#167FA6", shadowColor: "#167FA6", shadowOpacity: 0.14, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   upgradeText: { color: "#FFFFFF", fontSize: 10, fontWeight: "900" },
   createQuickButton: { width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: c.accent, borderWidth: 1, borderColor: c.accent, shadowColor: c.accent, shadowOpacity: 0.18, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
