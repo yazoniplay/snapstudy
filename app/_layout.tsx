@@ -87,7 +87,7 @@ function AppStack() {
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} safeTop={insets.top} /> : null}
-      <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: mobile && Platform.OS === "android" ? Math.max(insets.top, 12) + 8 : 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+      <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
         <Stack
           screenOptions={{
             headerShown: false,
