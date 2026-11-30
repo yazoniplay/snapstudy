@@ -267,7 +267,7 @@ export default function Account() {
         {(!wideSettings || selectedSettings === "Study activity") && (<>
         <View style={s.card}>
           <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="trophy-outline" size={18} color={c.accent}/><Text style={s.cardTitle}>Weekly leaderboard privacy</Text></View>
-          <Text style={s.cardText}>Competing is optional. Your account is never added automatically.</Text>
+          <Text style={s.cardText}>If enabled, other opted-in students in your league can see your leaderboard entry using the visibility settings below.</Text>
           <Pressable onPress={()=>updateLeaderboardConsent(!leaderboardOptIn)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show me on the weekly leaderboard</Text><Ionicons name={leaderboardOptIn?"toggle":"toggle-outline"} size={25} color={leaderboardOptIn?c.accent:c.muted}/></Pressable>
           <Text style={s.cardText}>When enabled, other opted-in students in your league can see your display name and avatar.</Text>
           <Pressable disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(true,!showNameAvatar,showStreakXp)} style={[s.secondary,{opacity:leaderboardOptIn?1:.45,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my display name and avatar</Text><Ionicons name={showNameAvatar?"toggle":"toggle-outline"} size={25} color={showNameAvatar?c.accent:c.muted}/></Pressable>
