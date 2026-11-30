@@ -78,7 +78,6 @@ export default function Landing() {
             <View style={s.previewProgress}><View style={s.progressTop}><Text style={s.previewActionTitle}>Your learning streak</Text><Text style={s.progressValue}>Keep it going</Text></View><View style={s.progressTrack}><View style={s.progressFill}/></View><View style={s.progressBottom}><Text style={s.previewMuted}>Study at your own pace</Text><Ionicons name="trending-up" size={17} color="#20BFC0"/></View></View>
             <Animated.View style={[s.previewFloat,{ transform:[{ translateY: previewFloat.interpolate({ inputRange:[0,1], outputRange:[0,-9] }) }, { rotate: previewFloat.interpolate({ inputRange:[0,1], outputRange:["0deg","-1deg"] }) }] }]}><Ionicons name="checkmark-circle" size={18} color="#20BFC0"/><View><Text style={s.floatTitle}>One place to learn</Text><Text style={s.floatSub}>Notes → practice → progress</Text></View></Animated.View>
           </View>
-        </View>
       </Animated.View>
 
       <View style={s.valueStrip}>
