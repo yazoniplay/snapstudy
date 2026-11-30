@@ -169,7 +169,7 @@ export default function SnapStudyHomeDashboard({
 
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>{copy.recent}</Text>
-            <Pressable onPress={() => router.push("/history")} style={s.viewAll}><Text style={s.viewAllText}>{copy.all}</Text><Ionicons name="arrow-forward" size={13} color={c.accent} /></Pressable>
+            <Pressable onPress={() => router.push("/library")} style={s.viewAll}><Text style={s.viewAllText}>{copy.all}</Text><Ionicons name="arrow-forward" size={13} color={c.accent} /></Pressable>
           </View>
           <View style={s.recentCard}>
             {sessions.length ? sessions.slice(0, 4).map((item, index) => (
