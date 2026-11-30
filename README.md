@@ -1,6 +1,15 @@
-# SnapStudy
+# SnapStudy by OpenMinde AI
 
-SnapStudy is an Expo app that turns photos of handwritten notes into study material.
+SnapStudy is OpenMinde AI's AI-powered learning product. It turns notes into structured study material and brings together AI tutoring, active recall, quizzes, planning, and focus tools.
+
+## Brand system
+
+- Deep navy: `#102B50`
+- Blue: `#167FA6`
+- Turquoise: `#20BFC0`
+- Light blue: `#A8E5F2`
+
+The app supports light and dark modes using the same OpenMinde AI colour family.
 
 ## Features
 - Scan notes
