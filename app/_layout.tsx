@@ -1,7 +1,7 @@
 import { Stack, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef } from "react";
-import { View } from "react-native";
+import { Animated, View } from "react-native";
 import SidebarNav from "../components/SidebarNav";
 import MessageNotification from "../components/MessageNotification";
 import XPRewardSplash from "../components/XPRewardSplash";
@@ -13,7 +13,12 @@ function AppStack() {
   const { mode, colors } = useTheme();
   const pathname = usePathname();
   const presenceRef = useRef<any>(null);
-  const showSidebar = pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study";
+  const screenMotion = useRef(new Animated.Value(1)).current;
+  const showSidebar = pathname !== "/auth" && pathname !== "/onboarding";
+  useEffect(() => {
+    screenMotion.setValue(0);
+    Animated.spring(screenMotion, { toValue: 1, useNativeDriver: true, friction: 10, tension: 85 }).start();
+  }, [pathname, screenMotion]);
 
   useEffect(() => {
     let disposed = false;
@@ -50,7 +55,7 @@ function AppStack() {
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {showSidebar ? <SidebarNav /> : null}
-      <View style={{ flex: 1, minWidth: 0, backgroundColor: colors.bg }}>
+      <Animated.View style={{ flex: 1, minWidth: 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
         <Stack
           screenOptions={{
             headerShown: false,
@@ -58,7 +63,7 @@ function AppStack() {
             contentStyle: { backgroundColor: colors.bg },
           }}
         />
-      </View>
+      </Animated.View>
       <MessageNotification />
       <XPRewardSplash />
     </View>
