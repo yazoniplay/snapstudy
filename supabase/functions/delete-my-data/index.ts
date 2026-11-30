@@ -1,0 +1,43 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+
+const cors={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,"Content-Type":"application/json"}});
+
+serve(async(req:Request)=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
+ if(req.method!=="POST")return json({error:"POST required"},405);
+ try{
+  const authorization=req.headers.get("Authorization")||"";
+  const token=authorization.startsWith("Bearer ")?authorization.slice(7):"";
+  const url=Deno.env.get("SUPABASE_URL")||"";
+  const anon=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"";
+  const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
+  if(!token||!url||!anon||!service)return json({error:"Sign in again before deleting your data."},401);
+  const authClient=createClient(url,anon,{global:{headers:{Authorization:authorization}},auth:{persistSession:false,autoRefreshToken:false}});
+  const {data:auth,error:authError}=await authClient.auth.getUser(token);
+  if(authError||!auth.user)return json({error:"Your session is invalid."},401);
+  const userId=auth.user.id;
+  const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
+
+  const {data:friendships,error:friendError}=await admin.from("friendships").select("id").or("user_a.eq."+userId+",user_b.eq."+userId);
+  if(friendError)throw friendError;
+  for(const friendship of friendships||[]){
+   const prefix=friendship.id+"/"+userId;
+   const {data:files}=await admin.storage.from("chat-images").list(prefix,{limit:1000});
+   if(files?.length)await admin.storage.from("chat-images").remove(files.map((file:any)=>prefix+"/"+file.name));
+  }
+  const {data:avatars}=await admin.storage.from("avatars").list(userId,{limit:1000});
+  if(avatars?.length)await admin.storage.from("avatars").remove(avatars.map((file:any)=>userId+"/"+file.name));
+
+  const {error:reactionError}=await admin.from("message_reactions").delete().eq("user_id",userId);
+  if(reactionError)throw reactionError;
+  const {error:friendDeleteError}=await admin.from("friendships").delete().or("user_a.eq."+userId+",user_b.eq."+userId);
+  if(friendDeleteError)throw friendDeleteError;
+  const {error:profileError}=await admin.from("profiles").delete().eq("id",userId);
+  if(profileError)throw profileError;
+  const {error:deleteError}=await admin.auth.admin.deleteUser(userId);
+  if(deleteError)throw deleteError;
+  return json({success:true});
+ }catch(error){console.error("delete-my-data failed",error);return json({error:error instanceof Error?error.message:"Could not completely delete account data. Contact support before trying again."},500);}
+});
