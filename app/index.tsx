@@ -15,6 +15,7 @@ import { supabase } from "../lib/supabase";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { setHomeLoading } from "../lib/home-loading-state";
 export default function Home() {
   const { colors:c } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
@@ -26,6 +27,7 @@ export default function Home() {
   const [pastedNotes,setPastedNotes]=useState("");
   const [notesModal,setNotesModal]=useState(false);
   const [booting, setBooting] = useState(true);
+  useEffect(() => { setHomeLoading(booting); return () => setHomeLoading(false); }, [booting]);
   const [camera, setCamera] = useState(false);
   const [firstName, setFirstName] = useState("there");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
