@@ -84,7 +84,9 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
 }
 
 const s = StyleSheet.create({
-  sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 12, paddingBottom: 12, flexShrink: 0, overflow: "hidden", zIndex: 20 },\n  mobileDrawer: { position: "absolute", left: 0, top: 0, bottom: 0, elevation: 18, shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 22, shadowOffset: { width: 5, height: 0 } },\n  mobileBackdrop: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(4,14,24,0.42)", zIndex: 19 },
+  sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 12, paddingBottom: 12, flexShrink: 0, overflow: "hidden", zIndex: 20 },
+  mobileDrawer: { position: "absolute", left: 0, top: 0, bottom: 0, elevation: 18, shadowColor: "#000", shadowOpacity: 0.22, shadowRadius: 22, shadowOffset: { width: 5, height: 0 } },
+  mobileBackdrop: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(4,14,24,0.42)", zIndex: 19 },
   topRow: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 10, marginBottom: 18 },
   compactTopRow: { flexDirection: "column", justifyContent: "center", paddingRight: 0, gap: 8 },
   collapseButton: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(120,145,163,0.10)" },
