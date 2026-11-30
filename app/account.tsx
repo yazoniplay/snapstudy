@@ -273,6 +273,7 @@ export default function Account() {
           <Pressable disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(true,!showNameAvatar,showStreakXp)} style={[s.secondary,{opacity:leaderboardOptIn?1:.45,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my display name and avatar</Text><Ionicons name={showNameAvatar?"toggle":"toggle-outline"} size={25} color={showNameAvatar?c.accent:c.muted}/></Pressable>
           <Text style={s.cardText}>When enabled, other opted-in students in your league can see your streak and weekly XP.</Text>
           <Pressable disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(true,showNameAvatar,!showStreakXp)} style={[s.secondary,{opacity:leaderboardOptIn?1:.45,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my streak and XP</Text><Ionicons name={showStreakXp?"toggle":"toggle-outline"} size={25} color={showStreakXp?c.accent:c.muted}/></Pressable>
+          <Pressable disabled={!leaderboardOptIn} style={[s.secondary,{opacity:leaderboardOptIn?1:.45}]} onPress={()=>updateLeaderboardConsent(false,false,false)}><Text style={s.secondaryText}>Leave the leaderboard</Text></Pressable>
           <Pressable style={s.secondary} onPress={()=>router.push("/leaderboard")}><Text style={s.secondaryText}>{t("viewLeaderboard")}</Text></Pressable>
         </View>
 
