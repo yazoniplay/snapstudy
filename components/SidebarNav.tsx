@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Animated, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, usePathname } from "expo-router";
@@ -13,7 +15,22 @@ export default function SidebarNav() {
   const { width } = useWindowDimensions();
   const { t, language } = useLanguage();
   const path = usePathname();
-  const compact = width < 820;
+  const [collapsed, setCollapsed] = useState(false);
+  const sidebarWidth = useRef(new Animated.Value(244)).current;
+  const compact = width < 820 || collapsed;
+  useEffect(() => {
+    AsyncStorage.getItem("snapstudy:sidebar-collapsed").then(value => {
+      if (value === "true") setCollapsed(true);
+    }).catch(() => {});
+  }, []);
+  useEffect(() => {
+    Animated.spring(sidebarWidth, { toValue: compact ? 68 : 244, useNativeDriver: false, friction: 9, tension: 95 }).start();
+  }, [compact, sidebarWidth]);
+  const toggleSidebar = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    AsyncStorage.setItem("snapstudy:sidebar-collapsed", String(next)).catch(() => {});
+  };
   const rtl = language === "ar";
   const main: Item[] = [
     { href: "/", icon: "home-outline", label: "home" },
@@ -39,11 +56,16 @@ export default function SidebarNav() {
   };
 
   return (
-    <View style={[s.sidebar, { width: compact ? 68 : 244, borderRightColor: c.border, backgroundColor: c.surface }]}>
+    <Animated.View style={[s.sidebar, { width: sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface }]}>
+      <View style={[s.topRow, compact && s.compactTopRow]}>
       <Pressable onPress={() => router.replace("/")} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
         {!compact ? <View style={s.brandText}><Text style={[s.brandName, { color: c.text }]}>SnapStudy</Text><Text style={[s.brandBy, { color: c.muted }]}>by OpenMinde AI</Text></View> : null}
       </Pressable>
+      <Pressable onPress={toggleSidebar} accessibilityRole="button" accessibilityLabel={collapsed ? "Expand sidebar" : "Collapse sidebar"} style={[s.collapseButton, compact && s.compactCollapseButton]}>
+        <Ionicons name={collapsed ? "chevron-forward" : "chevron-back"} size={18} color={c.muted} />
+      </Pressable>
+      </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.navContent}>
         {!compact ? <Text style={[s.sectionLabel, { color: c.subtle }]}>{language === "sv" ? "LÄRANDE" : language === "ar" ? "التعلّم" : "LEARNING"}</Text> : null}
         {main.map(renderItem)}
@@ -55,13 +77,17 @@ export default function SidebarNav() {
         {renderItem({ href: "/account", icon: "person-circle-outline", label: "account" })}
       </View>
       {!compact && <Text style={[s.footer, { color: c.subtle }]}>OPENMINDE AI  ·  STUDY BETTER</Text>}
-    </View>
+    </Animated.View>
   );
 }
 
 const s = StyleSheet.create({
-  sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 16, paddingBottom: 12, flexShrink: 0 },
-  brand: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 19, marginBottom: 22 },
+  sidebar: { height: "100%", borderRightWidth: 1, paddingTop: 12, paddingBottom: 12, flexShrink: 0, overflow: "hidden" },
+  topRow: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 10, marginBottom: 18 },
+  compactTopRow: { flexDirection: "column", justifyContent: "center", paddingRight: 0, gap: 8 },
+  collapseButton: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(120,145,163,0.10)" },
+  compactCollapseButton: { width: 30, height: 30 },
+  brand: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 19, marginBottom: 0 },
   compactBrand: { justifyContent: "center", paddingHorizontal: 0 },
   brandMark: { width: 35, height: 35, borderRadius: 11, backgroundColor: "#167FA6", alignItems: "center", justifyContent: "center" },
   brandText: { gap: 1 },
