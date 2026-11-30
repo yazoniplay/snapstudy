@@ -52,7 +52,7 @@ export default function Home() {
         const user = data.session?.user;
         if (error || !user) {
           await minimumSplash;
-          if (active) router.replace("/auth");
+          if (active) router.replace("/landing");
           return;
         }
         const profile = await supabase.from("profiles").select("avatar_url,display_name").eq("id", user.id).maybeSingle();
