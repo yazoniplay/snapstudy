@@ -21,7 +21,7 @@ function AppStack() {
   const [homeLoading, setHomeLoading] = useState(getHomeLoading());
   useEffect(() => subscribeHomeLoading(setHomeLoading), []);
   const screenMotion = useRef(new Animated.Value(1)).current;
-  const showSidebar = !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
+  const showSidebar = !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/landing" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
   useEffect(() => {
     screenMotion.setValue(0);
     Animated.spring(screenMotion, { toValue: 1, useNativeDriver: true, friction: 10, tension: 85 }).start();
