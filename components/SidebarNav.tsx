@@ -78,7 +78,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
       </ScrollView>
       <View style={s.bottom}>
         {renderItem({ href: "/progress", icon: "stats-chart-outline", label: language === "sv" ? "Framsteg" : language === "ar" ? "التقدم" : "Progress" })}
-        {renderItem({ href: "/account", icon: "person-circle-outline", label: "account" })}
+        {renderItem({ href: "/account", icon: "person-circle-outline", label: language === "sv" ? "Profil" : language === "ar" ? "الملف الشخصي" : "Profile" })}
       </View>
       {!compact && <Text style={[s.footer, { color: c.subtle }]}>OPENMINDE AI  ·  STUDY BETTER</Text>}
     </Animated.View>
