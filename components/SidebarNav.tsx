@@ -19,7 +19,6 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   const sidebarWidth = useRef(new Animated.Value(244)).current;
   const mobile = width < 820;
   const compact = !mobile && collapsed;
-  const visible = mobile ? mobileOpen : true;
   useEffect(() => {
     AsyncStorage.getItem("snapstudy:sidebar-collapsed").then(value => {
       if (value === "true") setCollapsed(true);
@@ -51,7 +50,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
   const renderItem = (item: Item) => {
     const active = isActive(item);
     return (
-      <Pressable key={item.href} onPress={() => router.replace(item.href)} accessibilityRole="button" accessibilityLabel={label(item.label)} style={[s.item, active && s.activeItem, compact && s.compactItem]}>
+      <Pressable key={item.href} onPress={() => { router.replace(item.href); if (mobile) onMobileClose?.(); }} accessibilityRole="button" accessibilityLabel={label(item.label)} style={[s.item, active && s.activeItem, compact && s.compactItem]}>
         <View style={[s.iconWrap, active && s.activeIcon]}><Ionicons name={item.icon} size={19} color={active ? c.accent : c.subtle} /></View>
         {!compact ? <Text numberOfLines={1} style={[s.itemLabel, { color: active ? c.accent : c.muted }, active && s.activeLabel]}>{label(item.label)}</Text> : null}
         {!compact && active ? <View style={s.activeMark} /> : null}
@@ -59,14 +58,18 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
     );
   };
 
+  if (mobile && !mobileOpen) return null;
+
   return (
-    <Animated.View style={[s.sidebar, { width: sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface }]}>
+    <>
+    {mobile ? <Pressable onPress={onMobileClose} accessibilityRole="button" accessibilityLabel="Close navigation" style={s.mobileBackdrop} /> : null}
+    <Animated.View style={[s.sidebar, mobile && s.mobileDrawer, { width: mobile ? 284 : sidebarWidth, borderRightColor: c.border, backgroundColor: c.surface }]}>
       <View style={[s.topRow, compact && s.compactTopRow]}>
       <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} style={[s.brand, compact && s.compactBrand]}>
         <View style={s.brandMark}><Ionicons name="sparkles" size={18} color="#FFFFFF" /></View>
         {!compact ? <View style={s.brandText}><Text style={[s.brandName, { color: c.text }]}>SnapStudy</Text><Text style={[s.brandBy, { color: c.muted }]}>by OpenMinde AI</Text></View> : null}
       </Pressable>
-      <Pressable onPress={toggleSidebar} accessibilityRole="button" accessibilityLabel={collapsed ? "Expand sidebar" : "Collapse sidebar"} style={[s.collapseButton, compact && s.compactCollapseButton]}>
+      <Pressable onPress={() => mobile ? onMobileClose?.() : toggleSidebar()} accessibilityRole="button" accessibilityLabel={mobile ? "Close sidebar" : collapsed ? "Expand sidebar" : "Collapse sidebar"} style={[s.collapseButton, compact && s.compactCollapseButton]}>
         <Ionicons name={mobile ? "close" : collapsed ? "chevron-forward" : "chevron-back"} size={20} color={c.muted} />
       </Pressable>
       </View>
@@ -82,6 +85,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose }: { mobi
       </View>
       {!compact && <Text style={[s.footer, { color: c.subtle }]}>OPENMINDE AI  ·  STUDY BETTER</Text>}
     </Animated.View>
+    </>
   );
 }
 
