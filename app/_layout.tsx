@@ -9,6 +9,7 @@ import XPRewardSplash from "../components/XPRewardSplash";
 import { ThemeProvider, useTheme } from "../lib/theme";
 import { LanguageProvider } from "../lib/language";
 import { supabase } from "../lib/supabase";
+import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state";
 
 function AppStack() {
   const { mode, colors } = useTheme();
@@ -17,8 +18,10 @@ function AppStack() {
   const { width } = useWindowDimensions();
   const mobile = width < 820;
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [homeLoading, setHomeLoading] = useState(getHomeLoading());
+  useEffect(() => subscribeHomeLoading(setHomeLoading), []);
   const screenMotion = useRef(new Animated.Value(1)).current;
-  const showSidebar = pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
+  const showSidebar = !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
   useEffect(() => {
     screenMotion.setValue(0);
     Animated.spring(screenMotion, { toValue: 1, useNativeDriver: true, friction: 10, tension: 85 }).start();
