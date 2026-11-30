@@ -299,7 +299,9 @@ export default function SnapStudyHomeDashboard({
   );
 }
 
-const styles = (c: ThemeColors, compact: boolean, dark: boolean) => {\n  const glassFill = dark ? "rgba(10,38,58,0.58)" : "rgba(255,255,255,0.72)";\n  return StyleSheet.create({
+const styles = (c: ThemeColors, compact: boolean, dark: boolean) => {
+  const glassFill = dark ? "rgba(10,38,58,0.58)" : "rgba(255,255,255,0.72)";
+  return StyleSheet.create({
   root: { gap: compact ? 15 : 20, paddingBottom: compact ? 20 : 16 },
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCopy: { flex: 1, minWidth: 0 },
