@@ -101,6 +101,22 @@ export default function AICoach(){
     <Pressable style={[s.confirmButton,(!voices.length||voicesLoading)?{opacity:.45}:null]} disabled={!voices.length||voicesLoading} onPress={()=>void chooseVoice(selectedVoice)}><LinearGradient colors={["#687FE0","#9277E8"]} style={s.confirmGradient}><Text style={s.confirmText}>{sv?"ANVÄND DEN HÄR RÖSTEN":"USE THIS VOICE"}</Text><Text style={s.confirmArrow}>→</Text></LinearGradient></Pressable>
    </View></View>
   </Modal>
+  <Modal visible={!consentLoaded||!consentAccepted} animationType="fade" onRequestClose={()=>router.back()}>
+   <SafeAreaView style={{flex:1,backgroundColor:"#F5F8FC",justifyContent:"center",padding:26}}>
+    {!consentLoaded?<View style={{alignItems:"center",gap:12}}><ActivityIndicator color="#658FE0"/><Text style={{color:"#53627A"}}>Loading privacy settings…</Text></View>:<ScrollView contentContainerStyle={{flexGrow:1,justifyContent:"center",gap:15}}>
+     <Text style={{fontSize:11,fontWeight:"900",letterSpacing:2,color:"#7185B5"}}>SNAPSTUDY · AI STUDY COACH</Text>
+     <Text style={{fontSize:29,fontWeight:"900",color:"#202B40"}}>{sv?"Innan du börjar":"Before your first session"}</Text>
+     <Text style={{fontSize:14,lineHeight:22,color:"#53627A"}}>{sv?"För att coachen ska fungera skickas namn på svaga ämnen till externa AI-leverantörer. Ämnesnamn från dina senaste studiesessioner skickas bara om du väljer det. Texten som coachen svarar med skickas till en extern rösttjänst för att skapa ljud. Vissa leverantörer kan behandla data utanför EU/EES.":"To generate coaching replies, weak-topic names are sent to third-party AI model providers. Topics from recent study sessions are sent only if you opt in below. The coach's generated reply text is sent to a third-party voice synthesis provider to create audio. Some providers may process data outside the EU/EEA."}</Text>
+     <Text style={{fontSize:14,lineHeight:22,color:"#53627A"}}>{sv?"Dela inte namn eller känsliga personuppgifter i dina anteckningar. Du kan tacka nej och fortsätta använda resten av SnapStudy.":"Avoid including names or sensitive personal information in study notes. You can decline and continue using every other part of SnapStudy."}</Text>
+     <Pressable onPress={()=>setIncludeSessionTopics(v=>!v)} style={{flexDirection:"row",alignItems:"center",gap:12,padding:15,borderRadius:14,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#DCE4EF"}}>
+      <Ionicons name={includeSessionTopics?"checkbox":"square-outline"} size={22} color="#658FE0"/>
+      <View style={{flex:1}}><Text style={{fontSize:14,fontWeight:"800",color:"#26344B"}}>{sv?"Dela även ämnen från studiesessioner":"Also share recent session topics"}</Text><Text style={{fontSize:12,lineHeight:18,color:"#718096",marginTop:4}}>{sv?"Endast ämnesnamn, inte sammanfattningar.":"Topic names only, never session summaries."}</Text></View>
+     </Pressable>
+     <Pressable disabled={consentSaving} onPress={()=>void saveCoachConsent(true,includeSessionTopics)} style={{height:52,borderRadius:14,backgroundColor:"#687FE0",alignItems:"center",justifyContent:"center",marginTop:4}}>{consentSaving?<ActivityIndicator color="#FFFFFF"/>:<Text style={{fontSize:14,fontWeight:"900",color:"#FFFFFF"}}>{sv?"Jag godkänner":"Agree and continue"}</Text>}</Pressable>
+     <Pressable disabled={consentSaving} onPress={()=>void saveCoachConsent(false,false)} style={{height:48,borderRadius:14,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#DCE4EF"}}><Text style={{fontSize:14,fontWeight:"800",color:"#53627A"}}>{sv?"Nej tack – tillbaka":"Decline and go back"}</Text></Pressable>
+    </ScrollView>}
+   </SafeAreaView>
+  </Modal>
  </SafeAreaView>;
 }
 
