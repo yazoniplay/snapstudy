@@ -70,7 +70,7 @@ export default function Landing() {
           <View style={s.previewGlow}/>
           <View style={s.previewCard}>
             <View style={s.previewTop}><View style={s.previewBrand}><SnapStudyMark size={25}/><Text style={s.previewBrandText}>Your study space</Text></View><View style={s.livePill}><Animated.View style={[s.liveDot,{ opacity: livePulse.interpolate({ inputRange:[0,1], outputRange:[0.65,1] }), transform:[{ scale: livePulse.interpolate({ inputRange:[0,1], outputRange:[0.85,1.22] }) }] }]}/><Text style={s.liveText}>READY TO LEARN</Text></View></View>
-            <View style={s.previewGreeting}><Text style={s.previewSmall}>TODAY'S FOCUS</Text><Text style={s.previewHeading}>Understand. Practice. Improve.</Text><Text style={s.previewMuted}>A little progress adds up.</Text></View>
+            <View style={s.previewGreeting}><Text style={s.previewSmall}>TODAY&apos;S FOCUS</Text><Text style={s.previewHeading}>Understand. Practice. Improve.</Text><Text style={s.previewMuted}>A little progress adds up.</Text></View>
             <View style={s.previewActions}>
               <View style={[s.previewAction,{backgroundColor:"rgba(22,127,166,0.12)"}]}><View style={[s.previewIcon,{backgroundColor:"rgba(22,127,166,0.16)"}]}><Ionicons name="camera-outline" size={19} color="#167FA6"/></View><Text style={s.previewActionTitle}>Take a picture</Text><Text style={s.previewActionSub}>Create from notes</Text></View>
               <View style={[s.previewAction,{backgroundColor:"rgba(32,191,192,0.11)"}]}><View style={[s.previewIcon,{backgroundColor:"rgba(32,191,192,0.16)"}]}><Ionicons name="sparkles-outline" size={19} color="#159B98"/></View><Text style={s.previewActionTitle}>AI practice</Text><Text style={s.previewActionSub}>Learn by doing</Text></View>
