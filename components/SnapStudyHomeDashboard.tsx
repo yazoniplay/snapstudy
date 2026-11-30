@@ -27,11 +27,11 @@ type Props = {
 export default function SnapStudyHomeDashboard({
   name, avatarUrl, welcomeLine, gameState, onScan, onNotes, onPhotos, busy,
 }: Props) {
-  const { colors: c } = useTheme();
+  const { colors: c, mode } = useTheme();
   const { language } = useLanguage();
   const { width } = useWindowDimensions();
   const compact = width < 600;
-  const s = styles(c, compact);
+  const s = styles(c, compact, mode === "dark");
   const [sessions, setSessions] = useState<Session[]>([]);
   const [streak, setStreak] = useState(0);
   const [dailyGoal, setDailyGoal] = useState(2);
@@ -299,7 +299,7 @@ export default function SnapStudyHomeDashboard({
   );
 }
 
-const styles = (c: ThemeColors, compact: boolean) => StyleSheet.create({
+const styles = (c: ThemeColors, compact: boolean, dark: boolean) => {\n  const glassFill = dark ? "rgba(10,38,58,0.58)" : "rgba(255,255,255,0.72)";\n  return StyleSheet.create({
   root: { gap: compact ? 15 : 20, paddingBottom: compact ? 20 : 16 },
   header: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCopy: { flex: 1, minWidth: 0 },
@@ -327,7 +327,7 @@ const styles = (c: ThemeColors, compact: boolean) => StyleSheet.create({
   sectionHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 2, marginBottom: -7 },
   sectionEyebrow: { color: c.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.5 },
   sectionTitle: { color: c.text, fontSize: compact ? 16 : 18, fontWeight: "900", letterSpacing: -0.3, marginTop: 4 },
-  statsPanel: { borderColor: "rgba(139,205,224,0.28)", backgroundColor: "rgba(255,255,255,0.055)" },
+  statsPanel: { borderColor: "rgba(139,205,224,0.28)", backgroundColor: glassFill },
   statsContent: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingVertical: compact ? 13 : 17, paddingHorizontal: 7 },
   stat: { flex: 1, minWidth: 0, alignItems: "center", gap: 3 },
   statIcon: { width: 31, height: 31, borderRadius: 11, alignItems: "center", justifyContent: "center", marginBottom: 4 },
@@ -361,7 +361,7 @@ const styles = (c: ThemeColors, compact: boolean) => StyleSheet.create({
   levelPillText: { color: c.accent, fontSize: 9, fontWeight: "900" },
   planDesc: { color: c.muted, fontSize: 10, lineHeight: 16, marginTop: 12 },
   planLinks: { flexDirection: compact ? "column" : "row", gap: 8, marginTop: 13 },
-  planLink: { flex: 1, minHeight: 38, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, borderRadius: 11, backgroundColor: "rgba(255,255,255,0.045)", borderWidth: 1, borderColor: "rgba(145,205,224,0.16)" },
+  planLink: { flex: 1, minHeight: 38, flexDirection: "row", alignItems: "center", gap: 7, paddingHorizontal: 10, borderRadius: 11, backgroundColor: dark ? "rgba(255,255,255,0.055)" : "rgba(255,255,255,0.42)", borderWidth: 1, borderColor: "rgba(145,205,224,0.16)" },
   planLinkText: { flex: 1, color: c.text, fontSize: 9, fontWeight: "800" },
   questCard: { padding: compact ? 15 : 18, gap: 13, borderColor: "rgba(145,205,224,0.3)", backgroundColor: "rgba(255,255,255,0.055)" },
   questHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
