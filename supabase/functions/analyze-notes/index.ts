@@ -1,3 +1,4 @@
+import { extractJson } from "../_shared/extract-json.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Multi-provider study AI fallback
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
@@ -61,30 +62,7 @@ function providers():P[] {
  const order=env("AI_PROVIDER_ORDER").split(",").map(x=>x.trim().toLowerCase());
  return list.filter(p=>p.key&&p.url&&(p.id!=="opencodezen"||!/-free$/i.test(p.model))).sort((a,b)=>{const x=order.indexOf(a.id),y=order.indexOf(b.id);return (x<0?999:x)-(y<0?999:y);});
 }
-export function extractJson(raw:string):string {
- let text=String(raw||"").trim().replace(/^\uFEFF/,"");
- text=text.replace(/^\s*\`\`\`(?:json|javascript|js)?\s*/i,"").replace(/\s*\`\`\`\s*$/,"").trim();
- const first=text.indexOf("{");
- if(first<0)throw new Error("Provider did not return a JSON object");
- let depth=0,inString=false,escaped=false,end=-1;
- for(let i=first;i<text.length;i++){
-  const ch=text[i];
-  if(inString){if(escaped){escaped=false;continue;}if(ch==="\\"){escaped=true;continue;}if(ch==='"')inString=false;continue;}
-  if(ch==='"'){inString=true;continue;}
-  if(ch==="{")depth++;
-  else if(ch==="}"&&--depth===0){end=i+1;break;}
- }
- if(end<0)throw new Error("Provider returned incomplete JSON");
- const json=text.slice(first,end);let repaired="",quoted=false,escape=false;
- for(let i=0;i<json.length;i++){
-  const ch=json[i];
-  if(quoted){repaired+=ch;if(escape)escape=false;else if(ch==="\\")escape=true;else if(ch==='"')quoted=false;continue;}
-  if(ch==='"'){quoted=true;repaired+=ch;continue;}
-  if(ch===","){let n=i+1;while(n<json.length&&/\s/.test(json[n]))n++;if(json[n]==="}"||json[n]==="]")continue;}
-  repaired+=ch;
- }
- return repaired;
-}
+
 function parse(raw:string) {
  const v=JSON.parse(extractJson(raw));
  if(!v||typeof v!=="object")throw new Error("Invalid study JSON");
