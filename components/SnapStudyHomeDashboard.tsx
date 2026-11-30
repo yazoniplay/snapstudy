@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
@@ -15,7 +15,7 @@ import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
 
 function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel }: {
-  children: React.ReactNode; style?: any; onPress?: () => void; disabled?: boolean;
+  children: ReactNode; style?: any; onPress?: () => void; disabled?: boolean;
   accessibilityRole?: "button"; accessibilityLabel?: string;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
