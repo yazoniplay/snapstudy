@@ -1,4 +1,4 @@
-import { Stack, usePathname } from "expo-router";
+import { Stack, usePathname, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, View, useWindowDimensions } from "react-native";
@@ -14,6 +14,9 @@ import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state"
 function AppStack() {
   const { mode, colors } = useTheme();
   const pathname = usePathname();
+  const segments = useSegments();
+  const normalizedPath = pathname.replace(/\\/+$/, "");
+  const isLandingPage = normalizedPath === "/landing" || segments.some(segment => String(segment).replace(/^\\(.+\\)$/, "") === "landing");
   const presenceRef = useRef<any>(null);
   const { width } = useWindowDimensions();
   const mobile = width < 820;
@@ -21,7 +24,7 @@ function AppStack() {
   const [homeLoading, setHomeLoading] = useState(getHomeLoading());
   useEffect(() => subscribeHomeLoading(setHomeLoading), []);
   const screenMotion = useRef(new Animated.Value(1)).current;
-  const showSidebar = !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/landing" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
+  const showSidebar = !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
   useEffect(() => {
     screenMotion.setValue(0);
     Animated.spring(screenMotion, { toValue: 1, useNativeDriver: true, friction: 10, tension: 85 }).start();
