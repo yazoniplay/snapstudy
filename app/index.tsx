@@ -30,7 +30,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         <Text style={{ color: c.text, fontSize: 19, fontWeight: "800" }}>{language === "sv" ? "Instrumentpanelen kunde inte laddas" : language === "ar" ? "تعذر تحميل لوحة الدراسة" : "The dashboard couldn't load"}</Text>
         <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>{language === "sv" ? "Ett fel stoppade sidan. Försök igen." : language === "ar" ? "حدث خطأ أثناء تحميل الصفحة. حاول مرة أخرى." : "An error stopped this screen from rendering. Try again."}</Text>
         <Text selectable style={{ color: c.subtle, fontSize: 10, lineHeight: 15 }}>{error.message}</Text>
-        {error.stack ? <Text selectable style={{ color: c.subtle, fontSize: 9, lineHeight: 13 }}>{error.stack.split("\\n").slice(0, 18).join("\\n")}</Text> : null}
+        {error.stack ? <Text selectable style={{ color: c.subtle, fontSize: 9, lineHeight: 13 }}>{error.stack.split("\n").slice(0, 18).join("\n")}</Text> : null}
         {(error as Error & { componentStack?: string }).componentStack ? <Text selectable style={{ color: c.subtle, fontSize: 9, lineHeight: 13 }}>React component stack:\n{(error as Error & { componentStack?: string }).componentStack}</Text> : null}
         <Pressable onPress={retry} style={{ minHeight: 46, borderRadius: 13, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: "800" }}>{language === "sv" ? "Försök igen" : language === "ar" ? "حاول مرة أخرى" : "Try again"}</Text>
