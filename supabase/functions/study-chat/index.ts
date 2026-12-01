@@ -90,7 +90,7 @@ Deno.serve(async(req:Request)=>{
   const chatQuota=await reserveQuota(quotaClient.client,quotaKind);
   if(!chatQuota.allowed)return json({error:"You've used all of today's SnapStudy AI credits. Your five free credits reset at midnight UTC.",code:"DAILY_LIMIT_REACHED",usage:await readUsage(quotaClient.client)},429);
   reservedKind=quotaKind;
-  if((body.feature==="ai_coach"||Array.isArray(body.context?.weakTopics)||body.context?.includeSessionTopics===true)&&chatQuota.plan!=="plus"){
+  if(body.feature==="ai_coach"&&chatQuota.plan!=="plus"){
    await releaseQuota(quotaClient.admin,reservedKind,quotaClient.userId);reservedKind=null;
    return json({error:"AI Study Coach requires SnapStudy Plus.",code:"PLUS_REQUIRED"},403);
   }
