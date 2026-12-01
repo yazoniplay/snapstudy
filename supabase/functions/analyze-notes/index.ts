@@ -32,7 +32,7 @@ CONTENT REQUIREMENTS:
 6) LANGUAGE: Every student-facing field—topic, summary, flashcards, questions, options, explanations and model answers—must use the dominant language of the source notes or OCR text. Do not mix languages.
 
 FINAL SELF-CHECK before returning:
-- Summary is actually detailed and teachable, not a tiny overview.
+- Summary contains 5–8 concise, high-value bullets without turning into an essay.
 - Answers and explanations are specific, sufficiently long, and educational.
 - Quiz has exactly four options each and one defensible correct answer.
 - Correct indices are verified against option text.
@@ -86,7 +86,7 @@ function parse(raw:string) {
  if(!summary||!/(^|\n)\s*[-*•]/m.test(summary))throw new Error("Invalid study JSON: summary must be a concise bullet list");
  if(flashcards.length<8||flashcards.length>12)throw new Error("Invalid study JSON: expected 8–12 flashcards");
  if(quiz.length<8||quiz.length>10||quiz.some((q:any)=>!q.explanation.trim()))throw new Error("Invalid study JSON: expected 8–10 complete multiple-choice questions");
- if(!practiceTest.length)throw new Error("Invalid study JSON: missing written practice");
+ if(practiceTest.length<5||practiceTest.length>8)throw new Error("Invalid study JSON: expected 5–8 written-practice questions");
  return {topic,summary,flashcards,quiz,practiceTest};
 }
 async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<Response> {
