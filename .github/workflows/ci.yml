@@ -30,6 +30,9 @@ jobs:
       - name: Deno tests
         if: always()
         run: deno test supabase/functions
+      - name: Edge function type check
+        if: always()
+        run: deno check supabase/functions/study-chat/index.ts
       - name: Expo web export
         if: always()
         run: npx expo export --platform web
