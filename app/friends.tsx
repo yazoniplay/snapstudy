@@ -59,7 +59,7 @@ export default function Friends() {
   useEffect(()=>{
     if(tab!=="find")return;
     let active=true;setSuggestionsLoading(true);
-    supabase.rpc("suggest_social_profiles",{limit_count:8}).then(({data,error})=>{
+    Promise.resolve(supabase.rpc("suggest_social_profiles",{limit_count:8})).then(({data,error})=>{
       if(!active)return;
       if(error){console.warn("Could not load student suggestions",error.message);setSuggestions([]);}
       else setSuggestions((data||[]) as Profile[]);
