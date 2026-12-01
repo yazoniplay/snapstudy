@@ -95,10 +95,10 @@ export default function Account() {
   }, []);
 
   async function withdrawCoachConsent(){
-    const {data:{user}}=await supabase.auth.getUser();
-    if(!user)return;
-    const {error}=await supabase.from("profiles").update({ai_coach_consent_accepted:false,ai_coach_session_topics_opt_in:false}).eq("id",user.id);
-    if(error)Alert.alert("Could not update consent",error.message);
+    const {data:{user},error:authError}=await supabase.auth.getUser();
+    if(authError||!user){Alert.alert("Could not update consent","Please sign in again and retry.");return;}
+    const {data,error}=await supabase.rpc("save_ai_coach_consent",{p_accepted:false,p_session_topics_opt_in:false,p_version:"2026-12-01-v2"});
+    if(error||data!==true)Alert.alert("Could not update consent",error?.message||"Your privacy choice was not saved.");
     else Alert.alert("AI Study Coach consent withdrawn","The AI Coach will ask for consent again before another session.");
   }
   async function updateLeaderboardConsent(nextOptIn:boolean,nextName=showNameAvatar,nextStats=showStreakXp,yearOverride:number|null=birthYear){
