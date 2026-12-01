@@ -10,6 +10,7 @@ import {loadStudyData,saveStudyData} from "../lib/cloud-study-data";
 import {supabase} from "../lib/supabase";
 import {useTheme,type ThemeColors} from "../lib/theme";
 import {useLanguage} from "../lib/language";
+import DailyAIUsage from "../components/DailyAIUsage";
 
 type Message={role:"user"|"assistant";content:string};
 type CoachVoice={id:string;name:string;style:string;gender:"Feminine"|"Masculine";initials:string;accent:string};
