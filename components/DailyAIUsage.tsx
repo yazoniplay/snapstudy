@@ -15,14 +15,19 @@ export default function DailyAIUsage() {
   const ar = language === "ar";
   const [usage,setUsage] = useState<Usage|null>(null);
   const [upgradeOpen,setUpgradeOpen] = useState(false);
+  const [limitModalShown,setLimitModalShown] = useState(false);
   const refreshUsage = useCallback(async () => {
     const { data,error } = await supabase.rpc("get_ai_usage");
     if (!error && data) {
       const next = data as Usage;
       setUsage(next);
-      if (next.plan === "free" && next.creditsUsed >= next.creditsLimit) setUpgradeOpen(true);
+      if (next.plan === "free" && next.creditsUsed >= next.creditsLimit) {
+        if (!limitModalShown) { setUpgradeOpen(true); setLimitModalShown(true); }
+      } else {
+        setLimitModalShown(false);
+      }
     }
-  },[]);
+  },[limitModalShown]);
   useFocusEffect(useCallback(() => { void refreshUsage(); },[refreshUsage]));
   useEffect(() => {
     const timer = setInterval(() => { void refreshUsage(); },10000);
