@@ -68,9 +68,11 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop 
     { href: "/study-hub", icon: "book-outline", label: "studyHub", routes: ["/study-hub", "/study", "/focus", "/planner", "/weak-topics"] },
     { href: "/library", icon: "library-outline", label: language === "sv" ? "Studiepaket" : language === "ar" ? "مجموعات الدراسة" : "Study Sets" },
     { href: "/ai", icon: "sparkles-outline", label: language === "sv" ? "AI-chatt" : language === "ar" ? "محادثة الذكاء الاصطناعي" : "AI Chat" },
+    { href: "/ai-lab", icon: "flask-outline", label: language === "sv" ? "AI-labb" : language === "ar" ? "مختبر الذكاء الاصطناعي" : "AI Lab" },
     { href: "/history", icon: "albums-outline", label: "history" },
   ];
   const community: Item[] = [
+    { href: "/friends", icon: "people-outline", label: "friends", routes: ["/friends", "/chat"] },
     { href: "/leaderboard", icon: "trophy-outline", label: "ranks" },
   ];
   const isActive = (item: Item) => path === item.href || !!item.routes?.includes(path) || (item.href === "/account" && ["/account", "/plus", "/credits"].includes(path));
