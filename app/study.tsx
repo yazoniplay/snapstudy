@@ -7,7 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
 import {router, useLocalSearchParams} from "expo-router";
 import {takePendingImages} from "../lib/image";
-import {analyzeNotes, analyzeNotesText, translateStudyResult} from "../lib/api";
+import {analyzeNotes, analyzeNotesText} from "../lib/api";
 import type {StudyLanguage, StudyResult} from "../lib/api";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
@@ -87,12 +87,8 @@ export default function Study(){
       return;
     }
     if(id){
-      const translatedKey = "snapstudy:session:"+id+":lang:"+language;
-      const cachedTranslation = await AsyncStorage.getItem(translatedKey);
-      if(cachedTranslation){if(active)setData(JSON.parse(cachedTranslation) as StudyResult);return;}
       const saved = await AsyncStorage.getItem("snapstudy:session:"+id);
       let original: StudyResult;
-      let remoteLanguage: string | null = null;
       if(saved) {
         original = JSON.parse(saved) as StudyResult;
       } else if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
@@ -100,7 +96,6 @@ export default function Study(){
         if(cloudError) throw cloudError;
         if(cloudSession?.result) {
           original = cloudSession.result as StudyResult;
-          remoteLanguage = (cloudSession.result as any)._language || "en";
           await AsyncStorage.setItem("snapstudy:session:"+id, JSON.stringify(original));
         } else {
           const cloudCopy = await loadStudyData<StudyResult | null>("session:"+id, null);
@@ -111,22 +106,13 @@ export default function Study(){
         const cloudCopy = await loadStudyData<StudyResult | null>("session:"+id, null);
         if(!cloudCopy) throw new Error("This saved study session could not be found on this device.");
         original = cloudCopy;
-        remoteLanguage = (cloudCopy as any)._language || "en";
       }
-      const sourceLanguage = await AsyncStorage.getItem("snapstudy:session-language:"+id) || remoteLanguage;
-      if(sourceLanguage === language || (!sourceLanguage && language === "en")){
-        if(active)setData(original);
-      }else{
-        const translated = await translateStudyResult(original,studyLanguage);
-        await AsyncStorage.setItem(translatedKey,JSON.stringify(translated));
-        if(active)setData(translated);
-      }
+      if(active)setData(original);
       return;
     }
     if(images.some(item=>item.base64)||notesParam==="1"){
       let x:StudyResult;
-      const savedContentLanguage=await AsyncStorage.getItem("snapstudy:content-language");
-      const generationLanguage: StudyLanguage = savedContentLanguage === "sv" || savedContentLanguage === "ar" || savedContentLanguage === "en" ? savedContentLanguage : studyLanguage;
+      const generationLanguage = "auto" as const;
       if(notesParam==="1"){
         const pasted=await AsyncStorage.getItem("snapstudy:pending-notes");
         if(!pasted?.trim())throw new Error("Your pasted notes were empty. Go back and paste them again.");
@@ -142,7 +128,7 @@ export default function Study(){
        let sessionId=String(createdAt);
        const {data:authData}=await supabase.auth.getUser();
        if(authData.user){
-         const {data:cloudSession,error:cloudSaveError}=await supabase.from("study_sessions").insert({user_id:authData.user.id,title:x.topic,subject:x.topic,result:{...x,_language:language}}).select("id").single();
+         const sourceLanguage=x.sourceLanguage||"und";const {data:cloudSession,error:cloudSaveError}=await supabase.from("study_sessions").insert({user_id:authData.user.id,title:x.topic,subject:x.topic,result:{...x,_language:sourceLanguage}}).select("id").single();
          if(!cloudSaveError&&cloudSession?.id) sessionId=cloudSession.id;
          else console.warn("Study session cloud save failed:",cloudSaveError?.message);
        }
@@ -152,8 +138,8 @@ export default function Study(){
        const historyLimit=hasPlusFeature(entitlement,"extended_history")?200:50;
        await saveStudyData("sessions",sessions.slice(0,historyLimit));
        await AsyncStorage.setItem("snapstudy:session:"+sessionId,JSON.stringify(x));
-       await saveStudyData("session:"+sessionId,{...x,_language:language});
-       await AsyncStorage.setItem("snapstudy:session-language:"+sessionId,language);
+       await saveStudyData("session:"+sessionId,{...x,_language:x.sourceLanguage||"und"});
+       await AsyncStorage.setItem("snapstudy:session-language:"+sessionId,x.sourceLanguage||"und");
        await awardXP("study-set:"+sessionId,35,"study","Study set created",{studySetsCreated:1}).then(value=>setGameXP(value.totalXp)).catch(e=>console.warn("Study set XP award failed",e));
       }catch{}
     }else{
