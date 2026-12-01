@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         <Text style={[s.introBody,{color:c.muted}]}>{sv?"Här förklaras de viktigaste dataflödena och kontrollerna i SnapStudy.":"This page explains the main data flows and privacy controls in SnapStudy."}</Text>
       </View>
       <View style={s.sectionHeading}><Text style={[s.sectionTitle,{color:c.text}]}>{sv?"Så fungerar dina uppgifter":ar?"كيف تُستخدم بياناتك":"How your data is used"}</Text><Text style={[s.sectionSub,{color:c.muted}]}>{sv?"De viktigaste delarna av tjänsten": "The main parts of the product"}</Text></View>
-      {sections.map((item,i)=><View key={item.title} style={[s.card,{backgroundColor:c.surface,borderColor:c.border}]}>
+      {sections.map((item)=><View key={item.title} style={[s.card,{backgroundColor:c.surface,borderColor:c.border}]}>
         <View style={[s.icon,{backgroundColor:item.accent+"18"}]}><Ionicons name={item.icon as any} size={19} color={item.accent}/></View>
         <View style={{flex:1}}><Text style={[s.cardTitle,{color:c.text}]}>{item.title}</Text><Text style={[s.cardBody,{color:c.muted}]}>{item.body}</Text></View>
          
