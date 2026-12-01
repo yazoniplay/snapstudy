@@ -19,16 +19,17 @@ export default function Onboarding() {
  async function finish(){
   if(!selected.length){setError("Pick at least one subject.");return;}
   setBusy(true);setError("");
-  const parsedBirthYear=Number(birthYearInput);const prefs={subjects:selected,study_goal_minutes:Number(goal),onboarding_completed:true,theme:mode,birth_year:parsedBirthYear};
+  const parsedBirthYear=birthYearInput.trim()?Number(birthYearInput):null;const prefs={subjects:selected,study_goal_minutes:Number(goal),onboarding_completed:true,theme:mode,birth_year:parsedBirthYear};
   try{
    const {data:{user},error:getError}=await supabase.auth.getUser();
    if(getError) throw getError;
    if(!user){router.replace("/auth");return;}
    const {error:updateError}=await supabase.auth.updateUser({data:prefs});
    if(updateError) throw updateError;
-   const eligible=parsedBirthYear<=new Date().getFullYear()-17;
-   const {error:profileError}=await supabase.from("profiles").update({birth_year:parsedBirthYear,leaderboard_opt_in:leaderboardChoice&&eligible,show_name_avatar:false,show_streak_xp:false,consent_set_at:new Date().toISOString()}).eq("id",user.id);
+   const eligible=parsedBirthYear!==null&&parsedBirthYear<=new Date().getFullYear()-17;
+   const {data:profile,error:profileError}=await supabase.from("profiles").update({birth_year:parsedBirthYear,leaderboard_opt_in:leaderboardChoice&&eligible,show_name_avatar:false,show_streak_xp:false,consent_set_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
    if(profileError) throw profileError;
+   if(!profile) throw new Error("Your privacy settings could not be saved. Please try again.");
    await AsyncStorage.setItem("snapstudy:preferences",JSON.stringify(prefs));
    router.replace("/");
   }catch(e:any){setError(e?.message||"Couldn't save your setup. Try again.");}
@@ -48,11 +49,11 @@ export default function Onboarding() {
     <View style={s.actions}><Pressable style={s.back} onPress={()=>setStep(0)}><Text style={s.backText}>← Back</Text></Pressable><Pressable style={[s.primary,s.finish]} onPress={()=>setStep(2)}><Text style={s.primaryText}>Continue →</Text></Pressable></View>
    </>:step===2?<>
     <Text style={s.title}>Your privacy comes first.</Text><Text style={s.sub}>Want to compete on the weekly leaderboard? You can change this anytime.</Text>
-    <Text style={s.goalTitle}>Birth year</Text><TextInput value={birthYearInput} onChangeText={setBirthYearInput} keyboardType="number-pad" maxLength={4} placeholder="YYYY" placeholderTextColor={c.subtle} style={s.birthInput}/>
+    <Text style={s.goalTitle}>Birth year (optional)</Text><TextInput value={birthYearInput} onChangeText={value=>setBirthYearInput(value.replace(/[^0-9]/g,"").slice(0,4))} keyboardType="number-pad" maxLength={4} placeholder="YYYY" placeholderTextColor={c.subtle} style={s.birthInput}/>
     <Text style={s.goalSub}>We use this to apply age-appropriate privacy defaults. If you skip it, leaderboard visibility stays off.</Text>
     <Pressable onPress={()=>setLeaderboardChoice(false)} style={[s.goal,!leaderboardChoice&&s.goalActive]}><View style={{flex:1}}><Text style={s.goalTitle}>Not now</Text><Text style={s.goalSub}>Keep me off the leaderboard.</Text></View><View style={[s.radio,!leaderboardChoice&&s.radioActive]}>{!leaderboardChoice&&<View style={s.radioDot}/>}</View></Pressable>
     <Pressable onPress={()=>setLeaderboardChoice(true)} style={[s.goal,leaderboardChoice&&s.goalActive]}><View style={{flex:1}}><Text style={s.goalTitle}>Yes, I want to compete</Text><Text style={s.goalSub}>If you are under 16 or your age is uncertain, guardian consent is required before appearing.</Text></View><View style={[s.radio,leaderboardChoice&&s.radioActive]}>{leaderboardChoice&&<View style={s.radioDot}/>}</View></Pressable>
-    <View style={s.actions}><Pressable style={s.back} onPress={()=>setStep(1)}><Text style={s.backText}>← Back</Text></Pressable><Pressable style={[s.primary,s.finish]} onPress={()=>{if(!/^\\d{4}$/.test(birthYearInput)||Number(birthYearInput)<1900||Number(birthYearInput)>new Date().getFullYear()){setError("Enter a valid birth year.");return;}setError("");setStep(3);}}><Text style={s.primaryText}>Continue →</Text></Pressable></View>
+    <View style={s.actions}><Pressable style={s.back} onPress={()=>setStep(1)}><Text style={s.backText}>← Back</Text></Pressable><Pressable style={[s.primary,s.finish]} onPress={()=>{if(birthYearInput.trim()&&(!/^\\d{4}$/.test(birthYearInput)||Number(birthYearInput)<1900||Number(birthYearInput)>new Date().getFullYear())){setError("Enter a valid four-digit birth year, or leave it blank.");return;}setError("");setStep(3);}}><Text style={s.primaryText}>Continue →</Text></Pressable></View>
    </>:<>
     <Text style={s.title}>Your study space, ready.</Text><Text style={s.sub}>Here’s the simple loop that turns your notes into progress.</Text>
     <View style={s.tourList}><View style={s.tourItem}><View style={s.tourIcon}><Ionicons name="camera-outline" size={23} color={c.accent}/></View><View style={{flex:1}}><Text style={s.goalTitle}>1. Add your notes</Text><Text style={s.goalSub}>Scan pages or choose photos. SnapStudy turns them into study materials.</Text></View></View><View style={s.tourItem}><View style={s.tourIcon}><Ionicons name="bulb-outline" size={23} color={c.accent}/></View><View style={{flex:1}}><Text style={s.goalTitle}>2. Learn actively</Text><Text style={s.goalSub}>Review flashcards, take quizzes and practise the topics you find difficult.</Text></View></View><View style={s.tourItem}><View style={s.tourIcon}><Ionicons name="flash-outline" size={23} color={c.accent}/></View><View style={{flex:1}}><Text style={s.goalTitle}>3. Build your streak</Text><Text style={s.goalSub}>Focus, complete daily quests and earn XP as you improve.</Text></View></View></View>
