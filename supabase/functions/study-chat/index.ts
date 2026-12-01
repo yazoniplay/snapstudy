@@ -31,7 +31,7 @@ function wantsStudyActivity(message:string){
 }
 type ResearchSource={title:string;url:string;source:string;snippet:string};
 function shouldResearch(message:string){
- return /\\b(latest|current|today|this week|recent|news|2026|2025|price|weather|election|who won|score)\\b/i.test(message);
+ return /\b(latest|current|today|this week|recent|news|2026|2025|price|weather|election|who won|score)\b/i.test(message);
 }
 async function gatherResearch(query:string):Promise<ResearchSource[]>{
  const key=env("TAVILY_API_KEY");
