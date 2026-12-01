@@ -83,7 +83,7 @@ function parse(raw:string) {
   return {question:text(q?.question),options,answer,explanation:text(q?.explanation),topic:text(q?.topic)||undefined};
  }).filter((q:any)=>q.question&&q.options.length===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4):[];
  const practiceTest=Array.isArray(v.practiceTest)?v.practiceTest.map((x:any)=>({question:text(x?.question),answer:text(x?.answer)})).filter((x:any)=>x.question&&x.answer):[];
- if(!summary||!/(^|\\n)\\s*[-*•]/m.test(summary))throw new Error("Invalid study JSON: summary must be a concise bullet list");
+ if(!summary||!/(^|\n)\s*[-*•]/m.test(summary))throw new Error("Invalid study JSON: summary must be a concise bullet list");
  if(flashcards.length<8||flashcards.length>12)throw new Error("Invalid study JSON: expected 8–12 flashcards");
  if(quiz.length<8||quiz.length>10||quiz.some((q:any)=>!q.explanation.trim()))throw new Error("Invalid study JSON: expected 8–10 complete multiple-choice questions");
  if(!practiceTest.length)throw new Error("Invalid study JSON: missing written practice");
