@@ -80,20 +80,19 @@ Deno.serve(async(req:Request)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return json({error:"POST required"},405);
  if(!req.headers.get("Authorization")?.startsWith("Bearer "))return json({error:"Sign in to use SnapStudy AI."},401);
- let quotaClient:any=null,chatReserved=false,studyReserved=false;
+ let quotaClient:any=null,reservedKind:"chat"|"study"|null=null;
  try{
   const body=await req.json();const messages=normalizeChatMessages(Array.isArray(body.messages)?body.messages:[]);
   if(!messages.length||messages[messages.length-1].role!=="user")return json({error:"Send a message first."},400);
   const latestUser=messages.filter(m=>m.role==="user").at(-1)?.content||"";
   quotaClient=await quotaClientFor(req);
-  const chatQuota=await reserveQuota(quotaClient.client,"chat");
-  if(!chatQuota.allowed)return json({error:"You've reached today's SnapStudy AI chat limit. Your chats reset at midnight UTC.",code:"DAILY_LIMIT_REACHED",usage:await readUsage(quotaClient.client)},429);
-  chatReserved=true;
-  if((body.feature==="ai_coach"||Array.isArray(body.context?.weakTopics)||body.context?.includeSessionTopics===true)&&chatQuota.plan!=="plus"){await releaseQuota(quotaClient.admin,"chat",quotaClient.userId);chatReserved=false;return json({error:"AI Study Coach requires SnapStudy Plus.",code:"PLUS_REQUIRED"},403);}
-  if(wantsStudyActivity(latestUser)){
-   const studyQuota=await reserveQuota(quotaClient.client,"study");
-   if(!studyQuota.allowed){await releaseQuota(quotaClient.admin,"chat",quotaClient.userId);chatReserved=false;return json({error:"You've reached today's study-generation limit. You can make more study materials after midnight UTC.",code:"DAILY_LIMIT_REACHED",usage:await readUsage(quotaClient.client)},429);}
-   studyReserved=true;
+  const quotaKind:"chat"|"study"=wantsStudyActivity(latestUser)?"study":"chat";
+  const chatQuota=await reserveQuota(quotaClient.client,quotaKind);
+  if(!chatQuota.allowed)return json({error:"You've used all of today's SnapStudy AI credits. Your five free credits reset at midnight UTC.",code:"DAILY_LIMIT_REACHED",usage:await readUsage(quotaClient.client)},429);
+  reservedKind=quotaKind;
+  if((body.feature==="ai_coach"||Array.isArray(body.context?.weakTopics)||body.context?.includeSessionTopics===true)&&chatQuota.plan!=="plus"){
+   await releaseQuota(quotaClient.admin,reservedKind,quotaClient.userId);reservedKind=null;
+   return json({error:"AI Study Coach requires SnapStudy Plus.",code:"PLUS_REQUIRED"},403);
   }
   const context=JSON.stringify(sanitizeStudyContext(body.context||{})).slice(0,4000);
   const sources=shouldResearch(latestUser)?await gatherResearch(latestUser.slice(0,1400)):[];
@@ -120,8 +119,7 @@ Deno.serve(async(req:Request)=>{
     catch(e){const detail=p.id+": "+model+": "+String(e).slice(0,120);errors.push(detail);console.warn(detail);}
    }
   }
-  if(studyReserved){await releaseQuota(quotaClient.admin,"study",quotaClient.userId);studyReserved=false;}
-  if(chatReserved){await releaseQuota(quotaClient.admin,"chat",quotaClient.userId);chatReserved=false;}
+  if(reservedKind){await releaseQuota(quotaClient.admin,reservedKind,quotaClient.userId);reservedKind=null;}
   return json({error:"SnapStudy AI could not reach an available model. Check the AI provider keys and quota in Supabase. "+(errors[0]||"No AI provider key is configured."),code:"AI_UNAVAILABLE",usage:await readUsage(quotaClient.client)},503);
- }catch(e){if(quotaClient){if(studyReserved)await releaseQuota(quotaClient.admin,"study",quotaClient.userId);if(chatReserved)await releaseQuota(quotaClient.admin,"chat",quotaClient.userId);}console.error("study-chat failed",e);return json({error:e instanceof Error?e.message:"SnapStudy AI could not process that message."},500);}
+ }catch(e){if(quotaClient&&reservedKind){await releaseQuota(quotaClient.admin,reservedKind,quotaClient.userId);reservedKind=null;}console.error("study-chat failed",e);return json({error:e instanceof Error?e.message:"SnapStudy AI could not process that message."},500);}
 });
