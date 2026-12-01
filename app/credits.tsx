@@ -90,12 +90,12 @@ export default function Credits() {
           <Pressable style={s.linkRow} onPress={() => Linking.openURL("https://github.com/yazoniplay").catch(() => {})}>
             <View style={s.linkIcon}><Ionicons name="logo-github" size={19} color={c.text} /></View>
             <View style={{ flex: 1 }}><Text style={s.linkTitle}>GitHub</Text><Text style={s.linkSub}>{sv ? "Projekt och kod" : ar ? "المشاريع والشفرة" : "Projects and code"}</Text></View>
-            <Ionicons name="arrow-up-right" size={18} color={c.muted} />
+            <Ionicons name="arrow-up-right-box" size={18} color={c.muted} />
           </Pressable>
           <Pressable style={s.linkRow} onPress={() => Linking.openURL("https://www.youtube.com/@yazoniiimc").catch(() => {})}>
             <View style={s.linkIcon}><Ionicons name="logo-youtube" size={19} color="#F06464" /></View>
             <View style={{ flex: 1 }}><Text style={s.linkTitle}>YouTube</Text><Text style={s.linkSub}>{sv ? "Videor och projekt" : ar ? "الفيديوهات والمشاريع" : "Videos and projects"}</Text></View>
-            <Ionicons name="arrow-up-right" size={18} color={c.muted} />
+            <Ionicons name="arrow-up-right-box" size={18} color={c.muted} />
           </Pressable>
         </View>
         <Text style={s.footer}>OPENMINDE AI  ·  {sv ? "INTELLIGENCE FOR LEARNING" : ar ? "ذكاء من أجل التعلّم" : "INTELLIGENCE FOR LEARNING"}</Text>
