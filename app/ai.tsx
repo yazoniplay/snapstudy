@@ -35,6 +35,9 @@ export default function SnapStudyAI() {
   const [attachment, setAttachment] = useState<ImageAttachment | null>(null);
   const [attachmentError, setAttachmentError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progressIndex,setProgressIndex]=useState(0);
+  const [retryText,setRetryText]=useState("");
+  const progressSteps=sv?["Läser ditt meddelande","Kontrollerar studiematerial","Bygger en tydlig förklaring"]:["Reading your message","Checking study context","Preparing a clear explanation"];
   const [context, setContext] = useState<any>({ language });
   const scroll = useRef<ScrollView>(null);
   const desktopSidebarProgress = useRef(new Animated.Value(1)).current;
@@ -48,6 +51,7 @@ export default function SnapStudyAI() {
     Animated.timing(mobileSidebarProgress, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [sidebarOpen, wide, mobileSidebarProgress]);
 
+  useEffect(()=>{if(!busy){setProgressIndex(0);return;}const timer=setInterval(()=>setProgressIndex(v=>Math.min(progressSteps.length-1,v+1)),1600);return()=>clearInterval(timer);},[busy,progressSteps.length]);
   const active = chats.find(chat => chat.id === activeId);
   const messages = active?.messages || [];
 
@@ -129,6 +133,7 @@ export default function SnapStudyAI() {
     const first = [updated, ...chats.filter(x => x.id !== target!.id)];
     await persist(first);
     setBusy(true);
+    setRetryText("");
     try {
       const { data, error } = await supabase.functions.invoke("study-chat", {
         body: { messages: updated.messages.slice(-16).map(m => ({ role: m.role, content: m.content, ...(m.imageBase64 ? { imageBase64: m.imageBase64, imageMimeType: m.imageMimeType } : {}) })), context }
@@ -192,9 +197,12 @@ export default function SnapStudyAI() {
       if (generatedRoute) answer = sv ? "Din interaktiva studieaktivitet är klar. Nu öppnar vi den!" : "Your interactive study activity is ready. Opening it now!";
       const completed = { ...updated, updatedAt: Date.now(), messages: [...updated.messages, { id: Date.now() + "-a", role: "assistant" as const, content: answer, createdAt: Date.now() }].slice(-80) };
       await persist([completed, ...first.filter(x => x.id !== target!.id)]);
+      setRetryText("");
       if (generatedRoute) router.push(generatedRoute as any);
     } catch (err: any) {
       const message = err?.message || "SnapStudy AI couldn't connect. Try again.";
+      setRetryText(value);
+      if(image)setAttachment(image);
       const failed = { ...updated, messages: [...updated.messages, { id: Date.now() + "-e", role: "assistant" as const, content: (sv ? "Jag kunde inte få svar: " : "I couldn't get a reply: ") + message, createdAt: Date.now() }] };
       await persist([failed, ...first.filter(x => x.id !== target!.id)]);
     } finally {
@@ -263,7 +271,8 @@ export default function SnapStudyAI() {
             <View style={[s.avatar, message.role === "user" && s.userAvatar]}><Ionicons name={message.role === "user" ? "person" : "sparkles"} size={15} color={message.role === "user" ? c.onAccent : c.accent}/></View>
             <View style={s.messageBody}><Text style={s.role}>{message.role === "user" ? (sv ? "Du" : "You") : "SnapStudy AI"}</Text>{message.imageBase64 ? <Image source={{ uri: `data:${message.imageMimeType || "image/jpeg"};base64,${message.imageBase64}` }} style={s.messageImage} resizeMode="contain"/> : null}<MarkdownText>{message.content}</MarkdownText></View>
           </View>)}
-          {busy ? <View style={s.thinking}><ActivityIndicator color={c.accent}/><Text style={s.thinkingText}>{sv ? "SnapStudy AI skriver…" : "SnapStudy AI is thinking…"}</Text></View> : null}
+          {retryText&&!busy?<Pressable onPress={()=>send(retryText)} style={s.retry}><Ionicons name="refresh" size={15} color={c.accent}/><Text style={s.retryText}>{sv?"Försök igen":"Retry"}</Text></Pressable>:null}
+          {busy ? <View style={s.thinking}><ActivityIndicator color={c.accent}/><View style={{flex:1}}><Text style={s.thinkingText}>{progressSteps[progressIndex]}…</Text><View style={s.progressTrack}>{progressSteps.map((step,i)=><View key={step} style={[s.progressDot,{backgroundColor:i<=progressIndex?c.accent:c.border}]}/>)}</View></View></View> : null}
         </ScrollView>
         <View style={s.composerWrap}>
           {attachment ? <View style={s.attachmentPreview}><Image source={{ uri: `data:${attachment.mimeType};base64,${attachment.base64}` }} style={s.attachmentThumb} resizeMode="cover"/><Text numberOfLines={1} style={s.attachmentName}>{attachment.name || (sv ? "Bild bifogad" : "Image attached")}</Text><Pressable onPress={() => setAttachment(null)} style={s.removeAttachment}><Ionicons name="close-circle" size={21} color={c.muted}/></Pressable></View> : null}
@@ -281,7 +290,7 @@ export default function SnapStudyAI() {
 const styles = (c: ThemeColors, wide: boolean, width: number) => StyleSheet.create({
   safe:{flex:1,backgroundColor:c.bg}, app:{flex:1,flexDirection:"row",backgroundColor:c.bg}, desktopSidebar:{width:265,borderRightWidth:1,borderRightColor:c.border}, desktopSidebarInner:{flex:1,minWidth:0}, sidebar:{flex:1,backgroundColor:c.surface,padding:12}, sidebarHeader:{flexDirection:"row",alignItems:"center",gap:9,padding:5,marginBottom:14}, brandIcon:{width:31,height:31,borderRadius:10,backgroundColor:c.accent,alignItems:"center",justifyContent:"center"}, brand:{flex:1,color:c.text,fontSize:14,fontWeight:"900"}, newChat:{height:42,borderRadius:12,borderWidth:1,borderColor:c.border,flexDirection:"row",alignItems:"center",gap:9,paddingHorizontal:12,marginBottom:11}, newChatLabel:{color:c.text,fontSize:12,fontWeight:"800"}, search:{height:38,borderRadius:10,backgroundColor:c.input,flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:10,marginBottom:12}, searchInput:{flex:1,color:c.text,fontSize:12,padding:0}, history:{flex:1}, historyRow:{minHeight:37,borderRadius:9,flexDirection:"row",alignItems:"center",paddingLeft:9,paddingRight:3}, selectedRow:{backgroundColor:c.accentSoft}, historyTap:{flex:1,paddingVertical:9}, historyTitle:{color:c.muted,fontSize:11,fontWeight:"700"}, deleteChat:{width:28,height:30,alignItems:"center",justifyContent:"center"}, noChats:{color:c.subtle,fontSize:11,padding:8}, sideBottom:{borderTopWidth:1,borderTopColor:c.border,paddingTop:8}, sideLink:{flexDirection:"row",alignItems:"center",gap:9,padding:10}, sideLinkText:{color:c.muted,fontSize:11,fontWeight:"700"},
   main:{flex:1,minWidth:0}, topbar:{height:56,flexDirection:"row",alignItems:"center",paddingHorizontal:15,gap:9,borderBottomWidth:1,borderBottomColor:c.border}, iconButton:{width:36,height:36,borderRadius:10,alignItems:"center",justifyContent:"center"}, topTitle:{color:c.text,fontSize:14,fontWeight:"900"}, chatArea:{flex:1}, chatScroll:{flex:1}, chatContent:{width:"100%",maxWidth:820,alignSelf:"center",paddingHorizontal:wide?28:16,paddingTop:25,paddingBottom:24,gap:25}, emptyContent:{flexGrow:1,justifyContent:"center",paddingBottom:45}, welcome:{width:"100%",maxWidth:620,alignSelf:"center",alignItems:"center"}, welcomeIcon:{width:54,height:54,borderRadius:18,backgroundColor:c.accentSoft,alignItems:"center",justifyContent:"center",marginBottom:17}, welcomeTitle:{color:c.text,fontSize:wide?27:22,fontWeight:"900",textAlign:"center"}, welcomeSub:{color:c.muted,fontSize:13,lineHeight:20,textAlign:"center",marginTop:9,marginBottom:20}, prompt:{width:"100%",minHeight:52,borderRadius:13,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,paddingHorizontal:14,paddingVertical:12,flexDirection:"row",alignItems:"center",gap:10,marginTop:8},promptText:{color:c.text,fontSize:12,fontWeight:"700",flex:1},
-  message:{flexDirection:"row",alignItems:"flex-start",gap:12,width:"100%"},userMessage:{backgroundColor:c.surface,borderWidth:1,borderColor:c.border,borderRadius:15,padding:13},avatar:{width:30,height:30,borderRadius:10,backgroundColor:c.accentSoft,alignItems:"center",justifyContent:"center",flexShrink:0},userAvatar:{backgroundColor:c.accent},messageBody:{flex:1,minWidth:0},role:{color:c.text,fontSize:12,fontWeight:"900",marginBottom:7},messageText:{color:c.text,fontSize:14,lineHeight:23},thinking:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:8},thinkingText:{color:c.muted,fontSize:12},
+  message:{flexDirection:"row",alignItems:"flex-start",gap:12,width:"100%"},userMessage:{backgroundColor:c.surface,borderWidth:1,borderColor:c.border,borderRadius:15,padding:13},avatar:{width:30,height:30,borderRadius:10,backgroundColor:c.accentSoft,alignItems:"center",justifyContent:"center",flexShrink:0},userAvatar:{backgroundColor:c.accent},messageBody:{flex:1,minWidth:0},role:{color:c.text,fontSize:12,fontWeight:"900",marginBottom:7},messageText:{color:c.text,fontSize:14,lineHeight:23},thinking:{flexDirection:"row",alignItems:"center",gap:10,paddingVertical:8},progressTrack:{flexDirection:"row",gap:5,marginTop:7},progressDot:{width:24,height:3,borderRadius:3},retry:{alignSelf:"flex-start",flexDirection:"row",alignItems:"center",gap:7,paddingVertical:9,paddingHorizontal:12,borderRadius:10,backgroundColor:c.accentSoft,marginLeft:48,marginTop:8},retryText:{fontSize:11,fontWeight:"900",color:c.accent},thinkingText:{color:c.muted,fontSize:12},
   composerWrap:{width:"100%",maxWidth:820,alignSelf:"center",paddingHorizontal:wide?28:15,paddingTop:10,paddingBottom:2},attachmentPreview:{flexDirection:"row",alignItems:"center",gap:9,padding:9,marginBottom:8,borderRadius:12,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},attachmentThumb:{width:42,height:42,borderRadius:8,backgroundColor:c.input},attachmentName:{flex:1,color:c.muted,fontSize:11,fontWeight:"700"},attachmentError:{color:c.accent,fontSize:11,paddingHorizontal:5,paddingBottom:6},removeAttachment:{width:30,height:30,alignItems:"center",justifyContent:"center"},attachButton:{width:34,height:34,borderRadius:10,alignItems:"center",justifyContent:"center"},messageImage:{width:"100%",maxWidth:420,height:240,borderRadius:12,marginBottom:9,backgroundColor:c.input},composer:{borderWidth:1,borderColor:c.border,borderRadius:21,backgroundColor:c.surface,padding:10},input:{color:c.text,fontSize:14,lineHeight:21,minHeight:38,maxHeight:140,paddingHorizontal:8,paddingTop:7,paddingBottom:6},composerBottom:{flexDirection:"row",alignItems:"center",gap:8,paddingTop:4},contextButton:{flexDirection:"row",alignItems:"center",gap:5,padding:5},contextLabel:{color:c.muted,fontSize:10,fontWeight:"700"},send:{width:36,height:36,borderRadius:12,backgroundColor:c.accent,alignItems:"center",justifyContent:"center"},disabled:{opacity:0.4},disclaimer:{color:c.subtle,fontSize:9,textAlign:"center",paddingVertical:8},
   overlay:{position:"absolute",left:0,right:0,top:0,bottom:0,flexDirection:"row"},scrim:{position:"absolute",left:0,right:0,top:0,bottom:0,backgroundColor:"rgba(0,0,0,0.45)"},drawer:{width:Math.min(300,width*0.86),height:"100%",backgroundColor:c.surface}
 });
