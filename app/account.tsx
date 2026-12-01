@@ -367,7 +367,7 @@ export default function Account() {
           <Text style={s.cardTitle}>{t("session")}</Text>
           <Text style={s.cardText}>{t("sessionSub")}</Text>
           <Pressable style={s.secondary} onPress={sendPasswordReset}><Text style={s.secondaryText}>{language==="sv"?"Skicka länk för lösenordsåterställning":"Send password reset link"}</Text></Pressable>
-          <Pressable style={s.secondary} onPress={()=>Linking.openURL("https://github.com/yazoniplay/snapstudy/blob/main/docs/privacy.md")}><Text style={s.secondaryText}>Privacy policy</Text></Pressable>
+          <Pressable style={s.secondary} onPress={()=>router.push("/privacy")}><Text style={s.secondaryText}>Privacy policy</Text></Pressable>
           <Pressable style={s.secondary} onPress={withdrawCoachConsent}><Text style={s.secondaryText}>Withdraw AI Study Coach consent</Text></Pressable>
           <Pressable style={s.secondary} onPress={exportStudyData}><Text style={s.secondaryText}>{language==="sv"?"Exportera mina studiedata":"Export my study data"}</Text></Pressable>
           <Text style={s.cardText}>{language==="sv"?"Exporten innehåller lokalt sparade SnapStudy-inställningar och studiedata.":"This export contains local preferences and study data only. Full cloud profile and chat export is not yet available."}</Text>
