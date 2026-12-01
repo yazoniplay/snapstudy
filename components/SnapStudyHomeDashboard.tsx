@@ -130,7 +130,7 @@ export default function SnapStudyHomeDashboard({
     open: "Fortsätt", create: "Skapa studiematerial", scan: "Skanna anteckningar", scanDesc: "Fota dina sidor",
     paste: "Klistra in text", pasteDesc: "Skapa flashcards och quiz", photos: "Välj bilder", photosDesc: "Importera från galleriet",
     recent: "Senaste studiepaket", all: "Visa alla", empty: "Dina sparade studiepaket visas här.",
-    first: "Skapa ditt första studiepaket", tools: "Studieverktyg", focus: "Fokuspass", weak: "Svåra ämnen",
+    first: "Skapa ditt första studiepaket", firstHint: "Flashcards · quiz · sammanfattningar", emptyAction: "Skapa studiepaket", emptyGuidance: "Lägg till anteckningar, text eller bilder för att börja.", scanHint: "Anteckningar · handouts", pasteHint: "Kopierad text · sammanfattningar", photoHint: "Foton · skärmbilder", tools: "Studieverktyg", focus: "Fokuspass", weak: "Svåra ämnen",
     today: "DAGENS MÅL", done: "Klart för idag", left: "studiepass kvar", sessions: "studiepass", streak: "dagars streak",
     level: "Nivå", noRecent: "Inget att fortsätta med ännu", noRecentDesc: "Skapa ett studiepaket från dina anteckningar för att komma igång.",
   } : ar ? {
@@ -138,7 +138,7 @@ export default function SnapStudyHomeDashboard({
     open: "متابعة", create: "أنشئ مواد دراسية", scan: "مسح الملاحظات", scanDesc: "التقط صورًا لصفحاتك",
     paste: "لصق النص", pasteDesc: "أنشئ بطاقات واختبارات", photos: "اختيار الصور", photosDesc: "استيراد من المعرض",
     recent: "أحدث المجموعات", all: "عرض الكل", empty: "ستظهر مجموعاتك المحفوظة هنا.",
-    first: "أنشئ مجموعتك الأولى", tools: "أدوات الدراسة", focus: "جلسة تركيز", weak: "مواضيع صعبة",
+    first: "أنشئ مجموعتك الأولى", firstHint: "بطاقات · اختبارات · ملخصات", emptyAction: "أنشئ مجموعة", emptyGuidance: "أضف ملاحظات أو نصوصًا أو صورًا للبدء.", scanHint: "ملاحظات · أوراق", pasteHint: "نص منسوخ · ملخصات", photoHint: "صور · لقطات شاشة", tools: "أدوات الدراسة", focus: "جلسة تركيز", weak: "مواضيع صعبة",
     today: "هدف اليوم", done: "اكتمل هدف اليوم", left: "جلسات متبقية", sessions: "جلسات", streak: "أيام متتالية",
     level: "المستوى", noRecent: "لا توجد مجموعة للمتابعة بعد", noRecentDesc: "أنشئ مجموعة من ملاحظاتك لتبدأ الدراسة.",
   } : {
@@ -146,7 +146,7 @@ export default function SnapStudyHomeDashboard({
     open: "Continue studying", create: "Create study material", scan: "Scan notes", scanDesc: "Capture pages with your camera",
     paste: "Paste text", pasteDesc: "Turn text into flashcards and quizzes", photos: "Choose photos", photosDesc: "Import from your library",
     recent: "Recent study sets", all: "View all", empty: "Your saved study sets will appear here.",
-    first: "Create your first study set", tools: "Study tools", focus: "Focus session", weak: "Weak topics",
+    first: "Create your first study set", firstHint: "FLASHCARDS  ·  QUIZZES  ·  SUMMARY NOTES", emptyAction: "Create study set", emptyGuidance: "Add notes, text or photos to start building your library.", scanHint: "NOTES  ·  HANDOUTS", pasteHint: "COPIED TEXT  ·  SUMMARIES", photoHint: "PHOTOS  ·  SCREENSHOTS", tools: "Study tools", focus: "Focus session", weak: "Weak topics",
     today: "TODAY'S GOAL", done: "Daily goal completed", left: "study sessions left", sessions: "sessions", streak: "day streak",
     level: "Level", noRecent: "Nothing to continue yet", noRecentDesc: "Create a study set from your notes to get started.",
   };
@@ -403,7 +403,8 @@ export default function SnapStudyHomeDashboard({
               <View style={s.emptyIcon}><Ionicons name="book-outline" size={24} color={c.accent} /></View>
               <Text style={s.emptyTitle}>{copy.first}</Text>
               <Text style={s.emptyDesc}>{copy.noRecentDesc}</Text>
-              <Pressable onPress={onNotes} disabled={busy} style={s.continueButton}><Text style={s.continueButtonText}>{copy.first}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent} /></Pressable>
+              <Text style={s.heroFormatHint}>{copy.firstHint}</Text>
+              <Pressable onPress={() => setCreateMenuOpen(true)} disabled={busy} style={s.continueButton}><Text style={s.continueButtonText}>{copy.first}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent} /></Pressable>
             </View>
           )}
 
@@ -419,7 +420,16 @@ export default function SnapStudyHomeDashboard({
                 <View style={s.recentCopy}><Text numberOfLines={1} style={s.recentTitle}>{item.topic || "Study set"}</Text><Text style={s.recentMeta}>{new Date(item.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text></View>
                 <Ionicons name="chevron-forward" size={17} color={c.subtle} />
               </Pressable>
-            )) : <Text style={s.emptyList}>{copy.empty}</Text>}
+            )) : <View style={s.recentEmptyState}>
+              <View style={s.recentEmptyIcon}><Ionicons name="layers-outline" size={18} color={c.accent} /></View>
+              <View style={s.recentEmptyCopy}>
+                <Text style={s.recentEmptyTitle}>{sv ? "Ditt bibliotek börjar här" : ar ? "مكتبتك تبدأ من هنا" : "Your library starts here"}</Text>
+                <Text style={s.recentEmptyDesc}>{copy.emptyGuidance}</Text>
+              </View>
+              <Pressable onPress={() => setCreateMenuOpen(true)} disabled={busy} style={s.recentEmptyAction}>
+                <Text style={s.recentEmptyActionText}>{copy.emptyAction}</Text><Ionicons name="arrow-forward" size={13} color={c.accent}/>
+              </Pressable>
+            </View>}
           </View>
         </View>
 
@@ -464,6 +474,7 @@ export default function SnapStudyHomeDashboard({
               <View style={[s.createIconLarge, s.scanIcon]}><Ionicons name="camera-outline" size={25} color="#167FA6" /></View>
               <Text style={s.createTileTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Fotografera dina anteckningar" : ar ? "صوّر ملاحظاتك" : "Capture notes with your camera"}</Text>
+              <Text style={s.createTileHint}>{copy.scanHint}</Text>
             </View>
             <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Animated.View style={{ transform: [{ translateX: scanArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
@@ -472,6 +483,7 @@ export default function SnapStudyHomeDashboard({
               <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
               <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Förvandla text till studiematerial" : ar ? "حوّل النص إلى مواد دراسية" : "Turn notes or copied text into study material"}</Text>
+              <Text style={s.createTileHint}>{copy.pasteHint}</Text>
             </View>
             <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Animated.View style={{ transform: [{ translateX: pasteArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
@@ -480,6 +492,7 @@ export default function SnapStudyHomeDashboard({
               <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
               <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
               <Text style={s.createTileDesc}>{sv ? "Importera sidor från galleriet" : ar ? "استورد صفحات من معرض الصور" : "Import pages and screenshots from your library"}</Text>
+              <Text style={s.createTileHint}>{copy.photoHint}</Text>
             </View>
             <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna galleri" : ar ? "افتح المعرض" : "Open gallery"}</Text><Animated.View style={{ transform: [{ translateX: photoArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
@@ -559,7 +572,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   mobileAIDesc: { color:c.muted, fontSize:10.5, lineHeight:15 },
   mobileAIArrow: { width:30, height:30, borderRadius:10, alignItems:"center", justifyContent:"center", backgroundColor:c.accentSoft },
 
-  root: { width: "100%", minWidth: 0, alignSelf: "stretch", gap: 24, paddingBottom: 28 },
+  root: { width: "100%", minWidth: 0, alignSelf: "stretch", gap: 18, paddingBottom: 24 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14, paddingHorizontal: 2 },
   headerCompact: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2, minHeight: 62 },
   headerMain: { flex: 1, minWidth: 0, minHeight: 58, flexDirection: "row", alignItems: "center", gap: 10 },
@@ -609,10 +622,10 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   avatar: { width: 34, height: 34, borderRadius: 17, backgroundColor: c.surfaceAlt, borderWidth: 1, borderColor: c.border, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   avatarImage: { width: "100%", height: "100%" },
   avatarText: { color: c.accent, fontSize: 16, fontWeight: "800" },
-  mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 24 },
-  primaryColumn: { flex: 1, minWidth: 0, gap: 13 },
+  mainGrid: { flexDirection: compact ? "column" : "row", alignItems: "stretch", gap: 18 },
+  primaryColumn: { flex: 1, minWidth: 0, gap: 10 },
   createSection: { width: "100%", minWidth: 0, flexShrink: 0, alignSelf: "stretch", gap: 13 },
-  sideColumn: { width: compact ? "100%" : 340, minWidth: compact ? 0 : 320, flexShrink: 0, gap: 14 },
+  sideColumn: { width: compact ? "100%" : 340, minWidth: compact ? 0 : 320, flexShrink: 0, gap: 11 },
   glassContinue: { marginBottom: 1 },
   glassGoal: { marginBottom: 10 },
   sectionHeading: { gap: 4, marginTop: 2 },
@@ -628,19 +641,21 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   continueButton: { minHeight: 39, paddingHorizontal: 14, borderRadius: 10, backgroundColor: c.accent, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, alignSelf: "flex-start" },
   continueButtonText: { color: c.onAccent, fontSize: 11, fontWeight: "800" },
   smallMeta: { color: c.muted, fontSize: 10, fontWeight: "600" },
-  emptyContinue: { borderWidth: 1, borderColor: c.border, borderRadius: 17, backgroundColor: c.surface, padding: 20, alignItems: "flex-start", gap: 8 },
+  emptyContinue: { borderWidth: 1, borderColor: c.border, borderRadius: 17, backgroundColor: c.surface, paddingHorizontal: 17, paddingVertical: 15, alignItems: "flex-start", gap: 6 },
+  heroFormatHint: { color: c.muted, fontSize: 9, fontWeight: "800", letterSpacing: 0.65, marginTop: 1, marginBottom: 2 },
   emptyIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
   emptyTitle: { color: c.text, fontSize: 15, fontWeight: "800" },
   emptyDesc: { color: c.muted, fontSize: 11, lineHeight: 16 },
   createGrid: { width: "100%", minWidth: 0, flexDirection: width < 560 ? "column" : "row", flexWrap: "nowrap", gap: width < 560 ? 12 : 16, alignItems: "stretch", alignSelf: "stretch" },
-  createTile: { flexGrow: width < 560 ? 0 : 1, flexShrink: width < 560 ? 0 : 1, flexBasis: width < 560 ? "100%" : 0, width: width < 560 ? "100%" : undefined, minWidth: 0, height: width < 560 ? 158 : 190, minHeight: width < 560 ? 158 : 190, maxHeight: width < 560 ? 158 : 190, borderRadius: 19, paddingVertical: 20, paddingHorizontal: 22, borderWidth: 1, borderBottomWidth: 2, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.78)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.10 : 0.045, shadowRadius: 3, shadowOffset: { width: 0, height: 3 }, elevation: 2, justifyContent: "space-between", gap: 12, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
+  createTile: { flexGrow: width < 560 ? 0 : 1, flexShrink: width < 560 ? 0 : 1, flexBasis: width < 560 ? "100%" : 0, width: width < 560 ? "100%" : undefined, minWidth: 0, height: width < 560 ? 154 : 168, minHeight: width < 560 ? 154 : 168, maxHeight: width < 560 ? 154 : 168, borderRadius: 19, paddingVertical: 15, paddingHorizontal: 18, borderWidth: 1, borderBottomWidth: 3, borderColor: dark ? "rgba(168,229,242,0.30)" : "rgba(22,127,166,0.22)", borderBottomColor: dark ? "rgba(168,229,242,0.42)" : "rgba(22,127,166,0.28)", backgroundColor: dark ? "rgba(12,39,59,0.72)" : "rgba(255,255,255,0.82)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.14 : 0.075, shadowRadius: 7, shadowOffset: { width: 0, height: 4 }, elevation: 4, justifyContent: "space-between", gap: 7, transform: [{ perspective: 850 }, { rotateX: "1deg" }] },
   scanTile: {},
   pasteTile: {},
   photoTile: {},
-  createIconLarge: { width: 48, height: 48, minWidth: 48, minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", marginBottom: 13, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)" },
+  createIconLarge: { width: 42, height: 42, minWidth: 42, minHeight: 42, borderRadius: 13, alignItems: "center", justifyContent: "center", marginBottom: 8, borderWidth: 1, borderColor: "rgba(255,255,255,0.45)" },
   createTileTitle: { color: c.text, fontSize: 14, fontWeight: "900", lineHeight: 20, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
-  createTileDesc: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: 6, minHeight: 34, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
-  createTileAction: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: 12 },
+  createTileDesc: { color: c.muted, fontSize: 10.5, lineHeight: 15, marginTop: 3, minHeight: 30, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
+  createTileHint: { color: c.accent, fontSize: 8, lineHeight: 12, fontWeight: "900", letterSpacing: 0.45, marginTop: 5 },
+  createTileAction: { flexDirection: "row", flexWrap: "nowrap", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: 5 },
   createTileActionText: { color: c.accent, fontSize: 14.5, fontWeight: "600", flexShrink: 0, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
   createRow: { minHeight: 69, flexDirection: "row", alignItems: "center", gap: 12, borderBottomWidth: 1, borderBottomColor: c.border, paddingVertical: 10 },
   lastCreateRow: { borderBottomWidth: 0 },
@@ -662,6 +677,13 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   recentTitle: { color: c.text, fontSize: 11, fontWeight: "800" },
   recentMeta: { color: c.muted, fontSize: 9 },
   emptyList: { color: c.muted, fontSize: 11, paddingVertical: 18, lineHeight: 16 },
+  recentEmptyState: { minHeight: 78, flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 12, paddingHorizontal: 12 },
+  recentEmptyIcon: { width: 35, height: 35, borderRadius: 11, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
+  recentEmptyCopy: { flex: 1, minWidth: 0, gap: 3 },
+  recentEmptyTitle: { color: c.text, fontSize: 11, fontWeight: "800" },
+  recentEmptyDesc: { color: c.muted, fontSize: 9, lineHeight: 13 },
+  recentEmptyAction: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 7, paddingLeft: 5 },
+  recentEmptyActionText: { color: c.accent, fontSize: 9, fontWeight: "800" },
   goalCard: { backgroundColor: "transparent", borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 17, marginBottom: 0 },
   goalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   goalEyebrow: { color: c.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
@@ -674,7 +696,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   goalFooter: { borderTopWidth: 1, borderTopColor: c.border, marginTop: 14, paddingTop: 12, gap: 10 },
   miniStat: { flexDirection: "row", alignItems: "center", gap: 7 },
   miniStatText: { color: c.muted, fontSize: 10, fontWeight: "700" },
-  aiSection: { width: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 0, marginTop: 30, gap: 11, paddingTop: 14, paddingBottom: 4 },
+  aiSection: { width: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 0, marginTop: 18, gap: 10, paddingTop: 10, paddingBottom: 4 },
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
   aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 12 },
