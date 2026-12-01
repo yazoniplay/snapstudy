@@ -105,12 +105,13 @@ function MotionPressable({ children, style, onPress, disabled, accessibilityRole
   const scale = useRef(new Animated.Value(1)).current;
   const lift = useRef(new Animated.Value(0)).current;
   const hoverY = useRef(new Animated.Value(0)).current;
+  const wrapperLayout = StyleSheet.flatten(style) || {};
   const animateHover = (hovered: boolean) => Animated.spring(hoverY, { toValue: hovered ? -2 : 0, useNativeDriver: true, speed: 24, bounciness: 4 }).start();
   const animate = (pressed: boolean) => Animated.parallel([
     Animated.spring(scale, { toValue: pressed ? 0.965 : 1, useNativeDriver: true, speed: 28, bounciness: 8 }),
     Animated.spring(lift, { toValue: pressed ? 2 : 0, useNativeDriver: true, speed: 25, bounciness: 7 }),
   ]).start();
-  return <Animated.View style={{ transform: [{ scale }, { translateY: Animated.add(lift, hoverY) }] }}>
+  return <Animated.View style={[{ flex: wrapperLayout.flex, flexGrow: wrapperLayout.flexGrow, flexShrink: wrapperLayout.flexShrink, flexBasis: wrapperLayout.flexBasis, width: wrapperLayout.width, minWidth: wrapperLayout.minWidth, maxWidth: wrapperLayout.maxWidth, alignSelf: wrapperLayout.alignSelf, height: wrapperLayout.height, minHeight: wrapperLayout.minHeight, maxHeight: wrapperLayout.maxHeight }, { transform: [{ scale }, { translateY: Animated.add(lift, hoverY) }] }]}>
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel}
       onPressIn={() => animate(true)} onPressOut={() => animate(false)} onHoverIn={() => { if (hoverLift) animateHover(true); onHoverIn?.(); }} onHoverOut={() => { if (hoverLift) animateHover(false); onHoverOut?.(); }} style={style}>{children}</Pressable>
   </Animated.View>;
