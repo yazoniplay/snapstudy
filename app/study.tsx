@@ -23,7 +23,7 @@ type Mode="summary"|"flashcards"|"quiz"|"test"|"concepts"|"written"|"cloze"|"mat
 const MODES:Mode[]=["summary","flashcards","quiz","test","concepts","written","cloze","matching","speed","plan","teach","focus"];
 
 export default function Study(){
- const { colors:c } = useTheme(); const {t,language}=useLanguage(); const studyLanguage: StudyLanguage = language === "sv" || language === "ar" ? language : "en"; const s=makeStyles(c,language);
+ const { colors:c } = useTheme(); const {t,language}=useLanguage(); const studyLanguage: StudyLanguage = language === "sv" || language === "ar" ? language : "en"; const s=makeStyles(c,studyLanguage);
  const { id, mode: initialMode, due: dueParam, weak: weakParam, notes: notesParam } = useLocalSearchParams<{id?: string; mode?: string; due?: string; weak?: string; notes?: string}>();
  const [images]=useState(()=>takePendingImages());
  const [hearts,setHearts]=useState(5),[stamina,setStamina]=useState(100);
