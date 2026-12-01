@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Animated, Easing, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Animated, Easing, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
 import { router, useFocusEffect } from "expo-router";
 
 import { LocalizedText as Text } from "./LocalizedText";
-import { loadStudyData } from "../lib/cloud-study-data";
+import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
+import type { StudyResult } from "../lib/api";
 import { getLevel, getRank, type GamificationState } from "../lib/gamification";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
@@ -14,6 +15,87 @@ import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
 import { requestMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 
 type Session = { id: string; topic: string; summary?: string; createdAt: number };
+type SampleStudySet = { id: string; title: string; description: string; icon: string; tone: string; result: StudyResult };
+const SAMPLE_STUDY_SETS: SampleStudySet[] = [
+  {
+    id: "photosynthesis",
+    title: "Biology: Photosynthesis",
+    description: "How plants turn light into stored chemical energy",
+    icon: "leaf-outline",
+    tone: "#20A69A",
+    result: {
+      topic: "Biology: Photosynthesis",
+      summary: "Photosynthesis is the process plants, algae and some bacteria use to convert light energy into chemical energy. In plants, it mainly takes place in chloroplasts. Chlorophyll absorbs light, water is split during the light-dependent reactions, and the Calvin cycle uses carbon dioxide to build sugars. Oxygen is released as a by-product. The overall equation is: 6CO₂ + 6H₂O + light energy → C₆H₁₂O₆ + 6O₂.",
+      flashcards: [
+        { question: "Where does photosynthesis mainly happen in plant cells?", answer: "In chloroplasts, which contain the light-absorbing pigment chlorophyll." },
+        { question: "What are the raw materials for photosynthesis?", answer: "Carbon dioxide and water. Light provides the energy for the process." },
+        { question: "What is the role of chlorophyll?", answer: "It absorbs light energy that powers the light-dependent reactions." },
+        { question: "What gas is released during photosynthesis?", answer: "Oxygen, released when water molecules are split during the light-dependent reactions." }
+      ],
+      quiz: [
+        { question: "Which organelle is the main site of photosynthesis in plants?", options: ["Mitochondrion", "Chloroplast", "Nucleus", "Ribosome"], answer: 1, explanation: "Chloroplasts contain chlorophyll and the structures needed for photosynthesis." },
+        { question: "Which two substances are used to make sugar during photosynthesis?", options: ["Oxygen and glucose", "Nitrogen and oxygen", "Carbon dioxide and water", "Protein and water"], answer: 2, explanation: "Carbon dioxide supplies carbon, while water supplies electrons and hydrogen." },
+        { question: "Why is oxygen released?", options: ["It is made when water is split", "It comes from the soil", "It is absorbed from the air", "It is produced by chlorophyll alone"], answer: 0, explanation: "The light-dependent reactions split water and release oxygen." }
+      ],
+      practiceTest: [
+        { question: "Write the word equation for photosynthesis.", answer: "Carbon dioxide + water + light energy → glucose + oxygen." },
+        { question: "Explain why photosynthesis is important to most food chains.", answer: "It stores energy in organic molecules such as glucose, which provide energy and matter for organisms that eat plants or other producers." }
+      ]
+    }
+  },
+  {
+    id: "world-war-two",
+    title: "World History: World War II",
+    description: "Key turning points, dates and historical context",
+    icon: "globe-outline",
+    tone: "#4777B8",
+    result: {
+      topic: "World History: World War II",
+      summary: "World War II lasted from 1939 to 1945 and involved countries across the world. In Europe, the war began when Nazi Germany invaded Poland on 1 September 1939. In 1941, Germany invaded the Soviet Union and Japan attacked Pearl Harbor, bringing the United States into the war. The Allied landings in Normandy on 6 June 1944 (D-Day) opened a major western front. Germany surrendered in May 1945; Japan surrendered in September 1945. The war reshaped international relations and helped lead to the creation of the United Nations.",
+      flashcards: [
+        { question: "When did World War II begin in Europe?", answer: "1 September 1939, when Nazi Germany invaded Poland." },
+        { question: "What happened at Pearl Harbor in December 1941?", answer: "Japan attacked the US naval base at Pearl Harbor, after which the United States entered the war." },
+        { question: "What was D-Day?", answer: "The Allied landings in Normandy, France, on 6 June 1944." },
+        { question: "When did World War II end?", answer: "Germany surrendered in May 1945 and Japan surrendered in September 1945." }
+      ],
+      quiz: [
+        { question: "Which event began World War II in Europe?", options: ["The invasion of Poland", "D-Day", "The attack on Pearl Harbor", "The fall of Berlin"], answer: 0, explanation: "Germany's invasion of Poland on 1 September 1939 led Britain and France to declare war." },
+        { question: "Which country attacked Pearl Harbor?", options: ["Germany", "Italy", "Japan", "The Soviet Union"], answer: 2, explanation: "Japan attacked Pearl Harbor on 7 December 1941." },
+        { question: "What was the main significance of D-Day?", options: ["It ended the war immediately", "It opened an Allied front in western Europe", "It began the war", "It created the United Nations"], answer: 1, explanation: "The Normandy landings opened a major western front against Nazi Germany." }
+      ],
+      practiceTest: [
+        { question: "Give two events from 1941 that expanded the war.", answer: "Germany invaded the Soviet Union, and Japan attacked Pearl Harbor, bringing the United States into the war." },
+        { question: "Why was D-Day an important turning point?", answer: "It allowed Allied forces to establish a large western front in occupied France and advance toward Germany." }
+      ]
+    }
+  },
+  {
+    id: "newtons-laws",
+    title: "Physics: Newton's Laws",
+    description: "Motion, forces and the relationship between mass and acceleration",
+    icon: "speedometer-outline",
+    tone: "#6A83B9",
+    result: {
+      topic: "Physics: Newton's Laws",
+      summary: "Newton's three laws describe how forces affect motion. The first law says an object stays at rest or moves at constant velocity unless acted on by a net external force (inertia). The second law states that the net force equals mass multiplied by acceleration: F = ma. The third law says forces come in equal and opposite pairs acting on different objects. These laws help explain everyday motion, from a book resting on a table to a bicycle speeding up.",
+      flashcards: [
+        { question: "What does Newton's first law describe?", answer: "Inertia: an object's motion stays unchanged unless a net external force acts on it." },
+        { question: "What is Newton's second law equation?", answer: "F = ma: net force equals mass multiplied by acceleration." },
+        { question: "What does Newton's third law say?", answer: "When object A exerts a force on object B, object B exerts an equal and opposite force on object A." },
+        { question: "What is inertia?", answer: "The tendency of an object to resist changes to its state of motion." }
+      ],
+      quiz: [
+        { question: "A 2 kg object accelerates at 3 m/s². What is the net force?", options: ["1.5 N", "5 N", "6 N", "9 N"], answer: 2, explanation: "F = ma = 2 × 3 = 6 newtons." },
+        { question: "Which law explains why a passenger moves forward when a car stops suddenly?", options: ["First law", "Second law", "Third law", "Law of gravity only"], answer: 0, explanation: "Inertia means the passenger's body tends to keep moving until another force changes its motion." },
+        { question: "Action and reaction forces act on…", options: ["The same object", "Two different objects", "Only moving objects", "Only objects at rest"], answer: 1, explanation: "The equal and opposite forces in Newton's third law act on different objects." }
+      ],
+      practiceTest: [
+        { question: "Calculate the net force on a 4 kg object accelerating at 2 m/s².", answer: "F = ma = 4 × 2 = 8 N." },
+        { question: "Explain Newton's third law using a swimmer pushing water backwards.", answer: "The swimmer pushes water backwards, and the water pushes the swimmer forwards with an equal and opposite force." }
+      ]
+    }
+  }
+];
 type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; localized_content?: Record<string, { title?: string; summary?: string }>; is_read: boolean };
 
 function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel, onHoverIn, onHoverOut, hoverLift = false }: {
@@ -63,8 +145,10 @@ export default function SnapStudyHomeDashboard({
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [announcements, setAnnouncements] = useState<AnnouncementPreview[]>([]);
   const [aiGridWidth, setAiGridWidth] = useState(0);
-  const aiColumns = aiGridWidth >= 1180 ? 4 : aiGridWidth >= 820 ? 3 : aiGridWidth >= 520 ? 2 : 1;
-  const aiGap = 12;
+  const aiColumns = 3;
+  const aiGap = 16;
+  const [sampleLoadingId, setSampleLoadingId] = useState<string | null>(null);
+  const [sampleError, setSampleError] = useState("");
   const aiCardWidth = aiGridWidth > 0 ? Math.max(0, (aiGridWidth - aiGap * (aiColumns - 1)) / aiColumns) : undefined;
   const unreadCount = announcements.filter(item => !item.is_read).length;
   const entrance = useRef(new Animated.Value(0)).current;
@@ -152,6 +236,58 @@ export default function SnapStudyHomeDashboard({
   };
 
   const openSession = (id: string) => router.push({ pathname: "/study", params: { id } });
+  const startSample = async (sample: SampleStudySet) => {
+    if (sampleLoadingId) return;
+    const id = "sample-" + sample.id + "-v1";
+    setSampleLoadingId(sample.id);
+    setSampleError("");
+    try {
+      const current = await loadStudyData<Session[]>("sessions", []);
+      const createdAt = Date.now();
+      await saveStudyData("session:" + id, sample.result);
+      await saveStudyData("session-language:" + id, "en");
+      const next = [{ id, topic: sample.title, summary: sample.result.summary, createdAt }, ...(Array.isArray(current) ? current : []).filter(item => item.id !== id)]
+        .sort((a, b) => b.createdAt - a.createdAt)
+        .slice(0, 100);
+      await saveStudyData("sessions", next);
+      setSessions(next);
+      router.push({ pathname: "/study", params: { id } });
+    } catch (e: any) {
+      setSampleError(e?.message || "This sample could not be opened. Please try again.");
+    } finally {
+      setSampleLoadingId(null);
+    }
+  };
+  const renderSampleGrid = () => (
+    <View style={s.samplePanel}>
+      <View style={s.sampleIntro}>
+        <Text style={s.sampleHeading}>{sv ? "Prova ett exempelpaket" : ar ? "جرّب مجموعة دراسية" : "Try a sample study set"}</Text>
+        <Text style={s.sampleSubheading}>{sv ? "Öppna ett färdigt paket med kort, sammanfattning och quiz." : ar ? "افتح مجموعة جاهزة تحتوي على بطاقات وملخص واختبار." : "Open a ready-made set with flashcards, summary notes and a practice quiz."}</Text>
+      </View>
+      <View style={[s.sampleGrid, mobile && s.sampleGridMobile]}>
+        {SAMPLE_STUDY_SETS.map(sample => {
+          const title = sample.id === "photosynthesis" ? (sv ? "Biologi: Fotosyntes" : ar ? "الأحياء: البناء الضوئي" : sample.title)
+            : sample.id === "world-war-two" ? (sv ? "Historia: Andra världskriget" : ar ? "التاريخ: الحرب العالمية الثانية" : sample.title)
+            : (sv ? "Fysik: Newtons lagar" : ar ? "الفيزياء: قوانين نيوتن" : sample.title);
+          const description = sample.id === "photosynthesis" ? (sv ? "Hur växter omvandlar ljus till kemisk energi" : ar ? "كيف تحوّل النباتات الضوء إلى طاقة كيميائية" : sample.description)
+            : sample.id === "world-war-two" ? (sv ? "Viktiga vändpunkter, datum och sammanhang" : ar ? "محطات رئيسية وتواريخ وسياق تاريخي" : sample.description)
+            : (sv ? "Rörelse, krafter och acceleration" : ar ? "الحركة والقوى والتسارع" : sample.description);
+          return (
+            <MotionPressable key={sample.id} hoverLift disabled={sampleLoadingId !== null} onPress={() => void startSample(sample)} style={[s.sampleCard, mobile && s.sampleCardMobile, sampleLoadingId === sample.id && s.sampleCardLoading]}>
+              <View style={[s.sampleIcon, { backgroundColor: sample.tone + "18", borderColor: sample.tone + "38" }]}><Ionicons name={sample.icon as any} size={20} color={sample.tone}/></View>
+              <View style={s.sampleCopy}>
+                <Text numberOfLines={2} style={s.sampleCardTitle}>{title}</Text>
+                <Text numberOfLines={mobile ? 1 : 2} style={s.sampleCardDesc}>{description}</Text>
+                <Text style={s.sampleMeta}>{sample.result.flashcards.length} {sv ? "kort" : "flashcards"} · {sample.result.quiz.length} {sv ? "quizfrågor" : "quiz questions"}</Text>
+              </View>
+              {sampleLoadingId === sample.id ? <ActivityIndicator size="small" color={c.accent}/> : <View style={s.sampleArrow}><Ionicons name="arrow-up-right" size={15} color={c.accent}/></View>}
+            </MotionPressable>
+          );
+        })}
+      </View>
+      {sampleError ? <Text style={s.sampleError}>{sampleError}</Text> : null}
+    </View>
+  );
   const openAnnouncement = async (item: AnnouncementPreview) => {
     const user = await supabase.auth.getUser();
     if (user.data.user) {
@@ -167,14 +303,6 @@ export default function SnapStudyHomeDashboard({
   const aiFeatures = [
     { title: sv ? "AI-studiecoach" : ar ? "مدرب الدراسة الذكي" : "AI study coach", desc: sv ? "Få hjälp steg för steg" : "Get guided explanations", icon: "chatbubbles-outline", route: "/ai-coach", tone: "#20BFC0" },
     { title: sv ? "Flashcards" : "AI flashcards", desc: sv ? "Minneskort från dina ämnen" : "Turn topics into memory cards", icon: "albums-outline", route: "/ai-flashcards", tone: "#167FA6" },
-    { title: sv ? "Quizgenerator" : "Quiz generator", desc: sv ? "Testa vad du kan" : "Check what you know", icon: "clipboard-outline", route: "/ai-quiz", tone: "#5279C7" },
-    { title: sv ? "Förklara enkelt" : "Explain simply", desc: sv ? "Gör svåra idéer tydliga" : "Make complex ideas click", icon: "bulb-outline", route: "/ai-guide", tone: "#20A69A" },
-    { title: sv ? "Provförberedelse" : "Exam prep", desc: sv ? "Planera inför nästa prov" : "Build an exam-ready plan", icon: "school-outline", route: "/exam-prep", tone: "#6A83B9" },
-    { title: sv ? "Smart studieplan" : "Study planner", desc: sv ? "Dela upp målen i steg" : "Break goals into steps", icon: "calendar-outline", route: "/planner", tone: "#299EBD" },
-    { title: sv ? "Kunskapskarta" : "Knowledge map", desc: sv ? "Se hur begreppen hänger ihop" : "Visualize how concepts connect", icon: "git-network-outline", route: "/ai-lab?tool=map", tone: "#20BFC0" },
-    { title: sv ? "Adaptiv övning" : "Adaptive practice", desc: sv ? "Quiz som fokuserar på dina luckor" : "Quizzes that target your knowledge gaps", icon: "analytics-outline", route: "/ai-lab?tool=adaptive", tone: "#167FA6" },
-    { title: sv ? "Smart repetition" : "Smart revision", desc: sv ? "Skapa en personlig repetitionsplan" : "Build a personalized revision plan", icon: "calendar-clear-outline", route: "/ai-lab?tool=revision", tone: "#5279C7" },
-    { title: sv ? "Kontrollera svar" : "AI answer checker", desc: sv ? "Få feedback på dina egna svar" : "Get feedback on your own answers", icon: "checkmark-done-outline", route: "/ai-checker", tone: "#20A69A" },
   ];
 
   return (
@@ -351,7 +479,7 @@ export default function SnapStudyHomeDashboard({
 
           <View style={s.mobileSectionHeading}>
             <Text style={s.mobileSectionTitle}>{copy.recent}</Text>
-            <Pressable onPress={() => router.push("/library")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{copy.all}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
+            {sessions.length > 0 ? <Pressable onPress={() => router.push("/library")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{copy.all}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable> : null}
           </View>
           <View style={s.mobileRecentCard}>
             {sessions.length ? sessions.slice(0,3).map((item,index) => (
@@ -360,12 +488,12 @@ export default function SnapStudyHomeDashboard({
                 <View style={s.mobileRecentCopy}><Text numberOfLines={1} style={s.mobileRecentTitle}>{item.topic || "Study set"}</Text><Text style={s.mobileRecentDate}>{new Date(item.createdAt).toLocaleDateString(locale,{month:"short",day:"numeric"})}</Text></View>
                 <Ionicons name="chevron-forward" size={17} color={c.subtle}/>
               </Pressable>
-            )) : <Text style={s.mobileRecentEmpty}>{copy.empty}</Text>}
+            )) : renderSampleGrid()}
           </View>
 
           <View style={s.mobileSectionHeading}>
             <View><Text style={s.mobileSectionTitle}>{sv ? "AI för ditt lärande" : ar ? "أدوات الدراسة الذكية" : "AI for your learning"}</Text><Text style={s.mobileSectionHint}>{sv ? "Verktyg som hjälper dig framåt" : "A little help with your next study session"}</Text></View>
-            <Pressable onPress={() => router.push("/ai-lab")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{sv ? "Visa alla" : "See all"}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
+            <Pressable onPress={() => router.push("/ai")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{sv ? "Öppna AI" : "Open AI"}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
           </View>
           <View style={s.mobileAIGrid}>
             {aiFeatures.map(feature => (
@@ -383,7 +511,7 @@ export default function SnapStudyHomeDashboard({
         <View style={s.primaryColumn}>
           <View style={s.sectionHeading}>
             <Text style={s.sectionTitle}>{latest ? copy.continue : copy.noRecent}</Text>
-            <Text style={s.sectionEyebrow}>{latest ? copy.continueDesc : copy.noRecentDesc}</Text>
+            {latest ? <Text style={s.sectionEyebrow}>{copy.continueDesc}</Text> : null}
           </View>
           {latest ? (
             <GlassSurface style={s.glassContinue} intensity={30} radius={22}><Pressable onPress={() => openSession(latest.id)} style={s.continueCard}>
@@ -411,7 +539,7 @@ export default function SnapStudyHomeDashboard({
 
           <View style={s.sectionHeader}>
             <Text style={s.sectionTitle}>{copy.recent}</Text>
-            <Pressable onPress={() => router.push("/library")} style={s.viewAll}><Text style={s.viewAllText}>{copy.all}</Text><Ionicons name="arrow-forward" size={13} color={c.accent} /></Pressable>
+            {sessions.length > 0 ? <Pressable onPress={() => router.push("/library")} style={s.viewAll}><Text style={s.viewAllText}>{copy.all}</Text><Ionicons name="arrow-forward" size={13} color={c.accent} /></Pressable> : null}
           </View>
           <View style={s.recentCard}>
             {sessions.length ? sessions.slice(0, 4).map((item, index) => (
@@ -420,16 +548,7 @@ export default function SnapStudyHomeDashboard({
                 <View style={s.recentCopy}><Text numberOfLines={1} style={s.recentTitle}>{item.topic || "Study set"}</Text><Text style={s.recentMeta}>{new Date(item.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text></View>
                 <Ionicons name="chevron-forward" size={17} color={c.subtle} />
               </Pressable>
-            )) : <View style={s.recentEmptyState}>
-              <View style={s.recentEmptyIcon}><Ionicons name="layers-outline" size={18} color={c.accent} /></View>
-              <View style={s.recentEmptyCopy}>
-                <Text style={s.recentEmptyTitle}>{sv ? "Ditt bibliotek börjar här" : ar ? "مكتبتك تبدأ من هنا" : "Your library starts here"}</Text>
-                <Text style={s.recentEmptyDesc}>{copy.emptyGuidance}</Text>
-              </View>
-              <Pressable onPress={() => setCreateMenuOpen(true)} disabled={busy} style={s.recentEmptyAction}>
-                <Text style={s.recentEmptyActionText}>{copy.emptyAction}</Text><Ionicons name="arrow-forward" size={13} color={c.accent}/>
-              </Pressable>
-            </View>}
+            )) : renderSampleGrid()}
           </View>
         </View>
 
@@ -456,11 +575,6 @@ export default function SnapStudyHomeDashboard({
             <Text style={s.toolText}>{copy.weak}</Text>
             <Ionicons name="chevron-forward" size={16} color={c.subtle} />
           </Pressable>
-          <Pressable onPress={() => router.push("/progress")} style={s.toolRow}>
-            <View style={s.toolIcon}><Ionicons name="stats-chart-outline" size={18} color={c.accent} /></View>
-            <Text style={s.toolText}>{sv ? "Framsteg" : ar ? "التقدم" : "Your progress"}</Text>
-            <Ionicons name="chevron-forward" size={16} color={c.subtle} />
-          </Pressable>
         </View>
       </View>
 
@@ -478,7 +592,7 @@ export default function SnapStudyHomeDashboard({
             </View>
             <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Animated.View style={{ transform: [{ translateX: scanArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
-          <MotionPressable hoverLift onPress={onNotes} onHoverIn={() => Animated.spring(pasteArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(pasteArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.pasteTile]}>
+          <MotionPressable hoverLift disabled={busy} onPress={onNotes} onHoverIn={() => Animated.spring(pasteArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(pasteArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.pasteTile]}>
             <View>
               <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
               <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
@@ -487,7 +601,7 @@ export default function SnapStudyHomeDashboard({
             </View>
             <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Animated.View style={{ transform: [{ translateX: pasteArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
-          <MotionPressable hoverLift onPress={onPhotos} onHoverIn={() => Animated.spring(photoArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(photoArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.photoTile]}>
+          <MotionPressable hoverLift disabled={busy} onPress={onPhotos} onHoverIn={() => Animated.spring(photoArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(photoArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.photoTile]}>
             <View>
               <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
               <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
@@ -502,7 +616,7 @@ export default function SnapStudyHomeDashboard({
       <View style={s.aiSection}>
         <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI tools" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI tools"}</Text><Text style={s.aiBadge}>AI</Text></View>
         <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
-        <View style={s.aiGrid} onLayout={event => { const measured = event.nativeEvent.layout.width; setAiGridWidth(current => Math.abs(current - measured) > 1 ? measured : current); }}>{aiFeatures.map((feature, index) => <MotionPressable key={feature.route} onPress={() => router.push(feature.route as any)} style={[s.aiFeature, aiCardWidth !== undefined ? { width: aiCardWidth, flexBasis: aiCardWidth } : null, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle} numberOfLines={2}>{feature.title}</Text><Text style={s.aiFeatureDesc} numberOfLines={2}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></MotionPressable>)}</View>
+        <View style={[s.aiGrid,{gap:aiGap}]} onLayout={event => { const measured = event.nativeEvent.layout.width; setAiGridWidth(current => Math.abs(current - measured) > 1 ? measured : current); }}>{aiFeatures.map((feature, index) => <MotionPressable key={feature.route} hoverLift onPress={() => router.push(feature.route as any)} style={[s.aiFeature, aiCardWidth !== undefined ? { width: aiCardWidth, flexBasis: aiCardWidth } : null, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle} numberOfLines={2}>{feature.title}</Text><Text style={s.aiFeatureDesc} numberOfLines={2}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></MotionPressable>)}</View>
       </View>
 
         </>
@@ -670,7 +784,7 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   sectionHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 7 },
   viewAll: { flexDirection: "row", alignItems: "center", gap: 5, paddingVertical: 5 },
   viewAllText: { color: c.accent, fontSize: 10, fontWeight: "800" },
-  recentCard: { backgroundColor: c.surface, borderRadius: 15, borderWidth: 1, borderColor: c.border, paddingHorizontal: 13 },
+  recentCard: { backgroundColor: c.surface, borderRadius: 15, borderWidth: 1, borderColor: c.border, paddingHorizontal: 13, paddingVertical: 2 },
   recentRow: { flexDirection: "row", alignItems: "center", gap: 11, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: c.border },
   lastRecentRow: { borderBottomWidth: 0 },
   recentIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" },
@@ -685,6 +799,22 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   recentEmptyDesc: { color: c.muted, fontSize: 9, lineHeight: 13 },
   recentEmptyAction: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 7, paddingLeft: 5 },
   recentEmptyActionText: { color: c.accent, fontSize: 9, fontWeight: "800" },
+  samplePanel: { width:"100%", minWidth:0, paddingVertical:12, gap:12 },
+  sampleIntro: { gap:4, paddingHorizontal:2 },
+  sampleHeading: { color:c.text, fontSize:14, fontWeight:"900", letterSpacing:-0.2 },
+  sampleSubheading: { color:c.muted, fontSize:10, lineHeight:15 },
+  sampleGrid: { width:"100%", flexDirection:"row", alignItems:"stretch", gap:16 },
+  sampleGridMobile: { flexDirection:"column", gap:9 },
+  sampleCard: { flex:1, minWidth:0, minHeight:154, padding:14, borderRadius:16, borderWidth:1, borderBottomWidth:3, borderColor:dark?"rgba(168,229,242,0.25)":"rgba(22,127,166,0.17)", borderBottomColor:dark?"rgba(32,191,192,0.48)":"rgba(22,127,166,0.24)", backgroundColor:dark?"rgba(12,39,59,0.56)":"rgba(247,252,255,0.92)", justifyContent:"space-between", gap:10, shadowColor:"#0B3550", shadowOpacity:dark?0.12:0.055, shadowRadius:7, shadowOffset:{width:0,height:4}, elevation:2 },
+  sampleCardMobile: { minHeight:78, height:78, paddingHorizontal:12, paddingVertical:10, flexDirection:"row", alignItems:"center", justifyContent:"flex-start", gap:11 },
+  sampleCardLoading: { opacity:0.65 },
+  sampleIcon: { width:38, height:38, borderRadius:12, borderWidth:1, alignItems:"center", justifyContent:"center" },
+  sampleCopy: { flex:1, minWidth:0, gap:4 },
+  sampleCardTitle: { color:c.text, fontSize:11.5, lineHeight:15, fontWeight:"900" },
+  sampleCardDesc: { color:c.muted, fontSize:9, lineHeight:13 },
+  sampleMeta: { color:c.accent, fontSize:8, lineHeight:11, fontWeight:"900", letterSpacing:0.15 },
+  sampleArrow: { width:27, height:27, borderRadius:9, backgroundColor:c.accentSoft, alignItems:"center", justifyContent:"center" },
+  sampleError: { color:c.danger, fontSize:10, lineHeight:14, paddingHorizontal:2 },
   goalCard: { backgroundColor: "transparent", borderWidth: 0, borderColor: "transparent", borderRadius: 20, padding: 17, marginBottom: 0 },
   goalHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   goalEyebrow: { color: c.muted, fontSize: 9, fontWeight: "900", letterSpacing: 1.1 },
@@ -700,8 +830,8 @@ const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) 
   aiSection: { width: "100%", minWidth: 0, alignSelf: "stretch", flexShrink: 0, marginTop: 18, gap: 10, paddingTop: 10, paddingBottom: 4 },
   aiIntro: { color: c.muted, fontSize: 11, lineHeight: 17, marginTop: -5 },
   aiBadge: { color: c.accent, fontSize: 10, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, overflow: "hidden", backgroundColor: c.accentSoft },
-  aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "wrap", alignItems: "stretch", gap: 12 },
-  aiFeature: { flexGrow: 0, flexShrink: 0, minWidth: 0, height: 148, minHeight: 148, maxHeight: 148, borderRadius: 19, paddingVertical: 15, paddingHorizontal: 16, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
+  aiGrid: { width: "100%", minWidth: 0, alignSelf: "stretch", flexDirection: "row", flexWrap: "nowrap", alignItems: "stretch", gap: 16 },
+  aiFeature: { flexGrow: 0, flexShrink: 0, minWidth: 0, height: 168, minHeight: 168, maxHeight: 168, borderRadius: 19, paddingVertical: 15, paddingHorizontal: 16, backgroundColor: dark ? "rgba(12,39,59,0.54)" : "rgba(255,255,255,0.58)", borderWidth: 1, borderColor: dark ? "rgba(168,229,242,0.20)" : "rgba(22,127,166,0.16)", shadowColor: "#0B3550", shadowOpacity: dark ? 0.08 : 0.025, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1, justifyContent: "space-between", gap: 3, transform: [{ perspective: 1000 }, { rotateX: "1deg" }] },
   aiFeatureFeatured: { borderColor: "rgba(32,191,192,0.42)", backgroundColor: dark ? "rgba(17,67,83,0.64)" : "rgba(222,248,247,0.72)" },
   aiFeatureIcon: { width: 38, height: 38, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", marginBottom: 5 },
   aiFeatureTitle: { color: c.text, fontSize: 13, fontWeight: "900", lineHeight: 17, paddingRight: 18, ...( { overflowWrap: "break-word", wordBreak: "normal" } as any) },
