@@ -1,6 +1,6 @@
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
+import { LocalizedText as Text } from "../components/LocalizedText";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, SafeAreaView, ScrollView, StyleSheet, View, ActivityIndicator } from "react-native";
+import { Animated, Modal, Pressable, SafeAreaView, ScrollView, StyleSheet, View, ActivityIndicator } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
@@ -14,7 +14,7 @@ export default function Onboarding() {
  const {colors:c,mode,setMode}=useTheme(); const s=makeStyles(c);
  useEffect(()=>{let active=true;supabase.auth.getUser().then(({data,error})=>{if(!active)return;if(error||!data.user)router.replace("/auth");else if(data.user.user_metadata?.onboarding_completed)router.replace("/");}).catch(()=>{if(active)router.replace("/auth");});return()=>{active=false};},[]);
  const [step,setStep]=useState(0); const progressMotion=useRef(new Animated.Value(0)).current;
- useEffect(()=>{Animated.spring(progressMotion,{toValue:step,friction:9,tension:55,useNativeDriver:false}).start();},[step,progressMotion]); const [selected,setSelected]=useState<string[]>(["Maths","Science"]); const [goal,setGoal]=useState("20"); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [birthYearInput,setBirthYearInput]=useState(""); const [leaderboardChoice,setLeaderboardChoice]=useState(false);
+ useEffect(()=>{Animated.spring(progressMotion,{toValue:step,friction:9,tension:55,useNativeDriver:false}).start();},[step,progressMotion]); const [selected,setSelected]=useState<string[]>(["Maths","Science"]); const [goal,setGoal]=useState("20"); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [birthYearInput,setBirthYearInput]=useState(""); const [birthYearPickerOpen,setBirthYearPickerOpen]=useState(false); const [leaderboardChoice,setLeaderboardChoice]=useState(false);
  function toggle(subject:string){setSelected(old=>old.includes(subject)?old.filter(x=>x!==subject):[...old,subject]);}
  async function finish(){
   if(!selected.length){setError("Pick at least one subject.");return;}
@@ -49,7 +49,7 @@ export default function Onboarding() {
     <View style={s.actions}><Pressable style={s.back} onPress={()=>setStep(0)}><Text style={s.backText}>← Back</Text></Pressable><Pressable style={[s.primary,s.finish]} onPress={()=>setStep(2)}><Text style={s.primaryText}>Continue →</Text></Pressable></View>
    </>:step===2?<>
     <Text style={s.title}>Your privacy comes first.</Text><Text style={s.sub}>Want to compete on the weekly leaderboard? You can change this anytime.</Text>
-    <Text style={s.goalTitle}>Birth year (optional)</Text><TextInput value={birthYearInput} onChangeText={value=>setBirthYearInput(value.replace(/[^0-9]/g,"").slice(0,4))} keyboardType="number-pad" maxLength={4} placeholder="YYYY" placeholderTextColor={c.subtle} style={s.birthInput}/>
+    <Text style={s.goalTitle}>Birth year (optional)</Text><Pressable accessibilityRole="button" accessibilityLabel="Choose birth year" onPress={()=>setBirthYearPickerOpen(true)} style={s.birthInputButton}><Text style={[s.birthInputText,!birthYearInput&&{color:c.subtle}]}>{birthYearInput||"Choose your birth year"}</Text><Ionicons name="calendar-outline" size={19} color={c.accent}/></Pressable>
     <Text style={s.goalSub}>We use this to apply age-appropriate privacy defaults. If you skip it, leaderboard visibility stays off.</Text>
     <Pressable onPress={()=>setLeaderboardChoice(false)} style={[s.goal,!leaderboardChoice&&s.goalActive]}><View style={{flex:1}}><Text style={s.goalTitle}>Not now</Text><Text style={s.goalSub}>Keep me off the leaderboard.</Text></View><View style={[s.radio,!leaderboardChoice&&s.radioActive]}>{!leaderboardChoice&&<View style={s.radioDot}/>}</View></Pressable>
     <Pressable onPress={()=>setLeaderboardChoice(true)} style={[s.goal,leaderboardChoice&&s.goalActive]}><View style={{flex:1}}><Text style={s.goalTitle}>Yes, I want to compete</Text><Text style={s.goalSub}>If you are under 16 or your age is uncertain, guardian consent is required before appearing.</Text></View><View style={[s.radio,leaderboardChoice&&s.radioActive]}>{leaderboardChoice&&<View style={s.radioDot}/>}</View></Pressable>
@@ -62,14 +62,41 @@ export default function Onboarding() {
    </>}
   {!!error&&<Text style={s.error}>{error}</Text>}
   <Text style={s.footer}>You only do this once. Your setup is saved to your account.</Text>
- </ScrollView></SafeAreaView>;
+ </ScrollView>
+  <Modal visible={birthYearPickerOpen} transparent animationType="fade" onRequestClose={()=>setBirthYearPickerOpen(false)}>
+   <View style={s.birthPickerBackdrop}>
+    <Pressable style={StyleSheet.absoluteFill} onPress={()=>setBirthYearPickerOpen(false)}/>
+    <View style={s.birthPickerSheet}>
+     <View style={s.birthPickerHeader}><View><Text style={s.birthPickerTitle}>Choose your birth year</Text><Text style={s.birthPickerHint}>Only the year is saved for age-appropriate privacy settings.</Text></View><Pressable onPress={()=>setBirthYearPickerOpen(false)} style={s.birthPickerClose}><Ionicons name="close" size={19} color={c.muted}/></Pressable></View>
+     <ScrollView style={s.birthYearList} showsVerticalScrollIndicator={false}>
+      {Array.from({length:new Date().getFullYear()-1900+1},(_,index)=>new Date().getFullYear()-index).map(year=><Pressable key={year} onPress={()=>{setBirthYearInput(String(year));setBirthYearPickerOpen(false);setError("");}} style={[s.birthYearOption,String(year)===birthYearInput&&s.birthYearOptionActive]}><Text style={[s.birthYearOptionText,String(year)===birthYearInput&&s.birthYearOptionTextActive]}>{year}</Text>{String(year)===birthYearInput?<Ionicons name="checkmark" size={17} color={c.accent}/>:null}</Pressable>)}
+     </ScrollView>
+     <Pressable onPress={()=>{setBirthYearInput("");setBirthYearPickerOpen(false);setLeaderboardChoice(false);}} style={s.birthPickerClear}><Text style={s.birthPickerClearText}>Skip birth year</Text></Pressable>
+    </View>
+   </View>
+  </Modal>
+ </SafeAreaView>;
 }
 
 const makeStyles=(c:ThemeColors)=>StyleSheet.create({
  safe:{flex:1,backgroundColor:c.bg},wrap:{padding:22,paddingTop:30,paddingBottom:36,maxWidth:620,width:"100%",alignSelf:"center",flexGrow:1},
  top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},eyebrow:{color:c.muted,fontSize:10,fontWeight:"900",letterSpacing:2},step:{color:c.text,fontSize:12,fontWeight:"900"},stepTotal:{color:c.subtle,fontWeight:"700"},
  progressTrack:{height:5,borderRadius:9,backgroundColor:c.border,marginTop:15,marginBottom:30,overflow:"hidden"},progressFill:{height:5,borderRadius:9,backgroundColor:c.accent},
- birthInput:{borderWidth:1,borderColor:c.border,backgroundColor:c.surface,color:c.text,borderRadius:14,padding:14,fontSize:18,fontWeight:"800",marginTop:8,marginBottom:10},title:{color:c.text,fontSize:32,fontWeight:"900",letterSpacing:-1,marginTop:5},sub:{color:c.muted,fontSize:14,lineHeight:21,marginTop:8,marginBottom:22},
+ birthInputButton:{minHeight:52,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,borderRadius:14,paddingHorizontal:14,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:8,marginBottom:10},
+ birthInputText:{color:c.text,fontSize:15,fontWeight:"800"},
+ birthPickerBackdrop:{flex:1,backgroundColor:"rgba(7,22,34,0.42)",justifyContent:"center",padding:22},
+ birthPickerSheet:{width:"100%",maxWidth:420,maxHeight:"78%",alignSelf:"center",backgroundColor:c.surface,borderRadius:22,borderWidth:1,borderColor:c.border,padding:18,shadowColor:"#0B3550",shadowOpacity:0.18,shadowRadius:24,shadowOffset:{width:0,height:10},elevation:10},
+ birthPickerHeader:{flexDirection:"row",alignItems:"flex-start",justifyContent:"space-between",gap:12,marginBottom:12},
+ birthPickerTitle:{color:c.text,fontSize:19,fontWeight:"900",letterSpacing:-0.35},
+ birthPickerHint:{color:c.muted,fontSize:11,lineHeight:16,marginTop:5,maxWidth:280},
+ birthPickerClose:{width:32,height:32,borderRadius:10,backgroundColor:c.surfaceAlt,alignItems:"center",justifyContent:"center"},
+ birthYearList:{maxHeight:300,borderTopWidth:1,borderBottomWidth:1,borderColor:c.border},
+ birthYearOption:{minHeight:42,paddingHorizontal:12,flexDirection:"row",alignItems:"center",justifyContent:"space-between",borderBottomWidth:1,borderBottomColor:c.border},
+ birthYearOptionActive:{backgroundColor:c.accentSoft},
+ birthYearOptionText:{color:c.text,fontSize:13,fontWeight:"700"},
+ birthYearOptionTextActive:{color:c.accent,fontWeight:"900"},
+ birthPickerClear:{minHeight:42,alignItems:"center",justifyContent:"center",marginTop:9},
+ birthPickerClearText:{color:c.muted,fontSize:12,fontWeight:"800"},title:{color:c.text,fontSize:32,fontWeight:"900",letterSpacing:-1,marginTop:5},sub:{color:c.muted,fontSize:14,lineHeight:21,marginTop:8,marginBottom:22},
  grid:{flexDirection:"row",flexWrap:"wrap",gap:10},subject:{width:"48%",minHeight:78,borderRadius:16,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,padding:13,flexDirection:"row",alignItems:"center",gap:10},subjectActive:{borderColor:c.accent,backgroundColor:c.accentSoft},
  check:{width:30,height:30,borderRadius:10,backgroundColor:c.input,alignItems:"center",justifyContent:"center"},checkActive:{backgroundColor:c.accent},checkText:{color:c.muted,fontSize:15,fontWeight:"900"},checkTextActive:{color:c.onAccent},
  subjectText:{color:c.muted,fontSize:13,fontWeight:"800"},subjectTextActive:{color:c.text},note:{color:c.subtle,fontSize:11,marginTop:13},
