@@ -24,11 +24,12 @@ RETURN ONLY valid JSON with exactly this shape:
 {"topic":"...","summary":"...","flashcards":[{"question":"...","answer":"..."}],"quiz":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}],"practiceTest":[{"question":"...","answer":"..."}]}
 
 CONTENT REQUIREMENTS:
-1) SUMMARY / LESSON: For note-based study, write a substantial, structured lesson (normally 500-900 words when the notes contain enough content). Organize it with Markdown-style headings (## and ###) and separated paragraphs inside the summary string. Cover the main ideas, prerequisite vocabulary, how/why processes work, relationships between concepts, worked examples, and a short recap/checklist. Do not make it one short paragraph. Scale the length to the source; never add nonsense just to hit a word count.
-2) FLASHCARDS: Create 15-25 high-quality cards for substantial notes (at least 10 for shorter notes if enough distinct concepts exist). Questions should test different levels: definitions, explain-why, compare/contrast, sequence, apply-to-example, and common misconception. Answers should usually be 2-5 complete sentences with a definition/explanation and a useful example or reasoning where appropriate. Do not make cards that can be answered with vague one-word responses unless the fact genuinely requires it.
-3) MULTIPLE-CHOICE QUIZ: Create 10-15 questions for substantial notes (at least 8 for shorter notes when supported). Each has exactly four options, one unambiguously correct answer, and an explanation of 2-4 complete sentences that teaches why the answer is right and why the tempting alternative is wrong. The answer MUST be the zero-based index of the correct option (A=0, B=1, C=2, D=3). Make distractors plausible and based on common misunderstandings, not silly or obviously unrelated. Vary the correct answer position. Independently check each answer index against the options and explanation.
-4) WRITTEN PRACTICE: Create 8-12 meaningful open-ended questions for substantial notes (at least 5 for shorter notes when supported). Include a mix of explain-in-your-own-words, compare, apply, analyze, and step-by-step questions. Answers should be thorough model answers, typically 3-7 sentences, with the reasoning and key points a teacher would expect. For calculations or processes, show the steps; for conceptual questions, explain the links between ideas.
-5) COVERAGE: Distribute questions across the full source, not only the first paragraph. Avoid duplicate questions and ensure every major learning objective is covered by the summary and at least one practice item.
+1) SUMMARY: Write 5–8 concise, high-value bullet points. Each bullet should capture one important idea in a clear sentence. Do not write a long essay, introduction, or repetitive filler. Keep all bullets in the dominant source language.
+2) FLASHCARDS: Generate 8–12 active-recall flashcards. Each front must be one short, focused question (preferably under 100 characters). Each back must give a clear explanation in 1–3 concise sentences; do not merely repeat the question or answer with a vague fragment. Cover different concepts across the full source.
+3) PRACTICE QUIZ: Generate 8–10 multiple-choice questions. Every question MUST contain exactly four non-empty options, exactly one unambiguous correct answer, a zero-based integer answer index (A=0, B=1, C=2, D=3), and an explanation of exactly one concise sentence explaining why the correct answer is right. Vary the correct answer position. Independently verify each answer index against its option.
+4) WRITTEN PRACTICE: Generate 5–8 open-ended questions with concise but useful model answers (normally 2–4 sentences). Include explain-in-your-own-words, compare, apply, and step-by-step questions when supported.
+5) COVERAGE: Distribute all items across the full source. Avoid duplicate questions. Never invent facts or pad short notes with unsupported material. If the source genuinely cannot support the required minimum, return the maximum number of high-quality supported items and state the limitation in the summary rather than guessing.
+6) LANGUAGE: Every student-facing field—topic, summary, flashcards, questions, options, explanations and model answers—must use the dominant language of the source notes or OCR text. Do not mix languages.
 
 FINAL SELF-CHECK before returning:
 - Summary is actually detailed and teachable, not a tiny overview.
@@ -82,7 +83,10 @@ function parse(raw:string) {
   return {question:text(q?.question),options,answer,explanation:text(q?.explanation),topic:text(q?.topic)||undefined};
  }).filter((q:any)=>q.question&&q.options.length===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4):[];
  const practiceTest=Array.isArray(v.practiceTest)?v.practiceTest.map((x:any)=>({question:text(x?.question),answer:text(x?.answer)})).filter((x:any)=>x.question&&x.answer):[];
- if(!summary||(!flashcards.length&&!quiz.length&&!practiceTest.length))throw new Error("Invalid study JSON: missing lesson or practice items");
+ if(!summary||!/(^|\\n)\\s*[-*•]/m.test(summary))throw new Error("Invalid study JSON: summary must be a concise bullet list");
+ if(flashcards.length<8||flashcards.length>12)throw new Error("Invalid study JSON: expected 8–12 flashcards");
+ if(quiz.length<8||quiz.length>10||quiz.some((q:any)=>!q.explanation.trim()))throw new Error("Invalid study JSON: expected 8–10 complete multiple-choice questions");
+ if(!practiceTest.length)throw new Error("Invalid study JSON: missing written practice");
  return {topic,summary,flashcards,quiz,practiceTest};
 }
 async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<Response> {
