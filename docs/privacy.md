@@ -12,7 +12,7 @@ The controller's legal name, postal address, privacy contact, and data-protectio
 
 ### AI model providers
 
-**Data sent:** When a student asks SnapStudy to analyze notes, the submitted note text and/or selected note images are sent to the configured AI model provider. When a student uses AI Study Coach, the chat messages and weak-topic names are sent to an AI model provider. Recent session topic names are sent only when the student separately opts in. Session summaries are excluded from the Coach context.
+**Data sent:** When a student asks SnapStudy to analyze notes, the submitted note text and/or selected note images are sent to the configured AI model provider. When a student uses AI Chat or AI Study Coach, the chat messages and relevant study context are sent to an AI model provider. For AI Study Coach, weak-topic names are sent to personalize tutoring. If the student separately opts in, the selected study set's summary, up to eight flashcards and up to five quiz-question prompts are also sent. The Coach does not send the student's entire study history.
 
 **Purpose:** Generate study materials and personalized explanations.
 
@@ -50,6 +50,10 @@ The controller's legal name, postal address, privacy contact, and data-protectio
 
 **Retention:** The payment provider's statutory and contractual retention periods apply. SnapStudy must document the exact provider retention schedule and the financial records it must retain before launch.
 
+## AI usage limits
+
+The free plan includes five AI requests per UTC calendar day, shared across AI chat and study-material generation. The counter resets at 00:00 UTC. SnapStudy Plus has a higher daily allowance. Usage counters are stored per account and date to enforce the limit.
+
 ## Leaderboard and social visibility
 
 Leaderboard participation is off by default and requires an explicit choice. Display name/avatar and streak/XP visibility are separate settings and default off. Students are compared only within their league. If age is unknown, the account is treated as a minor for leaderboard defaults. Users under 16 must not appear unless a valid guardian-consent process has been completed. The current implementation stores a guardian-consent timestamp field, but the guardian verification and consent-capture workflow still requires implementation and legal review.
@@ -75,7 +79,7 @@ The product collects birth year during onboarding to apply age-appropriate defau
 
 ## Security and deletion
 
-Access to profile rows is restricted by row-level security. Public leaderboard data is returned through a server-side function that applies consent and visibility rules. AI Coach context is filtered server-side to topic names, with session topics excluded unless opted in. Account deletion is performed through an authenticated server-side function; storage and database deletion behavior must be tested in the production Supabase project.
+Access to profile rows is restricted by row-level security. Public leaderboard data is returned through a server-side function that applies consent and visibility rules. AI Coach context is filtered server-side to weak-topic names and, only after a separate opt-in, the selected study set's limited summary, flashcards and quiz prompts. Account deletion is performed through an authenticated server-side function; storage and database deletion behavior must be tested in the production Supabase project.
 
 ## Contact and complaints
 
