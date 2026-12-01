@@ -8,6 +8,7 @@ import { saveAIStudyActivity } from "../lib/ai-study-activities";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import DailyAIUsage from "../components/DailyAIUsage";
 
 type Session = { id:string; topic:string; summary?:string; createdAt:number };
 type Tool = "map" | "adaptive" | "revision";
@@ -101,7 +102,7 @@ export default function AILearningLab(){
   }catch(e:any){setError(e?.message||t.error);}finally{setBusy(false);}
  }
  const activeMap=map;const activePlan=plan;
- return <SafeAreaView style={s.safe}><View style={s.page}>
+ return <SafeAreaView style={s.safe}><View style={s.page}><DailyAIUsage />
   <View style={s.header}><Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={21} color={c.text}/></Pressable><View style={{flex:1}}><Text style={s.kicker}>OPENMINDE AI · SNAPSTUDY</Text><Text style={s.title}>{t.title}</Text><Text style={s.subtitle}>{t.subtitle}</Text></View><View style={s.headerIcon}><Ionicons name="sparkles" size={21} color={c.accent}/></View></View>
   <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
    <View style={s.toolGrid}>
