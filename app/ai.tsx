@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { LocalizedText as Text } from "../components/LocalizedText";
 import MarkdownText from "../components/MarkdownText";
 import ConfirmActionModal from "../components/ConfirmActionModal";
+import DailyAIUsage from "../components/DailyAIUsage";
 import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
 import { saveAIStudyActivity } from "../lib/ai-study-activities";
 import { supabase } from "../lib/supabase";
@@ -241,6 +242,7 @@ export default function SnapStudyAI() {
   return <SafeAreaView style={s.safe}><View style={s.app}>
     {wide ? <Animated.View pointerEvents={sidebarCollapsed ? "none" : "auto"} style={[s.desktopSidebar, { width: desktopSidebarProgress.interpolate({ inputRange: [0, 1], outputRange: [0, 265] }), opacity: desktopSidebarProgress, transform: [{ translateX: desktopSidebarProgress.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }] }]}><View style={s.desktopSidebarInner}>{sidebar}</View></Animated.View> : null}
     <View style={s.main}>
+      <DailyAIUsage />
       <View style={s.topbar}>
         <Pressable onPress={() => wide ? setSidebarCollapsed(v => !v) : setSidebarOpen(true)} style={s.iconButton} accessibilityLabel={wide ? (sidebarCollapsed ? "Show sidebar" : "Collapse sidebar") : "Open chat history"}>{wide ? <Ionicons name="menu-outline" size={21} color={c.text}/> : <Ionicons name="menu" size={21} color={c.text}/>}</Pressable>
         <Text style={s.topTitle}>SnapStudy AI</Text>
