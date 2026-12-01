@@ -59,6 +59,7 @@ export default function AICoach(){
    <Pressable onPress={()=>setVoiceModal(true)} style={s.voiceTop}><Text style={s.voiceTopGlyph}>♫</Text></Pressable>
   </View>
   <View style={s.content}>
+   <DailyAIUsage />
    <View style={s.heading}>
     <Text style={s.headingEyebrow}>{sv?"DIN PERSONLIGA STUDIECOACH":"YOUR PERSONAL STUDY COACH"}</Text>
     <Text style={s.headingTitle}>{sv?"Hej! Vad ska vi lära oss?":"Hey! What shall we learn?"}</Text>
