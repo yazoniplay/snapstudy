@@ -24,12 +24,12 @@ export default function Onboarding() {
    const {data:{user},error:getError}=await supabase.auth.getUser();
    if(getError) throw getError;
    if(!user){router.replace("/auth");return;}
-   const {error:updateError}=await supabase.auth.updateUser({data:prefs});
-   if(updateError) throw updateError;
    const eligible=parsedBirthYear!==null&&parsedBirthYear<=new Date().getFullYear()-17;
    const {data:profile,error:profileError}=await supabase.from("profiles").update({birth_year:parsedBirthYear,leaderboard_opt_in:leaderboardChoice&&eligible,show_name_avatar:false,show_streak_xp:false,consent_set_at:new Date().toISOString()}).eq("id",user.id).select("id").maybeSingle();
    if(profileError) throw profileError;
    if(!profile) throw new Error("Your privacy settings could not be saved. Please try again.");
+   const {error:updateError}=await supabase.auth.updateUser({data:prefs});
+   if(updateError) throw updateError;
    await AsyncStorage.setItem("snapstudy:preferences",JSON.stringify(prefs));
    router.replace("/");
   }catch(e:any){setError(e?.message||"Couldn't save your setup. Try again.");}
