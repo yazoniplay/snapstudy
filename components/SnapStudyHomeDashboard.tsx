@@ -294,7 +294,7 @@ export default function SnapStudyHomeDashboard({
                 <View style={s.mobileContinueTop}>
                   <View style={s.mobileContinueIcon}><Ionicons name="book" size={21} color={c.accent}/></View>
                   <View style={s.mobileContinueMeta}><Text style={s.mobileContinueEyebrow}>{sv ? "SENAST ÖPPNAD" : ar ? "آخر مجموعة" : "RECENT STUDY SET"}</Text><Text style={s.mobileContinueDate}>{new Date(latest.createdAt).toLocaleDateString(locale,{month:"short",day:"numeric"})}</Text></View>
-                  <Ionicons name="arrow-up-right" size={19} color={c.accent}/>
+                  <Ionicons name="arrow-up-right-box" size={19} color={c.accent}/>
                 </View>
                 <Text numberOfLines={2} style={s.mobileContinueTitle}>{latest.topic || "Study set"}</Text>
                 <Text numberOfLines={2} style={s.mobileContinueSummary}>{latest.summary ? cleanPreview(latest.summary) : copy.continueDesc}</Text>
@@ -344,7 +344,7 @@ export default function SnapStudyHomeDashboard({
                 <View style={s.mobileGoalCopy}><Text style={s.mobileGoalTitle}>{sv ? "Dagens mål" : ar ? "هدف اليوم" : "Today's goal"}</Text><Text style={s.mobileGoalSub}>{todaySessions >= dailyGoal ? copy.done : (dailyGoal - todaySessions) + " " + copy.left}</Text></View>
                 <Text style={s.mobileGoalCount}>{Math.min(todaySessions,dailyGoal)}<Text style={s.mobileGoalTotal}>/{dailyGoal}</Text></Text>
               </View>
-              <View style={s.mobileGoalTrack}><View style={[s.mobileGoalFill,{width:Math.min(100,todaySessions/dailyGoal*100)+"%"}]}/></View>
+              <View style={s.mobileGoalTrack}><View style={[s.mobileGoalFill,{width:percentWidth(Math.min(100,todaySessions/dailyGoal*100))}]}/></View>
               <View style={s.mobileGoalFooter}><Text style={s.mobileGoalMeta}>🔥 {streak} {copy.streak}</Text><Text style={s.mobileGoalMeta}>{copy.level} {level.level} · {rank.title}</Text></View>
             </View>
           </GlassSurface>
@@ -438,7 +438,7 @@ export default function SnapStudyHomeDashboard({
             <View style={s.goalHeader}><Text style={s.goalEyebrow}>{copy.today}</Text><Ionicons name="calendar-outline" size={17} color={c.accent} /></View>
             <View style={s.goalNumbers}><Text style={s.goalCount}>{Math.min(todaySessions, dailyGoal)}</Text><Text style={s.goalTotal}>/ {dailyGoal}</Text></View>
             <Text style={s.goalStatus}>{todaySessions >= dailyGoal ? copy.done : dailyGoal - todaySessions + " " + copy.left}</Text>
-            <View style={s.goalTrack}><View style={[s.goalFill, { width: Math.min(100, todaySessions / dailyGoal * 100) + "%" }]} /></View>
+            <View style={s.goalTrack}><View style={[s.goalFill, { width: percentWidth(Math.min(100, todaySessions / dailyGoal * 100)) }]} /></View>
             <View style={s.goalFooter}>
               <View style={s.miniStat}><Ionicons name="flame-outline" size={15} color="#E99A52" /><Text style={s.miniStatText}>{streak} {copy.streak}</Text></View>
               <View style={s.miniStat}><Ionicons name="flash-outline" size={15} color={c.accent} /><Text style={s.miniStatText}>{copy.level} {level.level} · {rank.title}</Text></View>
@@ -511,6 +511,7 @@ export default function SnapStudyHomeDashboard({
   );
 }
 
+const percentWidth = (value: number): `${number}%` => `${value}%` as `${number}%`;
 const styles = (c: ThemeColors, compact: boolean, dark: boolean, width: number) => StyleSheet.create({
 
   mobileMenuButton: { width:38, height:42, borderRadius:13, alignItems:"center", justifyContent:"center", backgroundColor:c.surface, borderWidth:1, borderColor:c.border, marginRight:3, shadowColor:"#0B3550", shadowOpacity:0.1, shadowRadius:4, shadowOffset:{width:0,height:2}, elevation:2 },
