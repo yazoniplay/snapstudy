@@ -92,15 +92,15 @@ export default function Landing() {
       <View style={s.section}>
         <View style={s.sectionIntro}><Text style={s.sectionEyebrow}>FROM NOTES TO KNOWLEDGE</Text><Text style={s.sectionTitle}>Everything you need to study with purpose.</Text><Text style={s.sectionBody}>Spend less time organizing material and more time understanding it.</Text></View>
         <View style={[s.featureGrid, wide && { gap: 16 }]}>
-          {features.map((feature, i) => <Animated.View key={feature.title} style={[s.featureCard, wide ? { width: "23.8%" } : compact ? { width: "100%" } : { width: "48.5%" }, { opacity: featureEntrances[i], transform: [
+          {features.map((feature, i) => <Pressable key={feature.title} onHoverIn={() => Animated.spring(featureHovers[i], { toValue:1, useNativeDriver:false, friction:7, tension:110 }).start()} onHoverOut={() => Animated.spring(featureHovers[i], { toValue:0, useNativeDriver:false, friction:7, tension:110 }).start()} style={wide ? { width: "23.8%" } : compact ? { width: "100%" } : { width: "48.5%" }}>
+          <Animated.View style={[s.featureCard, { opacity: featureEntrances[i], transform: [
               { translateY: Animated.add(featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[24,0] }), featureHovers[i].interpolate({ inputRange:[0,1], outputRange:[0,-7] })) },
               { scale: featureEntrances[i].interpolate({ inputRange:[0,1], outputRange:[0.96,1] }) },
-            ] }]}
-            onHoverIn={() => Animated.spring(featureHovers[i], { toValue:1, useNativeDriver:false, friction:7, tension:110 }).start()}
-            onHoverOut={() => Animated.spring(featureHovers[i], { toValue:0, useNativeDriver:false, friction:7, tension:110 }).start()}>
+            ] }]}>
             <View style={[s.featureIcon,{backgroundColor:feature.color+"18"}]}><Ionicons name={feature.icon} size={22} color={feature.color}/></View>
             <Text style={s.featureTitle}>{feature.title}</Text><Text style={s.featureBody}>{feature.body}</Text>
-          </Animated.View>)}
+          </Animated.View>
+        </Pressable>)}
         </View>
       </View>
 
