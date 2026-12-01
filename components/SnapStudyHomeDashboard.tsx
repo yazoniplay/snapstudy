@@ -280,7 +280,7 @@ export default function SnapStudyHomeDashboard({
                 <Text numberOfLines={mobile ? 1 : 2} style={s.sampleCardDesc}>{description}</Text>
                 <Text style={s.sampleMeta}>{sample.result.flashcards.length} {sv ? "kort" : "flashcards"} · {sample.result.quiz.length} {sv ? "quizfrågor" : "quiz questions"}</Text>
               </View>
-              {sampleLoadingId === sample.id ? <ActivityIndicator size="small" color={c.accent}/> : <View style={s.sampleArrow}><Ionicons name="arrow-up-right" size={15} color={c.accent}/></View>}
+              {sampleLoadingId === sample.id ? <ActivityIndicator size="small" color={c.accent}/> : <View style={s.sampleArrow}><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>}
             </MotionPressable>
           );
         })}
