@@ -48,9 +48,10 @@ export default function StudyDashboard() {
       <View style={s.streak}><Ionicons name="flame" size={15} color="#F59E65"/><Text style={s.streakNumber}>{streak}</Text><Text style={s.streakText}>{sv?"dagar":ar?"أيام":"day streak"}</Text></View>
     </View>
     <View style={s.chart}>{days.map(day=><View key={day.key} style={s.barCol}><View style={s.barTrack}><View style={[s.bar,{height:Math.max(day.count?12:4,day.count/max*62),backgroundColor:day.today?c.accent:day.count?c.accent+"99":c.border}]} /></View><Text style={[s.dayLabel,day.today&&s.dayToday]}>{day.label}</Text></View>)}</View>
-    <View style={s.footer}><View><Text style={s.goalCount}>{todayCount}<Text style={s.goalSlash}> / {goal}</Text></Text><Text style={s.goalCaption}>{sv?"pass idag":ar?"جلسات اليوم":"sessions today"}</Text></View><View style={s.goalRight}><View style={s.goalTrack}><View style={[s.goalFill,{width:Math.min(100,todayCount/goal*100)+"%"}]}/></View><Text style={s.goalHint}>{todayCount>=goal?(sv?"Dagens mål klart!":ar?"تم إنجاز هدف اليوم!":"Daily goal reached!"):((goal-todayCount)+" "+(sv?"kvar till målet":ar?"متبقي لتحقيق الهدف":"to your daily goal"))}</Text></View></View>
+    <View style={s.footer}><View><Text style={s.goalCount}>{todayCount}<Text style={s.goalSlash}> / {goal}</Text></Text><Text style={s.goalCaption}>{sv?"pass idag":ar?"جلسات اليوم":"sessions today"}</Text></View><View style={s.goalRight}><View style={s.goalTrack}><View style={[s.goalFill,{width:percentWidth(Math.min(100,todayCount/goal*100))}]}/></View><Text style={s.goalHint}>{todayCount>=goal?(sv?"Dagens mål klart!":ar?"تم إنجاز هدف اليوم!":"Daily goal reached!"):((goal-todayCount)+" "+(sv?"kvar till målet":ar?"متبقي لتحقيق الهدف":"to your daily goal"))}</Text></View></View>
   </GlassSurface>;
 }
+const percentWidth = (value: number): `${number}%` => `${value}%` as `${number}%`;
 const makeStyles=(c:ThemeColors)=>StyleSheet.create({
  card:{backgroundColor:"transparent",borderWidth:0,borderRadius:22,padding:17,marginBottom:15},
  header:{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:10},kicker:{color:c.accent,fontSize:9,fontWeight:"900",letterSpacing:1.7},title:{color:c.text,fontSize:18,fontWeight:"900",letterSpacing:-.3,marginTop:4},
