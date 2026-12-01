@@ -165,7 +165,7 @@ export default function SnapStudyAI() {
       try {
         if (markerAt >= 0) {
           const parsed = JSON.parse(answer.slice(markerAt + quizMarker.length).trim());
-          if (parsed && typeof parsed.title === "string" && Array.isArray(parsed.questions) && parsed.questions.length >= 1 && (!requestedQuizCount || parsed.questions.length === requestedQuizCount) && parsed.questions.every((q: any) => typeof q.question === "string" && Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.every((choice: any) => typeof choice.label === "string" && typeof choice.correct === "boolean" && typeof choice.explanation === "string") && q.choices.filter((choice: any) => choice.correct).length === 1)) {
+          if (parsed && typeof parsed.title === "string" && Array.isArray(parsed.questions) && parsed.questions.length >= 1 && (!requestedQuizCount || parsed.questions.length === requestedQuizCount) && parsed.questions.every((q: any) => typeof q.question === "string" && Array.isArray(q.choices) && q.choices.length === 4 && q.choices.every((choice: any) => typeof choice.label === "string" && typeof choice.correct === "boolean" && typeof choice.explanation === "string" && choice.explanation.trim()) && q.choices.filter((choice: any) => choice.correct).length === 1)) {
             const activity = await saveAIStudyActivity("quiz", { title: parsed.title, questions: parsed.questions });
             await saveStudyData("snapstudy:ai-quiz-active", { title: parsed.title, questions: parsed.questions, activityId: activity.id });
             generatedRoute = "/ai-quiz";
@@ -174,7 +174,7 @@ export default function SnapStudyAI() {
           }
         } else if (flashAt >= 0) {
           const parsed = JSON.parse(answer.slice(flashAt + flashcardMarker.length).trim());
-          if (parsed && typeof parsed.title === "string" && Array.isArray(parsed.cards) && parsed.cards.length >= 2 && parsed.cards.every((card: any) => typeof card.front === "string" && typeof card.back === "string" && card.front.trim() && card.back.trim())) {
+          if (parsed && typeof parsed.title === "string" && Array.isArray(parsed.cards) && parsed.cards.length >= 8 && parsed.cards.length <= 12 && parsed.cards.every((card: any) => typeof card.front === "string" && typeof card.back === "string" && card.front.trim() && card.back.trim() && card.front.length <= 120 && card.back.length <= 120)) {
             const activity = await saveAIStudyActivity("flashcards", { title: parsed.title, cards: parsed.cards });
             await saveStudyData("snapstudy:ai-flashcards-active", { title: parsed.title, cards: parsed.cards, activityId: activity.id });
             const setId = "ai-flashcards-" + Date.now();
@@ -187,7 +187,7 @@ export default function SnapStudyAI() {
           }
         } else if (guideAt >= 0) {
           const parsed = JSON.parse(answer.slice(guideAt + guideMarker.length).trim());
-          if (parsed && typeof parsed.title === "string" && Array.isArray(parsed.sections) && parsed.sections.length >= 1 && parsed.sections.every((section: any) => typeof section.heading === "string" && typeof section.body === "string" && section.heading.trim() && section.body.trim())) {
+          if (parsed && typeof parsed.title === "string" && Array.isArray(parsed.sections) && parsed.sections.length >= 4 && parsed.sections.length <= 8 && parsed.sections.every((section: any) => typeof section.heading === "string" && typeof section.body === "string" && section.heading.trim() && section.body.trim())) {
             const activity = await saveAIStudyActivity("guide", { title: parsed.title, sections: parsed.sections });
             await saveStudyData("snapstudy:ai-guide-active", { title: parsed.title, sections: parsed.sections, activityId: activity.id });
             generatedRoute = "/ai-guide";
