@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -15,18 +15,19 @@ export default function DailyAIUsage() {
   const ar = language === "ar";
   const [usage,setUsage] = useState<Usage|null>(null);
   const [upgradeOpen,setUpgradeOpen] = useState(false);
-  useFocusEffect(useCallback(() => {
-    let active = true;
-    (async () => {
-      const { data,error } = await supabase.rpc("get_ai_usage");
-      if (!error && active && data) {
-        const next = data as Usage;
-        setUsage(next);
-        if (next.plan === "free" && next.creditsUsed >= next.creditsLimit) setUpgradeOpen(true);
-      }
-    })();
-    return () => { active = false; };
-  },[]));
+  const refreshUsage = useCallback(async () => {
+    const { data,error } = await supabase.rpc("get_ai_usage");
+    if (!error && data) {
+      const next = data as Usage;
+      setUsage(next);
+      if (next.plan === "free" && next.creditsUsed >= next.creditsLimit) setUpgradeOpen(true);
+    }
+  },[]);
+  useFocusEffect(useCallback(() => { void refreshUsage(); },[refreshUsage]));
+  useEffect(() => {
+    const timer = setInterval(() => { void refreshUsage(); },10000);
+    return () => clearInterval(timer);
+  },[refreshUsage]);
   if (!usage) return null;
   const remaining = Math.max(0,usage.creditsLimit-usage.creditsUsed);
   const reset = new Date(usage.resetsAt);
