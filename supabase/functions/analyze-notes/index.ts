@@ -21,7 +21,7 @@ TEACHING QUALITY (mandatory):
 - Prioritize understanding and reasoning, not rote memorization alone.
 
 RETURN ONLY valid JSON with exactly this shape:
-{"topic":"...","summary":"...","flashcards":[{"question":"...","answer":"..."}],"quiz":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}],"practiceTest":[{"question":"...","answer":"..."}]}
+{"topic":"...","sourceLanguage":"ISO-639-1 language code such as sv, en or ar","summary":"...","flashcards":[{"question":"...","answer":"..."}],"quiz":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}],"practiceTest":[{"question":"...","answer":"..."}]}
 
 CONTENT REQUIREMENTS:
 1) SUMMARY: Write 5–8 concise, high-value bullet points. Each bullet should capture one important idea in a clear sentence. Do not write a long essay, introduction, or repetitive filler. Keep all bullets in the dominant source language.
@@ -87,7 +87,7 @@ function parse(raw:string) {
  if(flashcards.length<8||flashcards.length>12)throw new Error("Invalid study JSON: expected 8–12 flashcards");
  if(quiz.length<8||quiz.length>10||quiz.some((q:any)=>!q.explanation.trim()))throw new Error("Invalid study JSON: expected 8–10 complete multiple-choice questions");
  if(practiceTest.length<5||practiceTest.length>8)throw new Error("Invalid study JSON: expected 5–8 written-practice questions");
- return {topic,summary,flashcards,quiz,practiceTest};
+ return {topic,sourceLanguage,summary,flashcards,quiz,practiceTest};
 }
 async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<Response> {
  const controller=new AbortController();
