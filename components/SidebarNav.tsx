@@ -105,13 +105,13 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop 
         <Ionicons name={mobile ? "close" : collapsed ? "chevron-forward" : "chevron-back"} size={20} color={c.muted} />
       </Pressable>
       </View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.navContent}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.navContent, compact && s.compactNavContent]}>
         {!compact ? <Text style={[s.sectionLabel, { color: c.subtle }]}>{language === "sv" ? "LÄRANDE" : language === "ar" ? "التعلّم" : "LEARNING"}</Text> : null}
         {main.map(renderItem)}
         {!compact ? <Text style={[s.sectionLabel, s.secondSection, { color: c.subtle }]}>{language === "sv" ? "GEMENSKAP" : language === "ar" ? "المجتمع" : "COMMUNITY"}</Text> : null}
         {community.map(renderItem)}
       </ScrollView>
-      <View style={s.bottom}>
+      <View style={[s.bottom, compact && s.compactBottom]}>
         {renderItem({ href: "/progress", icon: "stats-chart-outline", label: language === "sv" ? "Framsteg" : language === "ar" ? "التقدم" : "Progress" })}
         {renderItem({ href: "/account", icon: "person-circle-outline", label: language === "sv" ? "Profil" : language === "ar" ? "الملف الشخصي" : "Profile" })}
       </View>
@@ -126,7 +126,7 @@ const s = StyleSheet.create({
   mobileDrawer: { position: "absolute", left: 0, top: 0, bottom: 0, zIndex: 21, elevation: 21, paddingTop: 34, paddingBottom: 16, shadowColor: "#000", shadowOpacity: 0.24, shadowRadius: 24, shadowOffset: { width: 6, height: 0 }, borderTopRightRadius: 22, borderBottomRightRadius: 22 },
   mobileBackdrop: { position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "rgba(4,14,24,0.48)", zIndex: 20 },
   topRow: { minHeight: 58, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingRight: 10, marginBottom: 18 },
-  compactTopRow: { flexDirection: "column", justifyContent: "center", paddingRight: 0, gap: 8 },
+  compactTopRow: { minHeight: 88, flexDirection: "column", justifyContent: "center", alignItems: "center", paddingRight: 0, gap: 7, marginBottom: 10 },
   collapseButton: { width: 30, height: 30, borderRadius: 9, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(120,145,163,0.10)" },
   compactCollapseButton: { width: 30, height: 30 },
   brand: { minHeight: 58, flexDirection: "row", alignItems: "center", gap: 11, paddingHorizontal: 19, marginBottom: 0 },
@@ -136,10 +136,11 @@ const s = StyleSheet.create({
   brandName: { color: "#102B50", fontSize: 16, fontWeight: "900", letterSpacing: -0.5 },
   brandBy: { color: "#7891A3", fontSize: 8, fontWeight: "800", letterSpacing: 0.6 },
   navContent: { paddingHorizontal: 10, paddingBottom: 12, gap: 4 },
+  compactNavContent: { alignItems: "center", paddingHorizontal: 0, paddingBottom: 8, gap: 5 },
   sectionLabel: { color: "#7891A3", fontSize: 9, fontWeight: "900", letterSpacing: 1.2, paddingHorizontal: 11, marginBottom: 7, marginTop: 2 },
   secondSection: { marginTop: 21 },
   item: { minHeight: 46, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 11, borderRadius: 11, position: "relative" },
-  compactItem: { justifyContent: "center", paddingHorizontal: 0, minHeight: 48 },
+  compactItem: { width: 48, minHeight: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 0 },
   activeItem: { backgroundColor: "rgba(32,191,192,0.10)" },
   iconWrap: { width: 27, height: 27, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   activeIcon: { backgroundColor: "rgba(32,191,192,0.14)" },
@@ -147,5 +148,6 @@ const s = StyleSheet.create({
   activeLabel: { color: "#167FA6", fontWeight: "900" },
   activeMark: { width: 3, height: 19, borderRadius: 3, backgroundColor: "#20BFC0", position: "absolute", right: 0 },
   bottom: { paddingHorizontal: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: "rgba(120,145,163,0.18)", gap: 4 },
+  compactBottom: { alignItems: "center", paddingHorizontal: 0, paddingTop: 8, gap: 5 },
   footer: { color: "#9AAEBC", fontSize: 8, fontWeight: "800", letterSpacing: 0.8, paddingHorizontal: 19, paddingTop: 12 },
 });
