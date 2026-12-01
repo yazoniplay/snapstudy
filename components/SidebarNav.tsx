@@ -7,6 +7,7 @@ import { router, usePathname } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import DailyAIUsage from "./DailyAIUsage";
 
 type Item = { href: string; icon: ComponentProps<typeof Ionicons>["name"]; label: string; routes?: string[] };
 
@@ -110,6 +111,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop 
         {main.map(renderItem)}
         {!compact ? <Text style={[s.sectionLabel, s.secondSection, { color: c.subtle }]}>{language === "sv" ? "GEMENSKAP" : language === "ar" ? "المجتمع" : "COMMUNITY"}</Text> : null}
         {community.map(renderItem)}
+        {!compact ? <DailyAIUsage /> : null}
       </ScrollView>
       <View style={[s.bottom, compact && s.compactBottom]}>
         {renderItem({ href: "/progress", icon: "stats-chart-outline", label: language === "sv" ? "Framsteg" : language === "ar" ? "التقدم" : "Progress" })}
