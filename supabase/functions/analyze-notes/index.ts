@@ -179,7 +179,7 @@ serve(async(req)=>{
   if(typeof body.action==="undefined"||body.action==="analyze"){
    const {data:quota,error:quotaError}=await quotaClient.rpc("consume_ai_quota",{p_kind:"study"});
    if(quotaError)throw new Error("Daily AI limits are temporarily unavailable. Please try again.");
-   if(!quota?.allowed){const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({error:"You've reached today's study-generation limit. You can make more study materials after midnight UTC.",code:"DAILY_LIMIT_REACHED",usage}),{status:429,headers:{...cors,"Content-Type":"application/json"}});}
+   if(!quota?.allowed){const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({error:"You've used all of today's SnapStudy AI credits. Your five free credits reset at midnight UTC.",code:"DAILY_LIMIT_REACHED",usage}),{status:429,headers:{...cors,"Content-Type":"application/json"}});}
    usagePlan=quota.plan==="plus"?"plus":"free";
    studyReserved=true;
   }
