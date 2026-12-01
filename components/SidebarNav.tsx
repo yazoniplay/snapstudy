@@ -73,7 +73,7 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop 
     { href: "/history", icon: "albums-outline", label: "history" },
   ];
   const community: Item[] = [
-    { href: "/friends", icon: "people-outline", label: "friends", routes: ["/friends", "/chat"] },
+    { href: "/friends", icon: "people-outline", label: "Friends", routes: ["/friends", "/chat"] },
     { href: "/leaderboard", icon: "trophy-outline", label: "ranks" },
   ];
   const isActive = (item: Item) => path === item.href || !!item.routes?.includes(path) || (item.href === "/account" && ["/account", "/plus", "/credits"].includes(path));
