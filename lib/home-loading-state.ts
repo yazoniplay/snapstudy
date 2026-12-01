@@ -12,5 +12,5 @@ export function getHomeLoading() {
 
 export function subscribeHomeLoading(listener: (value: boolean) => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => { listeners.delete(listener); };
 }
