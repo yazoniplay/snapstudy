@@ -29,7 +29,7 @@ describe("Plus trial storage", () => {
     jest.clearAllMocks();
     getItem.mockResolvedValue(null);
     setItem.mockResolvedValue(undefined);
-    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    getUser.mockRejectedValue(new Error("No active session"));
   });
 
   test("returns an unused trial when no trial is stored", async () => {
