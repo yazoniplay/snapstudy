@@ -13,6 +13,7 @@ import {
   getWeeklyQuestProgress,
   loadGamification,
   localDate,
+  subscribeXPRewards,
   type GamificationState,
 } from "../../lib/gamification";
 import { loadStudyData, saveStudyData } from "../../lib/cloud-study-data";
@@ -130,7 +131,7 @@ describe("gamification progress and persistence", () => {
 
     const result = await awardXP("already-awarded", 20, "card", "Duplicate");
 
-    expect(result).toEqual(state);
+    expect(result).toMatchObject(state);
     expect(saveMock).not.toHaveBeenCalled();
   });
 
@@ -150,6 +151,43 @@ describe("gamification progress and persistence", () => {
       kind: "card",
     });
     expect(saveMock).toHaveBeenCalledWith("gamification:v1", result);
+  });
+
+  test("unlocks the first-card achievement and includes its XP reward", async () => {
+    const state = {
+      ...stateWith(),
+      achievements: [],
+    };
+    loadMock.mockResolvedValue(state);
+
+    const result = await awardXP("first-card-event", 5, "card", "First card", {
+      cardsReviewed: 1,
+    });
+
+    expect(result.achievements).toContain("first-card");
+    expect(result.totalXp).toBe(30);
+    expect(result.events).toContainEqual(expect.objectContaining({
+      id: "achievement:first-card",
+      xp: 25,
+      kind: "achievement",
+    }));
+  });
+
+  test("publishes XP reward notices and stops after unsubscribe", async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeXPRewards(listener);
+    loadMock.mockResolvedValue(stateWith());
+
+    await awardXP("notice-one", 15, "speed", "Practice");
+    unsubscribe();
+    await awardXP("notice-two", 10, "speed", "Practice");
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(expect.objectContaining({
+      xp: 15,
+      title: "Practice",
+      leveledUp: false,
+    }));
   });
 
   test("uses a freeze only when today and the day before yesterday are active", async () => {
