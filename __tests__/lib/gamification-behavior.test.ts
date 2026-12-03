@@ -1,0 +1,172 @@
+jest.mock("../../lib/cloud-study-data", () => ({
+  loadStudyData: jest.fn(),
+  saveStudyData: jest.fn(),
+}));
+
+import {
+  ACHIEVEMENTS,
+  EMPTY_GAMIFICATION,
+  applyStreakFreeze,
+  awardXP,
+  getDailyQuestProgress,
+  getStreak,
+  getWeeklyQuestProgress,
+  loadGamification,
+  localDate,
+  type GamificationState,
+} from "../../lib/gamification";
+import { loadStudyData, saveStudyData } from "../../lib/cloud-study-data";
+
+const loadMock = jest.mocked(loadStudyData);
+const saveMock = jest.mocked(saveStudyData);
+
+function dateOffset(offset: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return localDate(date);
+}
+
+function stateWith(events: GamificationState["events"] = []): GamificationState {
+  return {
+    ...EMPTY_GAMIFICATION,
+    events,
+    achievements: ACHIEVEMENTS.map((achievement) => achievement.id),
+  };
+}
+
+describe("gamification progress and persistence", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    saveMock.mockResolvedValue(undefined);
+  });
+
+  test("calculates a current streak across consecutive activity days", () => {
+    const state = stateWith([
+      { id: "today", xp: 5, kind: "card", title: "Card", date: dateOffset(0) },
+      { id: "yesterday", xp: 5, kind: "quiz", title: "Quiz", date: dateOffset(-1) },
+    ]);
+
+    expect(getStreak(state)).toMatchObject({
+      current: 2,
+      best: 2,
+      activeToday: true,
+    });
+  });
+
+  test("includes a streak freeze date in streak continuity", () => {
+    const state = {
+      ...stateWith([
+        { id: "today", xp: 5, kind: "card" as const, title: "Card", date: dateOffset(0) },
+        { id: "two-days-ago", xp: 5, kind: "card" as const, title: "Card", date: dateOffset(-2) },
+      ]),
+      streakFreezeDates: [dateOffset(-1)],
+    };
+
+    expect(getStreak(state).current).toBe(3);
+  });
+
+  test("calculates daily quest progress from today's events", () => {
+    const today = dateOffset(0);
+    const state = stateWith([
+      ...Array.from({ length: 10 }, (_, index) => ({
+        id: "card-" + index,
+        xp: 5,
+        kind: "card" as const,
+        title: "Card",
+        date: today,
+      })),
+      { id: "quiz", xp: 10, kind: "quiz", title: "Quiz", date: today },
+    ]);
+
+    const quests = getDailyQuestProgress(state);
+    expect(quests.find((quest) => quest.id === "cards")).toMatchObject({
+      progress: 10,
+      completed: true,
+    });
+    expect(quests.find((quest) => quest.id === "quiz")).toMatchObject({
+      progress: 1,
+      completed: true,
+    });
+  });
+
+  test("calculates weekly quest progress without exceeding goals", () => {
+    const state = stateWith([
+      ...Array.from({ length: 55 }, (_, index) => ({
+        id: "weekly-card-" + index,
+        xp: 5,
+        kind: "card" as const,
+        title: "Card",
+        date: dateOffset(0),
+      })),
+    ]);
+
+    expect(getWeeklyQuestProgress(state).find((quest) => quest.id === "weekly-cards"))
+      .toMatchObject({ progress: 50, goal: 50, completed: true });
+  });
+
+  test("normalizes malformed persisted fields to safe defaults", async () => {
+    loadMock.mockResolvedValue({
+      totalXp: 50,
+      stats: { cardsReviewed: 3 },
+      events: "not-an-array",
+      achievements: null,
+      streakFreezeDates: null,
+    } as unknown as GamificationState);
+
+    const state = await loadGamification();
+
+    expect(state.stats.cardsReviewed).toBe(3);
+    expect(state.stats.quizzesCompleted).toBe(0);
+    expect(state.events).toEqual([]);
+    expect(state.achievements).toEqual([]);
+    expect(state.streakFreezeDates).toEqual([]);
+  });
+
+  test("does not award the same XP event twice", async () => {
+    const state = stateWith([
+      { id: "already-awarded", xp: 20, kind: "card", title: "Existing", date: dateOffset(0) },
+    ]);
+    loadMock.mockResolvedValue(state);
+
+    const result = await awardXP("already-awarded", 20, "card", "Duplicate");
+
+    expect(result).toBe(state);
+    expect(saveMock).not.toHaveBeenCalled();
+  });
+
+  test("persists XP and stat changes for a new event", async () => {
+    const state = stateWith();
+    loadMock.mockResolvedValue(state);
+
+    const result = await awardXP("new-card", 15, "card", "Reviewed card", {
+      cardsReviewed: 1,
+    });
+
+    expect(result.totalXp).toBe(15);
+    expect(result.stats.cardsReviewed).toBe(1);
+    expect(result.events[0]).toMatchObject({
+      id: "new-card",
+      xp: 15,
+      kind: "card",
+    });
+    expect(saveMock).toHaveBeenCalledWith("gamification:v1", result);
+  });
+
+  test("uses a freeze only when today and the day before yesterday are active", async () => {
+    const state = {
+      ...stateWith([
+        { id: "today", xp: 5, kind: "card" as const, title: "Card", date: dateOffset(0) },
+        { id: "two-days-ago", xp: 5, kind: "card" as const, title: "Card", date: dateOffset(-2) },
+      ]),
+      streakFreezes: 1,
+    };
+    loadMock.mockResolvedValue(state);
+
+    const result = await applyStreakFreeze();
+
+    expect(result.used).toBe(true);
+    expect(result.state.streakFreezes).toBe(0);
+    expect(result.state.streakFreezeDates).toContain(dateOffset(-1));
+    expect(saveMock).toHaveBeenCalled();
+  });
+});
