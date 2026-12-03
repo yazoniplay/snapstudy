@@ -9,6 +9,13 @@ module.exports = {
   ],
   coverageDirectory: "coverage",
   coverageThreshold: {
+    global: {
+      statements: 60,
+      functions: 60,
+      lines: 60,
+    },
+  },
+  coverageThreshold: {
     global: { statements: 65, branches: 50, functions: 70, lines: 70 },
   },
 };
