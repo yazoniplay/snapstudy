@@ -65,6 +65,10 @@ function providers():P[] {
  return list.filter(p=>p.key&&p.url&&p.model&&(p.id!=="opencodezen"||!/-free$/i.test(p.model))).sort((a,b)=>{const x=order.indexOf(a.id),y=order.indexOf(b.id);return (x<0?999:x)-(y<0?999:y);});
 }
 
+function logProviderAttempt(provider:string,model:string,startedAt:number,outcome:"success"|"failure",errorMessage?:string) {
+ const entry={event:"ai_provider_attempt",provider,model,durationMs:Date.now()-startedAt,outcome,...(errorMessage?{errorMessage:errorMessage.slice(0,200)}:{})};
+ console.log(JSON.stringify(entry));
+}
 async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<Response> {
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),timeoutMs);
@@ -74,7 +78,7 @@ async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<
   throw error;
  }finally{clearTimeout(timer);}
 }
-async function runGemini(images:any[],lang:string,notesText:string,budgetMs=20000,maxTokens=4500) {
+async function runGemini(images:any[],lang:string,notesText:string,budgetMs=20000,maxTokens=8000) {
  const runStarted=Date.now(),providerTimeout=Math.max(3000,Math.min(budgetMs,20000));
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Identify the dominant language carrying the lesson and write every student-facing field in that same language.";
  const sourceText=notesText?"\\n\\nSOURCE NOTES (use only these facts):\\n"+notesText:"";
@@ -83,19 +87,20 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
   const errors:string[]=[];
   for(const model of candidates){
    if(budgetMs-(Date.now()-runStarted)<4000)break;
+   const attemptStarted=Date.now();
    try{
     const response=await fetchTimed("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":env("GEMINI_API_KEY")},body:JSON.stringify({contents:[{parts:[{text:prompt+"\n"+instruction+sourceText},...images.map(x=>({inlineData:{mimeType:x.mimeType||"image/jpeg",data:x.imageBase64}}))]}],generationConfig:{responseMimeType:"application/json",temperature:0.2,maxOutputTokens:Math.min(maxTokens,16000)}})},Math.max(3000,Math.min(providerTimeout,16000,budgetMs-(Date.now()-runStarted))));
     const data=await response.json();
     if(!response.ok)throw new Error(data.error?.message||"Gemini HTTP "+response.status);
     const result=parse(data.candidates?.[0]?.content?.parts?.map((x:any)=>x.text||"").join("\n")||"");
-    console.log("Gemini model success",model);return result;
-   }catch(e){const message=e instanceof Error?e.message:String(e);errors.push(model+": "+message.slice(0,100));console.warn("Gemini model fallback",model,message.slice(0,160));}
+    logProviderAttempt("gemini",model,attemptStarted,"success");return result;
+   }catch(e){const message=e instanceof Error?e.message:String(e);logProviderAttempt("gemini",model,attemptStarted,"failure",message);errors.push(model+": "+message.slice(0,100));console.warn("Gemini model fallback",model,message.slice(0,160));}
   }
   throw new Error("Gemini models exhausted: "+errors.join(" | "));
  }
 
 }
-async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxTokens=4500) {
+async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxTokens=8000) {
  const runStarted=Date.now();
  const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="groq"?26000:p.id==="tokenharbor"?28000:p.id==="cloudflare"?26000:p.id==="nvidia"?28000:p.id==="opencodezen"?12000:20000));
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Inspect the pasted text or OCR-readable image text first, identify the dominant language carrying the lesson, and write every student-facing field in that same language. The UI language is irrelevant and must not override the source. Swedish source material—including a photo of Swedish notes—must produce natural Swedish throughout, with å, ä and ö preserved. Never translate Swedish into English by default. Do not mix languages unless the source itself requires it.";
@@ -120,6 +125,7 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  if(p.id==="tokenharbor")models=[...models,...env("TOKEN_HARBOR_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
  for(const model of models){
   if(budgetMs-(Date.now()-runStarted)<4000)break;
+  const attemptStarted=Date.now();
   try{
    const response=await fetchTimed(p.url.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...(p.key?{"Authorization":"Bearer "+p.key}:{})},body:JSON.stringify({model,messages:[{role:"system",content:"Return only valid JSON study materials."},{role:"user",content}],temperature:0.2,max_tokens:maxTokens,...(["groq","openrouter","siliconflow","sambanova","ollama","opencodezen","cloudflare"].includes(p.id)?{response_format:{type:"json_object"}}:{})})},Math.max(3000,Math.min(providerTimeout,budgetMs-(Date.now()-runStarted))));
    const raw=await response.text();
@@ -133,8 +139,9 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
     return parse(streamed);
    }
    const answer=data.choices?.[0]?.message?.content;
-   return parse(typeof answer==="string"?answer:Array.isArray(answer)?answer.map((x:any)=>x.text||"").join("\n"):"");
-  }catch(e){const message=e instanceof Error?e.message:String(e);errors.push(model+": "+message.slice(0,120));console.warn("AI model fallback",p.id,model,message.slice(0,180));}
+   const result=parse(typeof answer==="string"?answer:Array.isArray(answer)?answer.map((x:any)=>x.text||"").join("\n"):"");
+   logProviderAttempt(p.id,model,attemptStarted,"success");return result;
+  }catch(e){const message=e instanceof Error?e.message:String(e);logProviderAttempt(p.id,model,attemptStarted,"failure",message);errors.push(model+": "+message.slice(0,120));console.warn("AI model fallback",p.id,model,message.slice(0,180));}
  }
  throw new Error(errors.join(" | ")||"No model available");
 }
@@ -162,8 +169,8 @@ serve(async(req)=>{
   const notesText=typeof body.notesText==="string"?body.notesText.trim():"",src=Array.isArray(body.images)&&body.images.length?body.images:body.imageBase64?[{imageBase64:body.imageBase64,mimeType:body.mimeType}]:[];
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
   const ps=providers();const geminiKey=env("GEMINI_API_KEY")&&(env("GEMINI_MODEL")||env("GEMINI_FALLBACK_MODELS"))?env("GEMINI_API_KEY"):"";if(!ps.length&&!geminiKey)throw new Error("Configure at least one AI provider secret in Supabase.");
-  const failures=[],deadline=Date.now()+112000;
-  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),45000),usagePlan==="plus"?8000:4500);console.log("AI provider success","gemini");studyReserved=false;const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({...result,usage}),{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
+  const failures=[],deadline=Date.now()+90000;
+  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),45000),usagePlan==="plus"?12000:8000);console.log("AI provider success","gemini");studyReserved=false;const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({...result,usage}),{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
   for(const p of ps){
    const remaining=deadline-Date.now();if(remaining<4000){failures.push("remaining providers skipped: request time budget reached");break;}
    try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,45000),usagePlan==="plus"?8000:4500);console.log("AI provider success",p.id);studyReserved=false;const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({...result,usage}),{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
