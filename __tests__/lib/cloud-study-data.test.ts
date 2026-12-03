@@ -160,7 +160,7 @@ describe("cloud study data persistence", () => {
   });
 
   test("still deletes local session data when signed out", async () => {
-    getUser.mockResolvedValue({ data: { user: null }, error: null });
+    getUser.mockResolvedValue({ data: { user: null }, error: null } as never);
 
     await deleteStudySession("session-offline");
 
