@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-export type StudyResult={topic:string;sourceLanguage?:string;summary:string;flashcards:{question:string;answer:string}[];quiz:{question:string;options:string[];answer:number;explanation:string;topic?:string}[];practiceTest:{question:string;answer:string}[]};
+export type StudyResult={topic:string;sourceLanguage?:string;summary:string;partial?:boolean;issues?:string[];flashcards:{question:string;answer:string}[];quiz:{question:string;options:string[];answer:number;explanation:string;topic?:string}[];practiceTest:{question:string;answer:string}[]};
 export type StudyLanguage = "en" | "sv" | "ar";
 type OutputLanguage = StudyLanguage | "auto";
 type StudyImage={base64:string;mimeType:string};
