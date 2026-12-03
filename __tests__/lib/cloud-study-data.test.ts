@@ -16,11 +16,12 @@ jest.mock("../../lib/supabase", () => ({
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { User } from "@supabase/supabase-js";
-import { loadStudyData, saveStudyData } from "../../lib/cloud-study-data";
+import { deleteStudySession, loadStudyData, saveStudyData } from "../../lib/cloud-study-data";
 import { supabase } from "../../lib/supabase";
 
 const getItem = jest.mocked(AsyncStorage.getItem);
 const setItem = jest.mocked(AsyncStorage.setItem);
+const removeItem = jest.mocked(AsyncStorage.removeItem);
 const getUser = jest.mocked(supabase.auth.getUser);
 const from = jest.mocked(supabase.from);
 
@@ -29,6 +30,7 @@ const query = {
   eq: jest.fn().mockReturnThis(),
   maybeSingle: jest.fn(),
   upsert: jest.fn(),
+  delete: jest.fn().mockReturnThis(),
 };
 
 const user = { id: "user-1" } as User;
@@ -41,6 +43,7 @@ describe("cloud study data persistence", () => {
     query.maybeSingle.mockResolvedValue({ data: null, error: null });
     query.upsert.mockResolvedValue({ error: null });
     setItem.mockResolvedValue(undefined);
+    removeItem.mockResolvedValue(undefined);
   });
 
   test("uses the local cache when authentication is unavailable", async () => {
@@ -109,10 +112,59 @@ describe("cloud study data persistence", () => {
     );
   });
 
+  test("migrates saved session payloads and their language with the session list", async () => {
+    getItem.mockImplementation(async (key) => {
+      if (key === "snapstudy:sessions") return JSON.stringify([{ id: "session-1" }, { title: "No ID" }]);
+      if (key === "snapstudy:session:session-1") return JSON.stringify({ summary: "Cells" });
+      if (key === "snapstudy:session-language:session-1") return "sv";
+      return null;
+    });
+
+    await expect(loadStudyData("sessions", [])).resolves.toEqual([
+      { id: "session-1" },
+      { title: "No ID" },
+    ]);
+
+    expect(query.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data_key: "session:session-1",
+        data_value: { summary: "Cells", _language: "sv" },
+      }),
+      { onConflict: "user_id,data_key" },
+    );
+  });
+
   test("keeps the local save when cloud sync fails", async () => {
     query.upsert.mockResolvedValue({ error: new Error("Cloud unavailable") });
 
     await expect(saveStudyData("planner", { completed: true })).resolves.toBeUndefined();
     expect(setItem).toHaveBeenCalled();
+  });
+
+  test("deletes local and cloud session payloads for UUID session IDs", async () => {
+    const sessionId = "123e4567-e89b-12d3-a456-426614174000";
+
+    await expect(deleteStudySession(sessionId)).resolves.toBeUndefined();
+
+    expect(removeItem).toHaveBeenCalledWith("snapstudy:session:" + sessionId);
+    expect(removeItem).toHaveBeenCalledWith("snapstudy:session-language:" + sessionId);
+    expect(from).toHaveBeenCalledWith("study_sessions");
+    expect(query.delete).toHaveBeenCalledTimes(3);
+  });
+
+  test("does not query the UUID-only sessions table for legacy timestamp IDs", async () => {
+    await deleteStudySession("1791539392108");
+
+    expect(from).toHaveBeenCalledTimes(2);
+    expect(from).not.toHaveBeenCalledWith("study_sessions");
+  });
+
+  test("still deletes local session data when signed out", async () => {
+    getUser.mockResolvedValue({ data: { user: null }, error: null });
+
+    await deleteStudySession("session-offline");
+
+    expect(removeItem).toHaveBeenCalledWith("snapstudy:session:session-offline");
+    expect(from).not.toHaveBeenCalled();
   });
 });
