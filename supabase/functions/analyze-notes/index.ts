@@ -69,7 +69,7 @@ function parse(raw:string) {
  const v=JSON.parse(extractJson(raw));
  if(!v||typeof v!=="object")throw new Error("Invalid study JSON");
  const text=(x:any)=>typeof x==="string"?x.trim():typeof x==="number"?String(x):"";
- const topic=text(v.topic)||"Study session",summary=text(v.summary);
+ const topic=text(v.topic)||"Study session",sourceLanguage=text(v.sourceLanguage)||"auto",summary=text(v.summary);
  const flashcards=Array.isArray(v.flashcards)?v.flashcards.map((x:any)=>({question:text(x?.question),answer:text(x?.answer)})).filter((x:any)=>x.question&&x.answer):[];
  const quiz=Array.isArray(v.quiz)?v.quiz.map((q:any)=>{
   const options=Array.isArray(q?.options)?q.options.map(text).filter(Boolean):[];
