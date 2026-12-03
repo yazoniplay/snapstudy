@@ -44,7 +44,7 @@ export async function loadStudyData<T>(key: string, fallback: T): Promise<T> {
       }, { onConflict: "user_id,data_key" });
       if (saveError) throw saveError;
       if (key === "sessions" && Array.isArray(localValue)) {
-        for (const session of localValue as Array<{id?: string}>) {
+        for (const session of localValue as {id?: string}[]) {
           if (!session?.id) continue;
           try {
             const rawSession = await AsyncStorage.getItem("snapstudy:session:" + session.id);

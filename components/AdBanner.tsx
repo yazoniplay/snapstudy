@@ -1,4 +1,4 @@
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
+import { LocalizedText as Text } from "./LocalizedText";
 import { useCallback, useEffect, useState } from "react";
 import { AppState, Image, Linking, Platform, Pressable, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -18,7 +18,6 @@ type SponsoredAd = {
 
 export default function AdBanner() {
   const [ad, setAd] = useState<SponsoredAd | null>(null);
-  const [checked, setChecked] = useState(false);
   const [adFree, setAdFree] = useState(false);
 
   const loadAd = useCallback(async () => {
@@ -44,8 +43,6 @@ export default function AdBanner() {
     } catch {
       // Keep the standard ad slot working even if the custom ad feed is unavailable.
       setAd(null);
-    } finally {
-      setChecked(true);
     }
   }, []);
 

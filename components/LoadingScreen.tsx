@@ -1,4 +1,4 @@
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "./LocalizedText";
+import { LocalizedText as Text } from "./LocalizedText";
 import { useEffect, useRef } from "react";
 import { Animated, Easing, SafeAreaView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";

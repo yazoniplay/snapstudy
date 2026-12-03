@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, usePathname } from "expo-router";
+import { router } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../lib/theme";
@@ -10,7 +10,6 @@ type Incoming = { friendshipId:string; friendId:string; name:string; body:string
 
 export default function MessageNotification(){
   const {colors:c}=useTheme();
-  const pathname=usePathname();
   const [notice,setNotice]=useState<Incoming|null>(null);
   const opacity=useRef(new Animated.Value(0)).current;
   const timer=useRef<ReturnType<typeof setTimeout>|null>(null);

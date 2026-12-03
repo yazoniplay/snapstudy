@@ -5,7 +5,7 @@ import type { ComponentProps } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, usePathname } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
-import { useTheme, type ThemeColors } from "../lib/theme";
+import { useTheme } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import DailyAIUsage from "./DailyAIUsage";
 
@@ -63,7 +63,6 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop 
     setCollapsed(next);
     AsyncStorage.setItem("snapstudy:sidebar-collapsed", String(next)).catch(() => {});
   };
-  const rtl = language === "ar";
   const main: Item[] = [
     { href: "/", icon: "home-outline", label: "home" },
     { href: "/study-hub", icon: "book-outline", label: "studyHub", routes: ["/study-hub", "/study", "/focus", "/planner", "/weak-topics"] },
