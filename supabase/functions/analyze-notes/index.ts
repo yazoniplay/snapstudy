@@ -1,4 +1,5 @@
 import { parseLesson as parse } from "../_shared/lesson-parser.ts";
+import { serializeStudyResponse } from "../_shared/study-response.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Multi-provider study AI fallback
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
@@ -170,10 +171,10 @@ serve(async(req)=>{
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
   const ps=providers();const geminiKey=env("GEMINI_API_KEY")&&(env("GEMINI_MODEL")||env("GEMINI_FALLBACK_MODELS"))?env("GEMINI_API_KEY"):"";if(!ps.length&&!geminiKey)throw new Error("Configure at least one AI provider secret in Supabase.");
   const failures=[],deadline=Date.now()+90000;
-  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),45000),usagePlan==="plus"?12000:8000);console.log("AI provider success","gemini");studyReserved=false;const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({...result,usage}),{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
+  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),45000),usagePlan==="plus"?12000:8000);console.log("AI provider success","gemini");const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
   for(const p of ps){
    const remaining=deadline-Date.now();if(remaining<4000){failures.push("remaining providers skipped: request time budget reached");break;}
-   try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,45000),usagePlan==="plus"?8000:4500);console.log("AI provider success",p.id);studyReserved=false;const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({...result,usage}),{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
+   try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,45000),usagePlan==="plus"?12000:8000);console.log("AI provider success",p.id);const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
    catch(e){const m=e instanceof Error?e.message:String(e);failures.push(p.id+": "+m.slice(0,160));console.warn("AI fallback",p.id,m.slice(0,220));}
   }
   throw new Error("Every configured AI provider failed: "+failures.join(" | ").slice(0,1400));
