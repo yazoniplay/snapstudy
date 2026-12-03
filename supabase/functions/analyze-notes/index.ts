@@ -100,7 +100,7 @@ async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<
 }
 async function runGemini(images:any[],lang:string,notesText:string,budgetMs=20000,maxTokens=4500) {
  const runStarted=Date.now(),providerTimeout=Math.max(3000,Math.min(budgetMs,20000));
- const instruction=lang&&lang!=="auto"?\`EXPLICIT OUTPUT LANGUAGE: \${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.\`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Identify the dominant language carrying the lesson and write every student-facing field in that same language.";
+ const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Identify the dominant language carrying the lesson and write every student-facing field in that same language.";
  const sourceText=notesText?"\\n\\nSOURCE NOTES (use only these facts):\\n"+notesText:"";
   {
   const candidates=[env("GEMINI_MODEL"),...env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
