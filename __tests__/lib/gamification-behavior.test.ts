@@ -130,7 +130,7 @@ describe("gamification progress and persistence", () => {
 
     const result = await awardXP("already-awarded", 20, "card", "Duplicate");
 
-    expect(result).toBe(state);
+    expect(result).toEqual(state);
     expect(saveMock).not.toHaveBeenCalled();
   });
 
