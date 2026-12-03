@@ -1,9 +1,8 @@
-import { Stack, usePathname, useSegments } from "expo-router";
+import { Stack, usePathname, useSegments, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, Pressable, View, useWindowDimensions } from "react-native";
+import { Animated, Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import SidebarNav from "../components/SidebarNav";
 import MessageNotification from "../components/MessageNotification";
@@ -19,8 +18,6 @@ function AppStack() {
   const { mode, colors } = useTheme();
   const { language } = useLanguage();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const mobile = width < 820;
   const pathname = usePathname();
   const segments = useSegments();
   const routeSignature = [pathname, ...segments.map(String)].join("/").toLowerCase();

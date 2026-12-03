@@ -1,4 +1,4 @@
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
+import { LocalizedText as Text } from "../components/LocalizedText";
 import { useEffect, useState } from "react";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";

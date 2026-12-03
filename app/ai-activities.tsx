@@ -1,5 +1,5 @@
 import {useCallback,useState} from "react";
-import {Alert,Pressable,SafeAreaView,ScrollView,StyleSheet,View} from "react-native";
+import {Pressable,SafeAreaView,ScrollView,StyleSheet,View} from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {router,useFocusEffect} from "expo-router";
 import {LocalizedText as Text} from "../components/LocalizedText";

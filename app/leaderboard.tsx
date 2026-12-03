@@ -1,4 +1,4 @@
-import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
+import { LocalizedText as Text } from "../components/LocalizedText";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
