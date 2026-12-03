@@ -54,7 +54,7 @@ describe("theme provider", () => {
 
     fireEvent.press(screen.getByTestId("set-light"));
 
-    expect(screen.getByTestId("theme-value").props.children).toBe("light:#167FA6");
+    expect(screen.getByTestId("theme-value").props.children).toBe("light:#20BFC0");
     expect(AsyncStorage.setItem).toHaveBeenCalledWith("snapstudy:theme", "light");
   });
 
