@@ -23,16 +23,14 @@ jobs:
       - name: Install dependencies
         run: npm install
       - name: TypeScript
-        run: npx tsc --noEmit
+        run: npm run typecheck
       - name: ESLint
-        if: always()
-        run: npx eslint .
+        run: npm run lint
+      - name: App tests
+        run: npm run test -- --coverage
       - name: Deno tests
-        if: always()
         run: deno test supabase/functions
       - name: Edge function type check
-        if: always()
-        run: deno check supabase/functions/study-chat/index.ts
+        run: find supabase/functions -name '*.ts' -print0 | xargs -0 -r deno check
       - name: Expo web export
-        if: always()
-        run: npx expo export --platform web
+        run: npm run export:web
