@@ -17,7 +17,6 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache: npm
           cache-dependency-path: package-lock.json
       - name: Set up Deno
         uses: denoland/setup-deno@v2
