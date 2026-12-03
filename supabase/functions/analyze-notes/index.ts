@@ -1,4 +1,4 @@
-import { extractJson } from "../_shared/extract-json.ts";
+import { parseLesson as parse } from "../_shared/lesson-parser.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Multi-provider study AI fallback
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
@@ -65,30 +65,6 @@ function providers():P[] {
  return list.filter(p=>p.key&&p.url&&p.model&&(p.id!=="opencodezen"||!/-free$/i.test(p.model))).sort((a,b)=>{const x=order.indexOf(a.id),y=order.indexOf(b.id);return (x<0?999:x)-(y<0?999:y);});
 }
 
-function parse(raw:string) {
- const v=JSON.parse(extractJson(raw));
- if(!v||typeof v!=="object")throw new Error("Invalid study JSON");
- const text=(x:any)=>typeof x==="string"?x.trim():typeof x==="number"?String(x):"";
- const topic=text(v.topic)||"Study session",sourceLanguage=text(v.sourceLanguage)||"auto",summary=text(v.summary);
- const flashcards=Array.isArray(v.flashcards)?v.flashcards.map((x:any)=>({question:text(x?.question),answer:text(x?.answer)})).filter((x:any)=>x.question&&x.answer):[];
- const quiz=Array.isArray(v.quiz)?v.quiz.map((q:any)=>{
-  const options=Array.isArray(q?.options)?q.options.map(text).filter(Boolean):[];
-  let answer=q?.answer;
-  if(typeof answer==="string"){
-   const letter=answer.trim().toUpperCase().match(/^([A-D])(?:[.)])?$/);
-   if(letter)answer=letter[1].charCodeAt(0)-65;
-   else {const exact=options.findIndex((x:string)=>x.trim().toLowerCase()===answer.trim().toLowerCase());answer=exact;}
-  }
-  answer=Number(answer);
-  return {question:text(q?.question),options,answer,explanation:text(q?.explanation),topic:text(q?.topic)||undefined};
- }).filter((q:any)=>q.question&&q.options.length===4&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<4):[];
- const practiceTest=Array.isArray(v.practiceTest)?v.practiceTest.map((x:any)=>({question:text(x?.question),answer:text(x?.answer)})).filter((x:any)=>x.question&&x.answer):[];
- if(!summary||!/(^|\n)\s*[-*•]/m.test(summary))throw new Error("Invalid study JSON: summary must be a concise bullet list");
- if(flashcards.length<8||flashcards.length>12)throw new Error("Invalid study JSON: expected 8–12 flashcards");
- if(quiz.length<8||quiz.length>10||quiz.some((q:any)=>!q.explanation.trim()))throw new Error("Invalid study JSON: expected 8–10 complete multiple-choice questions");
- if(practiceTest.length<5||practiceTest.length>8)throw new Error("Invalid study JSON: expected 5–8 written-practice questions");
- return {topic,sourceLanguage,summary,flashcards,quiz,practiceTest};
-}
 async function fetchTimed(url:string, init:RequestInit, timeoutMs=5000):Promise<Response> {
  const controller=new AbortController();
  const timer=setTimeout(()=>controller.abort(),timeoutMs);
