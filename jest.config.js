@@ -8,4 +8,7 @@ module.exports = {
     "!lib/**/*.d.ts",
   ],
   coverageDirectory: "coverage",
+  coverageThreshold: {
+    global: { statements: 65, branches: 50, functions: 70, lines: 70 },
+  },
 };
