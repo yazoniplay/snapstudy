@@ -37,8 +37,8 @@ export default function Onboarding() {
  }
  return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.wrap}>
   <View style={s.top}><View style={s.brandLockup}><View style={s.brandMark}><Text style={s.brandMarkText}>✦</Text></View><View><Text style={s.brandName}>SNAPSTUDY</Text><Text style={s.eyebrow}>YOUR STUDY SPACE</Text></View></View><View style={s.stepPill}><Text style={s.step}>0{step+1}<Text style={s.stepTotal}> / 05</Text></Text></View></View>
-  <View style={s.progressTrack}>
-  <Text style={s.stepCaption}>{["YOUR SUBJECTS","DAILY ROUTINE","PRIVACY SETTINGS","HOW IT WORKS","CHOOSE YOUR PLAN"][step]}</Text><Animated.View style={[s.progressFill,{width:progressMotion.interpolate({inputRange:[0,1,2,3,4],outputRange:["20%","40%","60%","80%","100%"]})}]}/></View>
+  <Text style={s.stepCaption}>{["YOUR SUBJECTS","DAILY ROUTINE","PRIVACY SETTINGS","HOW IT WORKS","CHOOSE YOUR PLAN"][step]}</Text>
+  <View style={s.progressTrack}><Animated.View style={[s.progressFill,{width:progressMotion.interpolate({inputRange:[0,1,2,3,4],outputRange:["20%","40%","60%","80%","100%"]})}]}/></View>
   {step===0?<>
     <Text style={s.title}>What are you studying?</Text><Text style={s.sub}>Choose the subjects you want to focus on first.</Text>
     <View style={s.grid}>{subjects.map((subject,i)=>{const active=selected.includes(subject);return <Pressable key={subject} onPress={()=>toggle(subject)} style={[s.subject,active&&s.subjectActive]}><View style={[s.check,active&&s.checkActive]}><Ionicons name={(active?"checkmark":["calculator-outline","flask-outline","book-outline","language-outline","time-outline","globe-outline","add-outline"][i]) as any} size={16} color={active?c.onAccent:c.muted}/></View><Text style={[s.subjectText,active&&s.subjectTextActive]}>{subject}</Text></Pressable>})}</View>
