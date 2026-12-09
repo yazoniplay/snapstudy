@@ -11,6 +11,32 @@ export type GamificationState = {
   streakFreezeDates: string[];
 };
 export type XPRewardNotice = { xp: number; title: string; level: number; previousLevel: number; leveledUp: boolean };
+export type StreakMilestoneNotice = {
+  days: number;
+  title: string;
+  description: string;
+  icon: string;
+};
+export const STREAK_MILESTONES = [
+  { days: 1, title: "First Spark", description: "You showed up. Your streak starts now.", icon: "🔥" },
+  { days: 2, title: "Warming Up", description: "Two days in a row. Keep the momentum.", icon: "✨" },
+  { days: 3, title: "Momentum", description: "Three days of showing up. You're building a habit.", icon: "⚡" },
+  { days: 7, title: "Unstoppable", description: "A full week of learning. That's serious consistency.", icon: "🏆" },
+  { days: 14, title: "Dedicated", description: "Two weeks strong. Your effort is adding up.", icon: "💎" },
+  { days: 30, title: "Elite", description: "Thirty days. A whole month of consistency.", icon: "👑" },
+  { days: 50, title: "Master", description: "Fifty days of progress. Incredible commitment.", icon: "🌟" },
+  { days: 100, title: "Legendary", description: "One hundred days. An extraordinary milestone.", icon: "🌌" },
+  { days: 365, title: "Iconic", description: "A full year of learning. An achievement to remember.", icon: "🏅" },
+] as const;
+type StreakMilestoneListener = (notice: StreakMilestoneNotice) => void;
+const streakMilestoneListeners = new Set<StreakMilestoneListener>();
+export function subscribeStreakMilestones(listener: StreakMilestoneListener) {
+  streakMilestoneListeners.add(listener);
+  return () => { streakMilestoneListeners.delete(listener); };
+}
+function publishStreakMilestone(notice: StreakMilestoneNotice) {
+  for (const listener of streakMilestoneListeners) listener(notice);
+}
 type XPRewardListener = (notice: XPRewardNotice) => void;
 const xpRewardListeners = new Set<XPRewardListener>();
 export function subscribeXPRewards(listener: XPRewardListener) {
@@ -66,6 +92,7 @@ export async function awardXP(id: string, amount: number, kind: XPKind, title: s
   if (state.events.some(event => event.id === id)) return state;
   const previousTotalXp = state.totalXp;
   const previousLevel = getLevel(previousTotalXp).level;
+  const streakBefore = getStreak(state);
   const date = localDate();
   const event: XPEvent = { id, xp: Math.max(0, Math.floor(amount)), kind, title, date };
   state.events = [event, ...state.events].slice(0, 1500);
@@ -99,6 +126,11 @@ export async function awardXP(id: string, amount: number, kind: XPKind, title: s
   const weekly=[{id:"weekly-cards",title:"Review 50 flashcards",progress:weekEvents.filter(e=>e.kind==="card").length,goal:50,xp:120},{id:"weekly-quiz",title:"Complete 5 quizzes",progress:weekEvents.filter(e=>e.kind==="quiz").length,goal:5,xp:150},{id:"weekly-focus",title:"Complete 120 focus minutes",progress:weekEvents.filter(e=>e.kind==="focus").reduce((n,e)=>n+(Number(e.title.match(/(\d+)-minute/)?.[1])||25),0),goal:120,xp:180},{id:"weekly-days",title:"Study on 5 different days",progress:new Set(weekEvents.map(e=>e.date)).size,goal:5,xp:200}];
   for(const q of weekly){const qid="quest:"+weekStart+":"+q.id;if(q.progress>=q.goal&&!state.events.some(e=>e.id===qid)){state.totalXp+=q.xp;state.events.unshift({id:qid,xp:q.xp,kind:"achievement",title:"Weekly quest: "+q.title,date});}}
   await saveStudyData(KEY, state);
+  if (event.xp > 0 && !streakBefore.activeToday) {
+    const streakAfter = getStreak(state);
+    const milestone = STREAK_MILESTONES.find(item => item.days === streakAfter.current);
+    if (milestone && streakAfter.activeToday) publishStreakMilestone(milestone);
+  }
   const xpEarned = state.totalXp - previousTotalXp;
   if (xpEarned > 0) {
     const level = getLevel(state.totalXp).level;
