@@ -25,7 +25,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { colors: c } = useTheme();
   const { language } = useLanguage();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center", padding: 24 }}>
+    <SafeAreaView edges={["left", "right", "bottom"]} style={{ flex: 1, backgroundColor: c.bg, justifyContent: "center", padding: 24 }}>
       <View style={{ width: "100%", maxWidth: 520, alignSelf: "center", padding: 22, borderRadius: 22, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, gap: 12 }}>
         <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="alert-circle-outline" size={25} color={c.accent} />
@@ -145,7 +145,7 @@ export default function Home() {
 
   if (camera) return <View style={s.cameraScreen}><CameraView ref={cameraRef} style={s.cameraView} facing="back" /><View style={s.cameraOverlay}><Pressable style={s.close} onPress={()=>setCamera(false)}><Text style={s.closeText}>×</Text></Pressable><Text style={s.cameraHint}>{t("cameraHint")}</Text><Pressable style={s.capture} onPress={capture} disabled={busy}><View style={s.captureRing}/></Pressable></View></View>;
 
-  return <SafeAreaView style={s.safe}>
+  return <SafeAreaView edges={["left", "right", "bottom"]} style={s.safe}>
     <Animated.ScrollView contentContainerStyle={{paddingHorizontal:desktopLayout?36:compactLayout?14:24,paddingTop:compactLayout?10:16,paddingBottom:40,gap:compactLayout?14:18,width:"100%",alignSelf:"center"}} showsVerticalScrollIndicator={false} style={{opacity:entrance,transform:[{translateY:entrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}>
       <SnapStudyHomeDashboard name={firstName} avatarUrl={avatarUrl} welcomeLine={welcomeLine} gameState={gameState} onScan={cameraOpen} onNotes={()=>setNotesModal(true)} onPhotos={library} busy={busy} />
 
