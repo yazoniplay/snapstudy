@@ -14,6 +14,7 @@ import { supabase } from "../lib/supabase";
 import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state";
 import { subscribeMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 import { springTo } from "../lib/motion";
+import KeyboardLift from "../components/KeyboardLift";
 
 function AppStack() {
   const { mode, colors } = useTheme();
@@ -86,13 +87,15 @@ function AppStack() {
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} safeTop={insets.top} /> : null}
       <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            animation: "fade",
-            contentStyle: { backgroundColor: colors.bg },
-          }}
-        />
+        <KeyboardLift style={{ flex: 1 }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: "fade",
+              contentStyle: { backgroundColor: colors.bg },
+            }}
+          />
+        </KeyboardLift>
       </Animated.View>
       {showHomeControl ? (
         <Pressable

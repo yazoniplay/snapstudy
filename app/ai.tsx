@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { useScrollToEndOnKeyboard } from "../components/KeyboardLift";
+import { ActivityIndicator, Animated, Easing, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
@@ -41,6 +42,7 @@ export default function SnapStudyAI() {
   const progressSteps=sv?["Läser ditt meddelande","Kontrollerar studiematerial","Bygger en tydlig förklaring"]:["Reading your message","Checking study context","Preparing a clear explanation"];
   const [context, setContext] = useState<any>({ language });
   const scroll = useRef<ScrollView>(null);
+  useScrollToEndOnKeyboard(scroll);
   const desktopSidebarProgress = useRef(new Animated.Value(1)).current;
   const mobileSidebarProgress = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -250,7 +252,7 @@ export default function SnapStudyAI() {
         <Pressable onPress={() => router.push("/ai-activities")} style={s.iconButton} accessibilityLabel={sv ? "Sparade studieaktiviteter" : "Saved study activities"}><Ionicons name="library-outline" size={20} color={c.text}/></Pressable>
         <Pressable onPress={createChat} style={s.iconButton}><Ionicons name="create-outline" size={21} color={c.text}/></Pressable>
       </View>
-      <KeyboardAvoidingView style={s.chatArea} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <View style={s.chatArea}>
         <ScrollView ref={scroll} style={s.chatScroll} contentContainerStyle={[s.chatContent, !messages.length && s.emptyContent]} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled">
           {!messages.length ? <View style={s.welcome}>
             <View style={s.welcomeIcon}><Ionicons name="sparkles" size={25} color={c.accent}/></View>
@@ -282,7 +284,7 @@ export default function SnapStudyAI() {
           <View style={s.composer}><TextInput value={input} onChangeText={setInput} multiline placeholder={sv ? "Fråga SnapStudy AI" : "Message SnapStudy AI"} placeholderTextColor={c.subtle} style={s.input} onSubmitEditing={() => send()}/><View style={s.composerBottom}><Pressable onPress={pickImage} disabled={busy} style={s.attachButton} accessibilityLabel={sv ? "Bifoga bild" : "Attach image"}><Ionicons name="image-outline" size={20} color={c.muted}/></Pressable><Pressable onPress={() => router.push("/study-hub")} style={s.contextButton}><Ionicons name="add-circle-outline" size={19} color={c.muted}/><Text style={s.contextLabel}>{sv ? "Studiepaket" : "Study context"}</Text></Pressable><View style={{ flex: 1 }}/><Pressable disabled={(!input.trim() && !attachment) || busy} onPress={() => send()} style={[s.send, ((!input.trim() && !attachment) || busy) && s.disabled]}><Ionicons name="arrow-up" size={19} color={c.onAccent}/></Pressable></View></View>
           <Text style={s.disclaimer}>{sv ? "AI kan göra misstag. Kontrollera viktiga svar." : "SnapStudy AI can make mistakes. Check important answers."}</Text>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </View>
     {!wide && sidebarOpen ? <Animated.View style={[s.overlay, { opacity: mobileSidebarProgress }]}><Pressable onPress={() => setSidebarOpen(false)} style={s.scrim}/><Animated.View style={[s.drawer, { transform: [{ translateX: mobileSidebarProgress.interpolate({ inputRange: [0, 1], outputRange: [-28, 0] }) }] }]}>{sidebar}</Animated.View></Animated.View> : null}
   </View><ConfirmActionModal visible={!!chatToDelete} title={sv?"Ta bort AI-chatten?":"Delete AI chat?"} message={sv?"Hela den här konversationen tas bort från din sparade AI-chatthistorik.":"This entire conversation will be removed from your saved AI chat history."} confirmLabel={sv?"Ta bort chatten":"Delete chat"} cancelLabel={sv?"Behåll chatten":"Keep chat"} onCancel={()=>setChatToDelete(null)} onConfirm={confirmDeleteChat}/>

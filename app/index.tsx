@@ -18,6 +18,7 @@ import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { setHomeLoading } from "../lib/home-loading-state";
 import { springTo } from "../lib/motion";
+import KeyboardLift from "../components/KeyboardLift";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { colors: c } = useTheme();
@@ -148,15 +149,15 @@ export default function Home() {
       <SnapStudyHomeDashboard name={firstName} avatarUrl={avatarUrl} welcomeLine={welcomeLine} gameState={gameState} onScan={cameraOpen} onNotes={()=>setNotesModal(true)} onPhotos={library} busy={busy} />
 
     </Animated.ScrollView>
-    <Modal visible={notesModal} transparent animationType="fade" onRequestClose={()=>setNotesModal(false)}>
-      <View style={{flex:1,backgroundColor:"rgba(5,8,18,0.72)",justifyContent:"center",padding:22}}>
+    <Modal visible={notesModal} transparent statusBarTranslucent animationType="fade" onRequestClose={()=>setNotesModal(false)}>
+      <KeyboardLift style={{flex:1,backgroundColor:"rgba(5,8,18,0.72)",justifyContent:"center",padding:22}}>
         <View style={{backgroundColor:c.surface,borderColor:c.border,borderWidth:1,borderRadius:24,padding:20,gap:13}}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:19,fontWeight:"900"}}>{language==="sv"?"Skapa med text":"Create from text"}</Text><Pressable onPress={()=>setNotesModal(false)}><Ionicons name="close" size={24} color={c.muted}/></Pressable></View>
           <Text style={{color:c.muted,fontSize:12}}>{language==="sv"?"Klistra in dina anteckningar så skapar SnapStudy ett studiepaket.":"Paste your notes and SnapStudy will turn them into a study set."}</Text>
           <TextInput value={pastedNotes} onChangeText={setPastedNotes} multiline textAlignVertical="top" placeholder={language==="sv"?"Klistra in anteckningar här…":"Paste notes here…"} placeholderTextColor={c.subtle} style={{minHeight:150,maxHeight:260,padding:14,borderRadius:15,borderWidth:1,borderColor:c.border,backgroundColor:c.input,color:c.text,fontSize:13,lineHeight:20}}/>
           <Pressable onPress={makeStudyFromText} disabled={busy||pastedNotes.trim().length<20} style={{minHeight:48,borderRadius:14,backgroundColor:pastedNotes.trim().length>=20?c.accent:c.border,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}><Ionicons name="sparkles" size={17} color={pastedNotes.trim().length>=20?c.onAccent:c.muted}/><Text style={{color:pastedNotes.trim().length>=20?c.onAccent:c.muted,fontSize:12,fontWeight:"900"}}>{busy?(language==="sv"?"Förbereder…":"Preparing…"):(language==="sv"?"Skapa studiepaket":"Create study set")}</Text></Pressable>
         </View>
-      </View>
+      </KeyboardLift>
     </Modal>
 
   </SafeAreaView>;
