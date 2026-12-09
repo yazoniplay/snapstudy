@@ -1,6 +1,7 @@
 import React from "react";
 import { Keyboard, Text } from "react-native";
 import { render } from "@testing-library/react-native";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import KeyboardLift, { keyboardOverlap } from "../../components/KeyboardLift";
 
 describe("keyboardOverlap", () => {
@@ -23,7 +24,11 @@ describe("KeyboardLift", () => {
   it("listens for show and hide and removes both listeners on unmount", () => {
     const remove = jest.fn();
     const add = jest.spyOn(Keyboard, "addListener").mockReturnValue({ remove } as never);
-    const view = render(<KeyboardLift><Text>input</Text></KeyboardLift>);
+    const view = render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 320, height: 640 }, insets: { top: 0, right: 0, bottom: 0, left: 0 } }}>
+        <KeyboardLift><Text>input</Text></KeyboardLift>
+      </SafeAreaProvider>,
+    );
     expect(add).toHaveBeenCalledTimes(2);
     view.unmount();
     expect(remove).toHaveBeenCalledTimes(2);
