@@ -14,6 +14,8 @@ import {
   loadGamification,
   localDate,
   subscribeXPRewards,
+  subscribeStreakMilestones,
+  STREAK_MILESTONES,
   type GamificationState,
 } from "../../lib/gamification";
 import { loadStudyData, saveStudyData } from "../../lib/cloud-study-data";
@@ -171,6 +173,47 @@ describe("gamification progress and persistence", () => {
       xp: 25,
       kind: "achievement",
     }));
+  });
+
+  test("publishes the first-day streak milestone only once per active day", async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeStreakMilestones(listener);
+    loadMock.mockResolvedValue(stateWith());
+
+    await awardXP("first-day-card", 5, "card", "Reviewed a card");
+    await awardXP("first-day-quiz", 5, "quiz", "Finished a quiz");
+
+    unsubscribe();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(STREAK_MILESTONES[0]);
+  });
+
+  test("publishes the exact milestone when a new activity day extends a streak", async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeStreakMilestones(listener);
+    loadMock.mockResolvedValue(stateWith([
+      { id: "yesterday", xp: 5, kind: "card", title: "Card", date: dateOffset(-1) },
+    ]));
+
+    await awardXP("second-day-card", 5, "card", "Reviewed a card");
+
+    unsubscribe();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(STREAK_MILESTONES[1]);
+  });
+
+  test("does not publish a milestone when a streak day is already active", async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeStreakMilestones(listener);
+    loadMock.mockResolvedValue(stateWith([
+      { id: "today-existing", xp: 5, kind: "card", title: "Card", date: dateOffset(0) },
+      { id: "yesterday", xp: 5, kind: "card", title: "Card", date: dateOffset(-1) },
+    ]));
+
+    await awardXP("same-day-quiz", 5, "quiz", "Finished a quiz");
+
+    unsubscribe();
+    expect(listener).not.toHaveBeenCalled();
   });
 
   test("publishes XP reward notices and stops after unsubscribe", async () => {
