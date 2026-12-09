@@ -178,7 +178,11 @@ describe("gamification progress and persistence", () => {
   test("publishes the first-day streak milestone only once per active day", async () => {
     const listener = jest.fn();
     const unsubscribe = subscribeStreakMilestones(listener);
-    loadMock.mockResolvedValue(stateWith());
+    loadMock
+      .mockResolvedValueOnce(stateWith())
+      .mockResolvedValueOnce(stateWith([
+        { id: "first-day-card", xp: 5, kind: "card", title: "Reviewed a card", date: dateOffset(0) },
+      ]));
 
     await awardXP("first-day-card", 5, "card", "Reviewed a card");
     await awardXP("first-day-quiz", 5, "quiz", "Finished a quiz");
