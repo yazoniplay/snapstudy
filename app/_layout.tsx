@@ -1,7 +1,7 @@
 import { Stack, usePathname, useSegments, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Pressable, View } from "react-native";
+import { Animated, Platform, Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import SidebarNav from "../components/SidebarNav";
@@ -86,7 +86,7 @@ function AppStack() {
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} safeTop={insets.top} /> : null}
-      <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+      <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: Platform.OS === "android" ? insets.top : 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
         <KeyboardLift style={{ flex: 1 }}>
           <Stack
             screenOptions={{
