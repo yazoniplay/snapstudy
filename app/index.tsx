@@ -17,6 +17,7 @@ import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { setHomeLoading } from "../lib/home-loading-state";
+import { springTo } from "../lib/motion";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { colors: c } = useTheme();
@@ -60,7 +61,7 @@ export default function Home() {
   const cameraRef = useRef<CameraView>(null);
   const entrance = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(entrance, { toValue: 1, friction: 8, tension: 55, useNativeDriver: true }).start();
+    springTo(entrance, 1, "smooth").start();
   }, [entrance]);
   const [permission, requestPermission] = useCameraPermissions();
   useEffect(() => { let active=true; loadGamification().then(value=>{if(active)setGameState(value);}).catch(()=>{}); return ()=>{active=false}; }, []);

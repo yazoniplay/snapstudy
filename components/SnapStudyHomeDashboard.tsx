@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Animated, Easing, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
+import MotionPressable from "./SpringPressable";
+import { springTo } from "../lib/motion";
 import { router, useFocusEffect } from "expo-router";
 
 import { LocalizedText as Text } from "./LocalizedText";
@@ -98,24 +100,6 @@ const SAMPLE_STUDY_SETS: SampleStudySet[] = [
 ];
 type AnnouncementPreview = { id: string; title: string; summary: string; published_at: string; localized_content?: Record<string, { title?: string; summary?: string }>; is_read: boolean };
 
-function MotionPressable({ children, style, onPress, disabled, accessibilityRole, accessibilityLabel, onHoverIn, onHoverOut, hoverLift = false }: {
-  children: ReactNode; style?: any; onPress?: () => void; disabled?: boolean; onHoverIn?: () => void; onHoverOut?: () => void; hoverLift?: boolean;
-  accessibilityRole?: "button"; accessibilityLabel?: string;
-}) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const lift = useRef(new Animated.Value(0)).current;
-  const hoverY = useRef(new Animated.Value(0)).current;
-  const wrapperLayout = StyleSheet.flatten(style) || {};
-  const animateHover = (hovered: boolean) => Animated.spring(hoverY, { toValue: hovered ? -2 : 0, useNativeDriver: true, speed: 24, bounciness: 4 }).start();
-  const animate = (pressed: boolean) => Animated.parallel([
-    Animated.spring(scale, { toValue: pressed ? 0.965 : 1, useNativeDriver: true, speed: 28, bounciness: 8 }),
-    Animated.spring(lift, { toValue: pressed ? 2 : 0, useNativeDriver: true, speed: 25, bounciness: 7 }),
-  ]).start();
-  return <Animated.View style={[{ flex: wrapperLayout.flex, flexGrow: wrapperLayout.flexGrow, flexShrink: wrapperLayout.flexShrink, flexBasis: wrapperLayout.flexBasis, width: wrapperLayout.width, minWidth: wrapperLayout.minWidth, maxWidth: wrapperLayout.maxWidth, alignSelf: wrapperLayout.alignSelf, height: wrapperLayout.height, minHeight: wrapperLayout.minHeight, maxHeight: wrapperLayout.maxHeight }, { transform: [{ scale }, { translateY: Animated.add(lift, hoverY) }] }]}>
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel}
-      onPressIn={() => animate(true)} onPressOut={() => animate(false)} onHoverIn={() => { if (hoverLift) animateHover(true); onHoverIn?.(); }} onHoverOut={() => { if (hoverLift) animateHover(false); onHoverOut?.(); }} style={style}>{children}</Pressable>
-  </Animated.View>;
-}
 const cleanPreview = (value: string) => value.replace(/^\s{0,3}#{1,6}\s*/gm, "").replace(/\*\*(.*?)\*\*/g, "$1").replace(/__(.*?)__/g, "$1").replace(/`{1,3}/g, "").replace(/^\s*[-*+]\s+/gm, "").replace(/\[(.*?)\]\((.*?)\)/g, "$1").replace(/\n{2,}/g, " ").trim();
 type Props = {
   name: string;
@@ -161,14 +145,14 @@ export default function SnapStudyHomeDashboard({
   const pasteArrowMotion = useRef(new Animated.Value(0)).current;
   const photoArrowMotion = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.timing(entrance, { toValue: 1, duration: 720, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    springTo(entrance, 1, "smooth").start();
   }, [entrance]);
   useEffect(() => {
-    Animated.spring(createMenuMotion, { toValue: createMenuOpen ? 1 : 0, useNativeDriver: true, friction: 7, tension: 105 }).start();
+    springTo(createMenuMotion, createMenuOpen ? 1 : 0, "bouncy", { overshootClamping: !createMenuOpen }).start();
     Animated.timing(createBackdropMotion, { toValue: createMenuOpen ? 1 : 0, duration: createMenuOpen ? 190 : 140, useNativeDriver: true }).start();
   }, [createMenuOpen, createMenuMotion, createBackdropMotion]);
   useEffect(() => {
-    Animated.spring(notificationMotion, { toValue: notificationsOpen ? 1 : 0, useNativeDriver: true, friction: 8, tension: 115 }).start();
+    springTo(notificationMotion, notificationsOpen ? 1 : 0, "snappy", { overshootClamping: !notificationsOpen }).start();
     Animated.timing(notificationBackdropMotion, { toValue: notificationsOpen ? 1 : 0, duration: notificationsOpen ? 190 : 140, useNativeDriver: true }).start();
   }, [notificationsOpen, notificationMotion, notificationBackdropMotion]);
 

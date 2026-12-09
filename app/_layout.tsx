@@ -13,6 +13,7 @@ import { LocalizedText as Text } from "../components/LocalizedText";
 import { supabase } from "../lib/supabase";
 import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state";
 import { subscribeMobileSidebarOpen } from "../lib/mobile-sidebar-state";
+import { springTo } from "../lib/motion";
 
 function AppStack() {
   const { mode, colors } = useTheme();
@@ -46,7 +47,7 @@ function AppStack() {
   const showHomeControl = authResolved && authenticated && !isLandingPage && pathname !== "/" && pathname !== "/auth" && pathname !== "/onboarding";
   useEffect(() => {
     screenMotion.setValue(0);
-    Animated.spring(screenMotion, { toValue: 1, useNativeDriver: true, friction: 10, tension: 85 }).start();
+    springTo(screenMotion, 1, "smooth").start();
   }, [pathname, screenMotion]);
 
   useEffect(() => {
