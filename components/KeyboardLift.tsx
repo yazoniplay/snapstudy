@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { Animated, Keyboard, Platform, ScrollView, type KeyboardEvent, type StyleProp, type View, type ViewStyle } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { springTo, useReducedMotion } from "../lib/motion";
 
 const SHOW_EVENT = Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
@@ -28,6 +29,7 @@ type Props = {
  */
 export default function KeyboardLift({ children, style, onKeyboardShow }: Props) {
   const reduced = useReducedMotion();
+  const insets = useSafeAreaInsets();
   const container = useRef<View>(null);
   const lift = useRef(new Animated.Value(0)).current;
   const onShowRef = useRef(onKeyboardShow);
@@ -47,13 +49,16 @@ export default function KeyboardLift({ children, style, onKeyboardShow }: Props)
       if (!node) { move(fallback, "bouncy"); onShowRef.current?.(); return; }
       node.measureInWindow((_x, y, _width, height) => {
         const overlap = keyboardOverlap(y, height, keyboardTop, fallback);
-        move(overlap, "bouncy");
+        // Android can leave the gesture-navigation strip below the IME. Keep
+        // the composer above that strip as well as above the keyboard itself.
+        const navigationClearance = Platform.OS === "android" ? Math.max(insets.bottom, 24) : 0;
+        move(overlap + navigationClearance, "bouncy");
         onShowRef.current?.();
       });
     });
     const hide = Keyboard.addListener(HIDE_EVENT, () => move(0, "smooth"));
     return () => { show.remove(); hide.remove(); };
-  }, [lift, reduced]);
+  }, [insets.bottom, lift, reduced]);
 
   return <Animated.View ref={container} style={[style, { paddingBottom: lift }]}>{children}</Animated.View>;
 }
