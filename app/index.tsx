@@ -146,7 +146,8 @@ export default function Home() {
     <Animated.ScrollView contentContainerStyle={{paddingHorizontal:desktopLayout?36:compactLayout?14:24,paddingTop:compactLayout?2:16,paddingBottom:40,gap:compactLayout?14:18,width:"100%",alignSelf:"center"}} showsVerticalScrollIndicator={false} style={{opacity:entrance,transform:[{translateY:entrance.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}>
       <SnapStudyHomeDashboard name={firstName} avatarUrl={avatarUrl} welcomeLine={welcomeLine} gameState={gameState} onScan={cameraOpen} onNotes={()=>setNotesModal(true)} onPhotos={library} busy={busy} />
 
-    </Animated.ScrollView>    <Modal visible={notesModal} transparent animationType="fade" onRequestClose={()=>setNotesModal(false)}>
+    </Animated.ScrollView>
+    <Modal visible={notesModal} transparent animationType="fade" onRequestClose={()=>setNotesModal(false)}>
       <View style={{flex:1,backgroundColor:"rgba(5,8,18,0.72)",justifyContent:"center",padding:22}}>
         <View style={{backgroundColor:c.surface,borderColor:c.border,borderWidth:1,borderRadius:24,padding:20,gap:13}}>
           <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:19,fontWeight:"900"}}>{language==="sv"?"Skapa med text":"Create from text"}</Text><Pressable onPress={()=>setNotesModal(false)}><Ionicons name="close" size={24} color={c.muted}/></Pressable></View>
