@@ -109,15 +109,22 @@ export default function Account() {
     if(error||data!==true)Alert.alert("Could not update consent",error?.message||"Your privacy choice was not saved.");
     else Alert.alert("AI Study Coach consent withdrawn","The AI Coach will ask for consent again before another session.");
   }
+  async function saveLeaderboardVisibility(nextName:boolean,nextStats:boolean){
+    const {data:{user},error:authError}=await supabase.auth.getUser();
+    if(authError||!user){Alert.alert("Could not save privacy settings","Please sign in again and retry.");return;}
+    const {error}=await supabase.from("profiles").update({show_name_avatar:nextName,show_streak_xp:nextStats}).eq("id",user.id);
+    if(error){Alert.alert("Could not save privacy settings",error.message);return;}
+    setShowNameAvatar(nextName);setShowStreakXp(nextStats);
+  }
   async function updateLeaderboardConsent(nextOptIn:boolean,nextName=showNameAvatar,nextStats=showStreakXp,yearOverride:number|null=birthYear){
     const currentYear=new Date().getFullYear();
     const isAdult=yearOverride!==null&&currentYear-yearOverride>=17;
     if(nextOptIn&&!isAdult&&!guardianConsentAt){
-      Alert.alert("Leaderboard unavailable","If your age is unknown or you are under 16, leaderboard visibility stays off until a guardian has provided consent.");
+      Alert.alert("Parent or guardian approval required","If your age is unknown or you are under 17, a parent or guardian must approve participation before this account can appear. You can still view opted-in students without joining.");
       return;
     }
-    const {data:{user}}=await supabase.auth.getUser();
-    if(!user)return;
+    const {data:{user},error:authError}=await supabase.auth.getUser();
+    if(authError||!user){Alert.alert("Could not save privacy settings","Please sign in again and retry.");return;}
     const patch={leaderboard_opt_in:nextOptIn,show_name_avatar:nextOptIn&&nextName,show_streak_xp:nextOptIn&&nextStats,consent_set_at:new Date().toISOString()};
     const {error}=await supabase.from("profiles").update(patch).eq("id",user.id);
     if(error){Alert.alert("Could not save privacy settings",error.message);return;}
@@ -295,10 +302,11 @@ export default function Account() {
           <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="trophy-outline" size={18} color={c.accent}/><Text style={s.cardTitle}>Weekly leaderboard privacy</Text></View>
           <Text style={s.cardText}>If enabled, other opted-in students in your league can see your leaderboard entry using the visibility settings below.</Text>
           <Pressable onPress={()=>updateLeaderboardConsent(!leaderboardOptIn)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show me on the weekly leaderboard</Text><Ionicons name={leaderboardOptIn?"toggle":"toggle-outline"} size={25} color={leaderboardOptIn?c.accent:c.muted}/></Pressable>
-          <Text style={s.cardText}>When enabled, other opted-in students in your league can see your display name and avatar.</Text>
-          <Pressable disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(true,!showNameAvatar,showStreakXp)} style={[s.secondary,{opacity:leaderboardOptIn?1:.45,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my display name and avatar</Text><Ionicons name={showNameAvatar?"toggle":"toggle-outline"} size={25} color={showNameAvatar?c.accent:c.muted}/></Pressable>
-          <Text style={s.cardText}>When enabled, other opted-in students in your league can see your streak and weekly XP.</Text>
-          <Pressable disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(true,showNameAvatar,!showStreakXp)} style={[s.secondary,{opacity:leaderboardOptIn?1:.45,flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my streak and XP</Text><Ionicons name={showStreakXp?"toggle":"toggle-outline"} size={25} color={showStreakXp?c.accent:c.muted}/></Pressable>
+          {(birthYear===null||new Date().getFullYear()-birthYear<17)&&!guardianConsentAt?<Text style={s.cardText}>A parent or guardian must approve participation before this account can appear. You can still view opted-in students in your league.</Text>:null}
+          <Text style={s.cardText}>Choose what other opted-in students can see when you participate.</Text>
+          <Pressable onPress={()=>saveLeaderboardVisibility(!showNameAvatar,showStreakXp)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my display name and avatar</Text><Ionicons name={showNameAvatar?"toggle":"toggle-outline"} size={25} color={showNameAvatar?c.accent:c.muted}/></Pressable>
+          <Text style={s.cardText}>{leaderboardOptIn?"Your streak and weekly XP are visible only when this option is enabled.":"These visibility choices are saved privately and do not appear on the leaderboard unless you join."}</Text>
+          <Pressable onPress={()=>saveLeaderboardVisibility(showNameAvatar,!showStreakXp)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my streak and XP</Text><Ionicons name={showStreakXp?"toggle":"toggle-outline"} size={25} color={showStreakXp?c.accent:c.muted}/></Pressable>
           <Pressable disabled={!leaderboardOptIn} style={[s.secondary,{opacity:leaderboardOptIn?1:.45}]} onPress={()=>updateLeaderboardConsent(false,false,false)}><Text style={s.secondaryText}>Leave the leaderboard</Text></Pressable>
           <Pressable style={s.secondary} onPress={()=>router.push("/leaderboard")}><Text style={s.secondaryText}>{t("viewLeaderboard")}</Text></Pressable>
         </View>
