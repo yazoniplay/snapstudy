@@ -1,7 +1,7 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Alert, Image, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Alert, Animated, Image, Pressable, SafeAreaView, ScrollView, Share, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
@@ -9,6 +9,8 @@ import { router } from "expo-router";
 import { supabase } from "../lib/supabase";
 import AdBanner from "../components/AdBanner";
 import ConfirmActionModal from "../components/ConfirmActionModal";
+import SpringPressable from "../components/SpringPressable";
+import { springTo } from "../lib/motion";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage, type AppLanguage } from "../lib/language";
@@ -17,6 +19,12 @@ export default function Account() {
   const { width: viewportWidth } = useWindowDimensions();
   const wideSettings = viewportWidth >= 1000;
   const [selectedSettings, setSelectedSettings] = useState("Profile");
+  const [openSection, setOpenSection] = useState<string | null>(null);
+  const sectionMotion = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    sectionMotion.setValue(0);
+    springTo(sectionMotion, 1, "smooth").start();
+  }, [openSection, selectedSettings, sectionMotion]);
   const { language, setLanguage, t } = useLanguage();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -195,6 +203,7 @@ export default function Account() {
   if (loading) return <SafeAreaView style={s.safe}><View style={s.center}><Text style={s.muted}>{t("loadingAccount")}</Text></View><ConfirmActionModal visible={confirmSignOut} title={language==="sv"?"Vill du logga ut?":"Sign out?"} message={language==="sv"?"Du behöver logga in igen för att fortsätta använda SnapStudy. Dina sparade studier raderas inte.":"You’ll need to sign in again to use SnapStudy. Your saved study data will not be deleted."} confirmLabel={language==="sv"?"Logga ut":"Sign out"} cancelLabel={language==="sv"?"Stanna kvar":"Stay signed in"} busy={signingOut} onCancel={()=>setConfirmSignOut(false)} onConfirm={signOut}/>
     </SafeAreaView>;
 
+  const show = (key: string) => (wideSettings ? selectedSettings === key : openSection === key);
   const settingsCategories = [
     { title: "Profile", subtitle: "Name, username and photo", icon: "person-outline" as const },
     { title: "Study activity", subtitle: "Streaks and leaderboard", icon: "trophy-outline" as const },
@@ -224,13 +233,30 @@ export default function Account() {
           })}
           <Pressable onPress={() => router.replace("/")} style={s.sidebarBack}><Ionicons name="arrow-back-outline" size={17} color={c.muted}/><Text style={s.sidebarBackText}>{t("back")}</Text></Pressable>
         </View>}
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.container, wideSettings && s.desktopContent]}>
-          {!wideSettings && <Pressable onPress={() => router.replace("/")}><Text style={s.back}>{t("back")}</Text></Pressable>}
+        <Animated.ScrollView style={{ flex: 1, opacity: sectionMotion, transform: [{ translateY: sectionMotion.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }} contentContainerStyle={[s.container, wideSettings && s.desktopContent]}>
+          {!wideSettings && <SpringPressable onPress={() => (openSection ? setOpenSection(null) : router.replace("/"))} style={s.backLink} accessibilityRole="button"><Text style={s.back}>{openSection ? "‹ " + (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings") : t("back")}</Text></SpringPressable>}
           <Text style={s.eyebrow}>{t("accountEyebrow")}</Text>
-          <Text style={s.title}>{wideSettings ? categoryLabel(selectedSettings) : (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings")}</Text>
-          <Text style={s.sub}>{wideSettings ? categorySubtitle(settingsCategories.find(item => item.title === selectedSettings)?.subtitle || "") : (language==="sv"?"Anpassa din studieplats och ditt konto.":language==="ar"?"خصّص مساحة الدراسة وحسابك.":"Personalize your study space and account.")}</Text>
+          <Text style={s.title}>{wideSettings ? categoryLabel(selectedSettings) : openSection ? categoryLabel(openSection) : (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings")}</Text>
+          <Text style={s.sub}>{wideSettings ? categorySubtitle(settingsCategories.find(item => item.title === selectedSettings)?.subtitle || "") : openSection ? categorySubtitle(settingsCategories.find(item => item.title === openSection)?.subtitle || "") : (language==="sv"?"Anpassa din studieplats och ditt konto.":language==="ar"?"خصّص مساحة الدراسة وحسابك.":"Personalize your study space and account.")}</Text>
 
-        {(!wideSettings || selectedSettings === "Profile") && (<>
+        {!wideSettings && openSection === null && (<>
+        <SpringPressable onPress={() => setOpenSection("Profile")} pressScale={0.98} style={s.profileCard}>
+          <View style={s.profileAvatar}>{avatarUrl ? <Image source={{uri:avatarUrl}} style={s.avatarImage}/> : <Text style={s.avatarText}>{(name || email)[0]?.toUpperCase() ?? "S"}</Text>}</View>
+          <View style={{ flex: 1 }}><Text numberOfLines={1} style={s.profileName}>{name || email}</Text><Text numberOfLines={1} style={s.profileEmail}>{email}</Text></View>
+          <Ionicons name="chevron-forward" size={17} color={c.subtle} />
+        </SpringPressable>
+        <View style={s.settingsList}>
+          {settingsCategories.filter(category => category.title !== "Profile").map((category, index) => (
+            <SpringPressable key={category.title} onPress={() => setOpenSection(category.title)} pressScale={0.985} style={[s.settingsRow, index > 0 && s.settingsRowDivider]}>
+              <View style={s.settingsRowIcon}><Ionicons name={category.icon} size={19} color={c.accent} /></View>
+              <View style={{ flex: 1 }}><Text style={s.settingsRowTitle}>{categoryLabel(category.title)}</Text><Text numberOfLines={1} style={s.settingsRowSub}>{categorySubtitle(category.subtitle)}</Text></View>
+              <Ionicons name="chevron-forward" size={16} color={c.subtle} />
+            </SpringPressable>
+          ))}
+        </View>
+        </>)}
+
+        {show("Profile") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="person-outline" size={18} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Profile</Text><Text style={s.sectionSub}>Your name, username and photo</Text></View></View>
         <Pressable style={s.avatarWrap} onPress={chooseAvatar} disabled={avatarBusy}><View style={s.avatar}>{avatarUrl ? <Image source={{uri:avatarUrl}} style={s.avatarImage}/> : <Text style={s.avatarText}>{(name || email)[0]?.toUpperCase() ?? "S"}</Text>}</View><Text style={s.avatarEdit}>{avatarBusy ? "Uploading…" : "Change photo ↗"}</Text></Pressable>
 
@@ -264,7 +290,7 @@ export default function Account() {
 
 
         </>)}
-        {(!wideSettings || selectedSettings === "Study activity") && (<>
+        {show("Study activity") && (<>
         <View style={s.card}>
           <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="trophy-outline" size={18} color={c.accent}/><Text style={s.cardTitle}>Weekly leaderboard privacy</Text></View>
           <Text style={s.cardText}>If enabled, other opted-in students in your league can see your leaderboard entry using the visibility settings below.</Text>
@@ -285,7 +311,7 @@ export default function Account() {
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="person-circle-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Study activity</Text><Text style={s.sectionSub}>Your streaks and community progress</Text></View></View>
 
         </>)}
-        {(!wideSettings || selectedSettings === "Study preferences") && (<>
+        {show("Study preferences") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="options-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Study preferences</Text><Text style={s.sectionSub}>Set the pace that works for you</Text></View></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>Daily study goal</Text><Text style={s.cardText}>Choose how many minutes you want to study each day.</Text>
@@ -297,7 +323,7 @@ export default function Account() {
         </View>
 
         </>)}
-        {(!wideSettings || selectedSettings === "Language") && (<>
+        {show("Language") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="globe-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Language</Text><Text style={s.sectionSub}>App interface and learning language</Text></View></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("language")}</Text>
@@ -309,7 +335,7 @@ export default function Account() {
 
 
         </>)}
-        {(!wideSettings || selectedSettings === "Appearance") && (<>
+        {show("Appearance") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="color-palette-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Appearance & personalization</Text><Text style={s.sectionSub}>Make SnapStudy feel like yours</Text></View></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("appearance")}</Text>
@@ -341,7 +367,7 @@ export default function Account() {
 
 
         </>)}
-        {(!wideSettings || selectedSettings === "Customization") && (<>
+        {show("Customization") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="options-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>{language==="sv"?"Anpassning":"Customization"}</Text><Text style={s.sectionSub}>{language==="sv"?"Gör studieupplevelsen personlig":"Tune your study experience"}</Text></View></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>{language==="sv"?"Kortlayout":"Card layout"}</Text><Text style={s.cardText}>{language==="sv"?"Välj hur tätt korten visas på startsidan.":"Choose how compact dashboard cards appear."}</Text>
@@ -355,11 +381,11 @@ export default function Account() {
           <Text style={[s.cardText,{marginTop:9}]}>{language==="sv"?"Automatiskt behåller språket från dina anteckningar. Fler språk för studiematerial och gränssnitt läggs till i kommande uppdateringar.":"Auto preserves the language of your notes. More study and interface languages are being added in future updates."}</Text>
         </View>
         </>)}
-        {(!wideSettings || selectedSettings === "About & credits") && (<>
+        {show("About & credits") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="information-circle-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>{language==="sv"?"Om SnapStudy och krediter":language==="ar"?"حول سناب ستدي والشكر":"About SnapStudy & credits"}</Text><Text style={s.sectionSub}>{language==="sv"?"Om skaparen och tekniken bakom appen":language==="ar"?"عن المطوّر والتقنيات المستخدمة":"Creator and technology attribution"}</Text></View></View>
         <View style={s.card}><Text style={s.cardTitle}>{language==="sv"?"Krediter och attribution":language==="ar"?"الشكر ونسب الفضل":"Credits & attribution"}</Text><Text style={s.cardText}>{language==="sv"?"Se information om SnapStudy, skaparen och de verktyg och open source-projekt som används.":language==="ar"?"اطّلع على معلومات سناب ستدي والمطوّر وأدوات ومشاريع المصدر المفتوح المستخدمة.":"Learn about SnapStudy, its creator, and the tools and open-source projects it uses."}</Text><Pressable style={s.secondary} onPress={()=>router.push("/credits")}><Text style={s.secondaryText}>{language==="sv"?"Öppna krediter":"Open credits"}</Text><Ionicons name="arrow-forward" size={16} color={c.accent}/></Pressable></View>
         </>)}
-        {(!wideSettings || selectedSettings === "Account") && (<>
+        {show("Account") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="shield-checkmark-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Account & security</Text><Text style={s.sectionSub}>Your sign-in and account controls</Text></View></View>
         <AdBanner />
 
@@ -376,7 +402,7 @@ export default function Account() {
         </View>
 
         </>)}
-      </ScrollView>
+      </Animated.ScrollView>
       </View>
       
     <ConfirmActionModal visible={confirmSignOut} title="Sign out?" message="You’ll need to sign in again to use SnapStudy. Your saved study data will not be deleted." confirmLabel="Sign out" cancelLabel="Stay signed in" busy={signingOut} onCancel={()=>setConfirmSignOut(false)} onConfirm={signOut}/>
@@ -406,6 +432,17 @@ const makeStyles = (c: ThemeColors, scale=1) => StyleSheet.create({
   sectionHeading:{flexDirection:"row",alignItems:"center",gap:10,marginTop:25,marginBottom:9,paddingHorizontal:3},sectionIcon:{width:29,height:29,borderRadius:9,backgroundColor:c.accentSoft,alignItems:"center",justifyContent:"center"},sectionCopy:{flex:1},sectionTitle:{color:c.text,fontSize:14*scale,fontWeight:"800",letterSpacing:-.2},sectionSub:{color:c.muted,fontSize:11*scale,marginTop:2},choiceRow:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:12},choiceChip:{minWidth:47,paddingHorizontal:12,paddingVertical:10,borderRadius:10,borderWidth:1,borderColor:c.border,backgroundColor:c.surfaceAlt,alignItems:"center"},choiceChipActive:{backgroundColor:c.accentSoft,borderColor:c.accent},choiceText:{color:c.muted,fontSize:12*scale,fontWeight:"800"},choiceTextActive:{color:c.accent},preferenceDivider:{height:1,backgroundColor:c.border,marginVertical:16},
   container:{paddingHorizontal:22,paddingTop:22,paddingBottom:34,width:"100%",maxWidth:760,alignSelf:"center"},
   center:{flex:1,alignItems:"center",justifyContent:"center"},
+  backLink:{alignSelf:"flex-start"},
+  profileCard:{flexDirection:"row",alignItems:"center",gap:14,padding:16,borderRadius:20,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,marginTop:18,marginBottom:22},
+  profileAvatar:{width:54,height:54,borderRadius:18,backgroundColor:c.accent,alignItems:"center",justifyContent:"center",overflow:"hidden"},
+  profileName:{color:c.text,fontSize:17*scale,fontWeight:"800",letterSpacing:-0.3},
+  profileEmail:{color:c.muted,fontSize:12*scale,marginTop:3},
+  settingsList:{borderRadius:20,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,overflow:"hidden"},
+  settingsRow:{flexDirection:"row",alignItems:"center",gap:13,paddingHorizontal:16,paddingVertical:13,minHeight:64},
+  settingsRowDivider:{borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:c.border},
+  settingsRowIcon:{width:38,height:38,borderRadius:12,backgroundColor:c.accentSoft,alignItems:"center",justifyContent:"center"},
+  settingsRowTitle:{color:c.text,fontSize:15*scale,fontWeight:"700"},
+  settingsRowSub:{color:c.muted,fontSize:12*scale,marginTop:2},
   back:{color:c.muted,fontSize:13*scale,fontWeight:"700",marginBottom:25},
   eyebrow:{color:c.muted,fontSize:10*scale,fontWeight:"900",letterSpacing:2},
   title:{color:c.text,fontSize:32*scale,fontWeight:"900",letterSpacing:-1,marginTop:7},

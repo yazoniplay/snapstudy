@@ -3,6 +3,7 @@ import { ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, View,
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
 import MotionPressable from "./SpringPressable";
+import MobileHome from "./MobileHome";
 import { springTo } from "../lib/motion";
 import { router, useFocusEffect } from "expo-router";
 
@@ -404,100 +405,25 @@ export default function SnapStudyHomeDashboard({
       </Modal>
 
       {mobile ? (
-        <View style={s.mobileHome}>
-          <View style={s.mobileSectionHeading}>
-            <Text style={s.mobileSectionTitle}>{sv ? "Fortsätt lära dig" : ar ? "تابع التعلم" : "Continue learning"}</Text>
-            <Text style={s.mobileSectionHint}>{latest ? copy.continueDesc : copy.noRecentDesc}</Text>
-          </View>
-          {latest ? (
-            <GlassSurface style={s.mobileContinueShell} intensity={34} radius={23}>
-              <MotionPressable hoverLift onPress={() => openSession(latest.id)} style={s.mobileContinueCard}>
-                <View style={s.mobileContinueTop}>
-                  <View style={s.mobileContinueIcon}><Ionicons name="book" size={21} color={c.accent}/></View>
-                  <View style={s.mobileContinueMeta}><Text style={s.mobileContinueEyebrow}>{sv ? "SENAST ÖPPNAD" : ar ? "آخر مجموعة" : "RECENT STUDY SET"}</Text><Text style={s.mobileContinueDate}>{new Date(latest.createdAt).toLocaleDateString(locale,{month:"short",day:"numeric"})}</Text></View>
-                  <Ionicons name="arrow-up-right-box" size={19} color={c.accent}/>
-                </View>
-                <Text numberOfLines={2} style={s.mobileContinueTitle}>{latest.topic || "Study set"}</Text>
-                <Text numberOfLines={2} style={s.mobileContinueSummary}>{latest.summary ? cleanPreview(latest.summary) : copy.continueDesc}</Text>
-                <View style={s.mobileContinueBottom}>
-                  <View style={s.mobileContinueButton}><Text style={s.mobileContinueButtonText}>{copy.open}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent}/></View>
-                  <Text style={s.mobileContinueMetaText}>{sessions.length} {copy.sessions}</Text>
-                </View>
-              </MotionPressable>
-            </GlassSurface>
-          ) : (
-            <GlassSurface style={s.mobileContinueShell} intensity={26} radius={23}>
-              <View style={s.mobileEmptyContinue}>
-                <View style={s.mobileContinueIcon}><Ionicons name="book-outline" size={21} color={c.accent}/></View>
-                <Text style={s.mobileContinueTitle}>{copy.first}</Text>
-                <Text style={s.mobileContinueSummary}>{copy.noRecentDesc}</Text>
-                <Pressable onPress={() => setCreateMenuOpen(true)} style={s.mobileContinueButton}><Text style={s.mobileContinueButtonText}>{copy.first}</Text><Ionicons name="arrow-forward" size={15} color={c.onAccent}/></Pressable>
-              </View>
-            </GlassSurface>
-          )}
-
-          <View style={s.mobileSectionHeading}>
-            <View><Text style={s.mobileSectionTitle}>{sv ? "Skapa ett studiepaket" : ar ? "أنشئ مجموعة دراسية" : "Create a study set"}</Text><Text style={s.mobileSectionHint}>{sv ? "Välj hur du vill börja" : "Start with your notes, text or photos"}</Text></View>
-            <Pressable onPress={() => setCreateMenuOpen(true)} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{sv ? "Alla sätt" : "All options"}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
-          </View>
-          <View style={s.mobileCreateGrid}>
-            <MotionPressable hoverLift disabled={busy} onPress={onScan} style={[s.mobileCreateCard,s.mobileCreateScan]}>
-              <View style={[s.mobileCreateIcon,{backgroundColor:dark?"rgba(22,127,166,0.20)":"#E3F2F8"}]}><Ionicons name="camera-outline" size={22} color="#167FA6"/></View>
-              <View style={s.mobileCreateCopy}><Text style={s.mobileCreateTitle}>{sv ? "Ta en bild" : "Take a picture"}</Text><Text style={s.mobileCreateDesc}>{sv ? "Skanna dina anteckningar med kameran" : "Scan your notes with the camera"}</Text></View>
-              <Ionicons name="arrow-forward" size={19} color="#167FA6"/>
-            </MotionPressable>
-            <MotionPressable hoverLift disabled={busy} onPress={onNotes} style={[s.mobileCreateCard,s.mobileCreateImport]}>
-              <View style={[s.mobileCreateIcon,{backgroundColor:dark?"rgba(32,191,192,0.18)":"#E1F6F2"}]}><Ionicons name="clipboard-outline" size={22} color="#159B98"/></View>
-              <View style={s.mobileCreateCopy}><Text style={s.mobileCreateTitle}>{sv ? "Klistra in text" : "Paste text"}</Text><Text style={s.mobileCreateDesc}>{sv ? "Förvandla anteckningar till studiematerial" : "Turn notes or copied text into study material"}</Text></View>
-              <Ionicons name="arrow-forward" size={19} color="#159B98"/>
-            </MotionPressable>
-            <MotionPressable hoverLift disabled={busy} onPress={onPhotos} style={[s.mobileCreateCard,s.mobileCreatePhotos]}>
-              <View style={[s.mobileCreateIcon,{backgroundColor:dark?"rgba(71,119,184,0.20)":"#EAF0FB"}]}><Ionicons name="images-outline" size={22} color="#4777B8"/></View>
-              <View style={s.mobileCreateCopy}><Text style={s.mobileCreateTitle}>{sv ? "Välj bilder" : "Choose photos"}</Text><Text style={s.mobileCreateDesc}>{sv ? "Importera sidor från ditt galleri" : "Import pages and screenshots from your gallery"}</Text></View>
-              <Ionicons name="arrow-forward" size={19} color="#4777B8"/>
-            </MotionPressable>
-          </View>
-
-          <GlassSurface style={s.mobileGoalShell} intensity={22} radius={19}>
-            <View style={s.mobileGoalCard}>
-              <View style={s.mobileGoalTop}>
-                <View style={s.mobileGoalIcon}><Ionicons name="flag-outline" size={17} color={c.accent}/></View>
-                <View style={s.mobileGoalCopy}><Text style={s.mobileGoalTitle}>{sv ? "Dagens mål" : ar ? "هدف اليوم" : "Today's goal"}</Text><Text style={s.mobileGoalSub}>{todaySessions >= dailyGoal ? copy.done : (dailyGoal - todaySessions) + " " + copy.left}</Text></View>
-                <Text style={s.mobileGoalCount}>{Math.min(todaySessions,dailyGoal)}<Text style={s.mobileGoalTotal}>/{dailyGoal}</Text></Text>
-              </View>
-              <View style={s.mobileGoalTrack}><View style={[s.mobileGoalFill,{width:percentWidth(Math.min(100,todaySessions/dailyGoal*100))}]}/></View>
-              <View style={s.mobileGoalFooter}><Text style={s.mobileGoalMeta}>🔥 {streak} {copy.streak}</Text><Text style={s.mobileGoalMeta}>{copy.level} {level.level} · {rank.title}</Text></View>
-            </View>
-          </GlassSurface>
-
-          <View style={s.mobileSectionHeading}>
-            <Text style={s.mobileSectionTitle}>{copy.recent}</Text>
-            {sessions.length > 0 ? <Pressable onPress={() => router.push("/library")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{copy.all}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable> : null}
-          </View>
-          <View style={s.mobileRecentCard}>
-            {sessions.length ? sessions.slice(0,3).map((item,index) => (
-              <Pressable key={item.id} onPress={() => openSession(item.id)} style={[s.mobileRecentRow,index===Math.min(sessions.length,3)-1&&s.mobileRecentLast]}>
-                <View style={s.mobileRecentIcon}><Ionicons name="layers-outline" size={17} color={c.accent}/></View>
-                <View style={s.mobileRecentCopy}><Text numberOfLines={1} style={s.mobileRecentTitle}>{item.topic || "Study set"}</Text><Text style={s.mobileRecentDate}>{new Date(item.createdAt).toLocaleDateString(locale,{month:"short",day:"numeric"})}</Text></View>
-                <Ionicons name="chevron-forward" size={17} color={c.subtle}/>
-              </Pressable>
-            )) : renderSampleGrid()}
-          </View>
-
-          <View style={s.mobileSectionHeading}>
-            <View><Text style={s.mobileSectionTitle}>{sv ? "AI för ditt lärande" : ar ? "أدوات الدراسة الذكية" : "AI for your learning"}</Text><Text style={s.mobileSectionHint}>{sv ? "Verktyg som hjälper dig framåt" : "A little help with your next study session"}</Text></View>
-            <Pressable onPress={() => router.push("/ai")} style={s.mobileSeeAll}><Text style={s.mobileSeeAllText}>{sv ? "Öppna AI" : "Open AI"}</Text><Ionicons name="chevron-forward" size={14} color={c.accent}/></Pressable>
-          </View>
-          <View style={s.mobileAIGrid}>
-            {aiFeatures.map(feature => (
-              <MotionPressable key={feature.route} hoverLift onPress={() => router.push(feature.route as any)} style={s.mobileAICard}>
-                <View style={[s.mobileAIIcon,{backgroundColor:feature.tone+"20",borderColor:feature.tone+"45"}]}><Ionicons name={feature.icon as any} size={21} color={feature.tone}/></View>
-                <View style={s.mobileAICopy}><Text numberOfLines={1} style={s.mobileAITitle}>{feature.title}</Text><Text numberOfLines={2} style={s.mobileAIDesc}>{feature.desc}</Text></View>
-                <View style={s.mobileAIArrow}><Ionicons name="arrow-forward" size={17} color={c.accent}/></View>
-              </MotionPressable>
-            ))}
-          </View>
-        </View>
+        <MobileHome
+          c={c}
+          language={language}
+          locale={locale}
+          sessions={sessions}
+          latestPreview={latest?.summary ? cleanPreview(latest.summary) : ""}
+          todaySessions={todaySessions}
+          dailyGoal={dailyGoal}
+          streak={streak}
+          level={level}
+          rankTitle={rank.title}
+          busy={busy}
+          onOpenSession={openSession}
+          onCreate={() => setCreateMenuOpen(true)}
+          onScan={onScan}
+          onNotes={onNotes}
+          onPhotos={onPhotos}
+          emptyLibrary={renderSampleGrid()}
+        />
       ) : (
         <>
       <View style={s.mainGrid}>

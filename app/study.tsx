@@ -1,7 +1,7 @@
 import { recordWeakTopicAttempt } from "../lib/weak-topic-mastery";
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import {useEffect,useMemo,useRef,useState} from "react";
-import {Animated,Easing,Pressable,SafeAreaView,ScrollView,Share,StyleSheet,View} from "react-native";
+import {Animated,Pressable,SafeAreaView,ScrollView,Share,StyleSheet,View} from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
@@ -14,6 +14,7 @@ import { useLanguage } from "../lib/language";
 import { supabase } from "../lib/supabase";
 import { awardXP, getLevel, loadGamification } from "../lib/gamification";
 import AdBanner from "../components/AdBanner";
+import StudyBuildScreen from "../components/StudyBuildScreen";
 import MarkdownText from "../components/MarkdownText";
 import DailyAIUsage from "../components/DailyAIUsage";
 import { hasPlusFeature, loadPlusEntitlement, NO_PLUS_ENTITLEMENT, type PlusEntitlement } from "../lib/plus";
@@ -48,14 +49,12 @@ export default function Study(){
  const questionMotion=useRef(new Animated.Value(1)).current;
  const feedbackMotion=useRef(new Animated.Value(0)).current;
  const revealMotion=useRef(new Animated.Value(0)).current;
- const loadingPulse=useRef(new Animated.Value(0)).current;
  useEffect(()=>{modeMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(modeMotion,{toValue:1,friction:8,tension:100,useNativeDriver:true}).start();},[mode,modeMotion,motionEnabled]);
  useEffect(()=>{matchMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(matchMotion,{toValue:1,friction:7,tension:130,useNativeDriver:true}).start();},[matchSelected,matchSolved,matchMotion,motionEnabled]);
  useEffect(()=>{flashMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(flashMotion,{toValue:1,friction:7,tension:130,useNativeDriver:true}).start();},[card,showAnswer,flashMotion,motionEnabled]);
  useEffect(()=>{questionMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(questionMotion,{toValue:1,friction:8,tension:110,useNativeDriver:true}).start();},[quizIndex,testIndex,questionMotion,motionEnabled]);
  useEffect(()=>{feedbackMotion.setValue(motionEnabled?0:1);if(motionEnabled&&selected!==null)Animated.spring(feedbackMotion,{toValue:1,friction:7,tension:120,useNativeDriver:true}).start();},[selected,feedbackMotion,motionEnabled]);
  useEffect(()=>{revealMotion.setValue(motionEnabled?0:1);if(motionEnabled&&showTestAnswer)Animated.spring(revealMotion,{toValue:1,friction:7,tension:115,useNativeDriver:true}).start();},[showTestAnswer,revealMotion,motionEnabled]);
- useEffect(()=>{if(!motionEnabled){loadingPulse.setValue(0);return;}const pulse=Animated.loop(Animated.sequence([Animated.timing(loadingPulse,{toValue:1,duration:900,easing:Easing.inOut(Easing.ease),useNativeDriver:true}),Animated.timing(loadingPulse,{toValue:0,duration:900,easing:Easing.inOut(Easing.ease),useNativeDriver:true})]));pulse.start();return()=>pulse.stop();},[loadingPulse,motionEnabled]);
  useEffect(()=>{let active=true;loadPlusEntitlement().then(value=>{if(active)setPlusAccess(value)}).catch(()=>{});return()=>{active=false};},[]);
  useEffect(()=>{let active=true;const day=new Date().toISOString().slice(0,10);AsyncStorage.getItem("snapstudy:energy:v1").then(raw=>{if(!active)return;const saved=raw?JSON.parse(raw):null;if(saved?.day===day){setHearts(typeof saved.hearts==="number"?saved.hearts:5);setStamina(typeof saved.stamina==="number"?saved.stamina:100);}}).catch(()=>{});return()=>{active=false};},[]);
  useEffect(()=>{if(!focusRunning)return;const timer=setInterval(()=>setFocusSeconds(v=>Math.max(0,v-1)),1000);return()=>clearInterval(timer);},[focusRunning]);
@@ -200,7 +199,7 @@ export default function Study(){
  const modeIcons:Record<Mode,React.ComponentProps<typeof Ionicons>["name"]>={speed:"flash-outline",matching:"git-compare-outline",summary:"sparkles-outline",flashcards:"copy-outline",quiz:"checkmark-circle-outline",test:"document-text-outline",concepts:"bulb-outline",written:"create-outline",cloze:"text-outline",plan:"calendar-outline",teach:"chatbubble-ellipses-outline",focus:"timer-outline"};
  const modeLabel=(m:Mode)=>m==="test"?t("practiceTest"):m==="concepts"?t("keyConcepts"):m==="written"?(language==="sv"?"Skrivsvar":"Written practice"):m==="cloze"?(language==="sv"?"Fyll i luckor":"Fill the blanks"):m==="matching"?(language==="sv"?"Matcha par":language==="ar"?"طابق الأزواج":"Match pairs"):m==="speed"?(language==="sv"?"Snabbquiz":language==="ar"?"تحدي السرعة":"Speed round"):m==="plan"?t("studyPlan"):m==="teach"?t("teachBack"):m==="focus"?t("focusTimer"):m==="summary"?t("summary"):m==="flashcards"?t("flashcards"):m==="quiz"?t("quiz"):m;
  if(error)return <SafeAreaView style={s.safe}><View style={s.center}><Text style={s.title}>{t("couldntAnalyze")}</Text><Text style={s.error}>{error}</Text><Text style={s.muted}>{t("checkConnection")}</Text><DailyAIUsage key={usageVersion}/><Pressable style={s.button} onPress={()=>{setError("");setData(null);setRetryCount(v=>v+1);}}><Ionicons name="refresh" size={16} color={c.onAccent}/><Text style={s.buttonText}>{language==="sv"?"Försök igen":"Retry"}</Text></Pressable><Pressable style={s.secondaryBtn} onPress={()=>router.replace("/history")}><Text style={s.btnText}>{t("backHome")}</Text></Pressable></View></SafeAreaView>;
- if(!data)return <SafeAreaView style={s.loadingScreen}><View pointerEvents="none" style={s.glowOne}/><View pointerEvents="none" style={s.glowTwo}/><View style={s.loadingContent}><Animated.View style={[s.loadingLogo,{transform:[{scale:loadingPulse.interpolate({inputRange:[0,1],outputRange:[0.94,1.06]})}]}]}><Ionicons name="sparkles" size={34} color="#FFFFFF"/></Animated.View><Text style={s.loadingBrand}>SNAPSTUDY</Text><Text style={s.loadingTitle}>{language==="sv"?"Gör dina anteckningar till något magiskt":language==="ar"?"نحوّل ملاحظاتك إلى شيء رائع":"Turning your notes into magic"}</Text><Text style={s.loadingSubtitle}>{progressSteps[progressIndex]}…</Text><View style={s.loadingSteps}>{progressSteps.map((step,i)=><View key={step} style={s.loadingStep}><Ionicons name={i<progressIndex?"checkmark-circle":i===progressIndex?"sync-circle":"ellipse-outline"} size={15} color={i<=progressIndex?"#167FA6":"#A9B6C7"}/><Text style={[s.loadingStepText,{color:i<=progressIndex?"#40536B":"#91A0B4"}]}>{step}</Text></View>)}</View><Text style={s.loadingFoot}>{t("readingNotes")}</Text></View></SafeAreaView>;
+ if(!data)return <StudyBuildScreen steps={progressSteps} index={progressIndex} language={language} hint={t("readingNotes")}/>;
  return <SafeAreaView style={[s.safe,{direction:language==="ar"?"rtl":"ltr"}]}><View style={{paddingHorizontal:16,paddingTop:8}}><DailyAIUsage key={usageVersion} /></View><Animated.ScrollView style={{flex:1,opacity:modeMotion,transform:[{translateY:modeMotion.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
   <Pressable onPress={()=>router.replace("/")}><Text style={s.back}>{t("newScan")}</Text></Pressable>
   <Text style={s.eyebrow}>{t("studySession")}</Text><Text style={s.title}>{data.topic}</Text>
