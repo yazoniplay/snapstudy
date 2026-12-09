@@ -15,11 +15,11 @@ export function springConfig(response: number, dampingFraction: number) {
 
 export const spring = {
   /** Taps, toggles and small state changes. Fast, barely any overshoot. */
-  snappy: springConfig(0.32, 0.86),
+  snappy: springConfig(0.22, 0.86),
   /** Screens, sheets and layout changes. Settles cleanly with no bounce. */
-  smooth: springConfig(0.48, 1),
+  smooth: springConfig(0.30, 1),
   /** Entrances that should feel alive: logos, rewards, first appearance. */
-  bouncy: springConfig(0.55, 0.68),
+  bouncy: springConfig(0.36, 0.72),
 } as const;
 
 export type SpringName = keyof typeof spring;
