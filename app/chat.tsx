@@ -1,7 +1,7 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useScrollToEndOnKeyboard } from "../components/KeyboardLift";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as ImagePicker from "expo-image-picker";
@@ -157,7 +157,7 @@ export default function Chat() {
       <Pressable style={s.headerAction} onPress={()=>Alert.alert("Chat safety","Only chat with people you know. You can remove this friend from the Friends screen.")}><Ionicons name="shield-checkmark-outline" size={20} color={c.accent}/></Pressable>
     </LinearGradient>
     <View style={s.studyTools}><Pressable style={s.studyTool} onPress={()=>router.push("/focus")}><View style={s.studyToolIcon}><Ionicons name="timer-outline" size={16} color={c.accent}/></View><Text style={s.studyToolText}>Focus session</Text><Ionicons name="chevron-forward" size={14} color={c.subtle}/></Pressable><Pressable style={s.studyTool} onPress={()=>router.replace("/")}><View style={[s.studyToolIcon,{backgroundColor:"#F4A26120"}]}><Ionicons name="sparkles-outline" size={16} color="#E6A15B"/></View><Text style={s.studyToolText}>Make a study set</Text><Ionicons name="chevron-forward" size={14} color={c.subtle}/></Pressable></View>
-    <KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={0}>
+    <View style={{flex:1}}>
       <ScrollView ref={scrollRef} contentContainerStyle={s.messageList} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>scrollRef.current?.scrollToEnd({animated:true})}>
         <View style={s.chatNotice}><View style={s.noticeIcon}><Ionicons name="lock-closed" size={12} color={c.accent}/></View><View><Text style={s.noticeTitle}>YOUR PRIVATE STUDY SPACE</Text><Text style={s.noticeText}>Chat, share notes and learn together.</Text></View></View>
         {loading ? <ActivityIndicator color={c.accent} style={{marginTop:40}}/> : messages.length===0 ? <View style={s.empty}><Text style={s.emptyEmoji}>💬</Text><Text style={s.emptyTitle}>Say hey to {friendName.split(" ")[0]}!</Text><Text style={s.emptyText}>Share a question, send a note photo, or drop a little gift.</Text></View> : messages.map(message=>{
