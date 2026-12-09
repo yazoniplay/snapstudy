@@ -7,6 +7,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-cont
 import SidebarNav from "../components/SidebarNav";
 import MessageNotification from "../components/MessageNotification";
 import XPRewardSplash from "../components/XPRewardSplash";
+import StreakMilestoneSplash from "../components/StreakMilestoneSplash";
 import { ThemeProvider, useTheme } from "../lib/theme";
 import { LanguageProvider, useLanguage } from "../lib/language";
 import { LocalizedText as Text } from "../components/LocalizedText";
@@ -110,6 +111,7 @@ function AppStack() {
       ) : null}
       <MessageNotification />
       <XPRewardSplash />
+      <StreakMilestoneSplash />
     </View>
   );
 }
