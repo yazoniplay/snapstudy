@@ -2,7 +2,7 @@ import React from "react";
 import { Keyboard, Text } from "react-native";
 import { render } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import KeyboardLift, { keyboardOverlap } from "../../components/KeyboardLift";
+import KeyboardLift, { inputResidual, keyboardOverlap } from "../../components/KeyboardLift";
 
 describe("keyboardOverlap", () => {
   it("returns how much of the view the keyboard covers", () => {
@@ -17,6 +17,22 @@ describe("keyboardOverlap", () => {
 
   it("falls back to the keyboard height when the view could not be measured", () => {
     expect(keyboardOverlap(0, 0, 500, 300)).toBe(300);
+  });
+});
+
+describe("inputResidual", () => {
+  it("asks for more lift when the focused input is still under the keyboard", () => {
+    // keyboard reported at 500, 24 nav bar, 14 gap: input must end above 462
+    expect(inputResidual(480, 500, 24)).toBe(18);
+  });
+
+  it("asks for nothing when the input already clears the keyboard", () => {
+    expect(inputResidual(440, 500, 24)).toBe(0);
+    expect(inputResidual(462, 500, 24)).toBe(0);
+  });
+
+  it("ignores a negative navigation inset", () => {
+    expect(inputResidual(500, 500, -10)).toBe(14);
   });
 });
 
