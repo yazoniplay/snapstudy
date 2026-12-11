@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import AICoach from "../../app/ai-coach";
 import { LanguageProvider } from "../../lib/language";
 
@@ -43,19 +43,22 @@ describe("AI coach", () => {
   });
   afterEach(() => jest.clearAllMocks());
 
-  it("shows the study-set context and starter prompts once consent is given", async () => {
+  it("shows the orb prompt and the study set once consent is given", async () => {
     renderCoach();
-    expect(await screen.findByText("Hey! What shall we learn?")).toBeTruthy();
-    expect(screen.getByText("Explain Photosynthesis simply")).toBeTruthy();
+    expect(await screen.findByText("Tap the mic and ask anything")).toBeTruthy();
+    expect(screen.getAllByText("Photosynthesis").length).toBeGreaterThan(0);
   });
 
-  it("sends a typed question and renders the written answer", async () => {
+  it("has no text input: the coach is voice only", async () => {
     renderCoach();
-    fireEvent.changeText(await screen.findByPlaceholderText("Ask your coach…"), "What is a chloroplast?");
-    fireEvent.press(screen.getByLabelText("Send"));
-    expect(await screen.findByText("What is a chloroplast?")).toBeTruthy();
-    await waitFor(() => expect(screen.getByText(/Plants turn light into sugar/)).toBeTruthy());
-    const call = mockInvoke.mock.calls.find(([name]) => name === "study-chat");
-    expect(call?.[1].body.feature).toBe("ai_coach");
+    await screen.findByText("Tap the mic and ask anything");
+    expect(screen.queryByPlaceholderText("Ask your coach…")).toBeNull();
+    expect(screen.getByLabelText("Speak to your coach")).toBeTruthy();
+  });
+
+  it("asks for a voice before the first question when none is saved", async () => {
+    renderCoach();
+    await screen.findByText("Tap the mic and ask anything");
+    expect(await screen.findByText("Choose a voice")).toBeTruthy();
   });
 });

@@ -1,5 +1,5 @@
-import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
-import {ActivityIndicator,Animated,Modal,Platform,ScrollView,StyleSheet,TextInput,View} from "react-native";
+import {useCallback,useEffect,useRef,useState} from "react";
+import {ActivityIndicator,Animated,Easing,Modal,Platform,ScrollView,StyleSheet,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {router} from "expo-router";
@@ -17,10 +17,11 @@ import {useLanguage} from "../lib/language";
 
 type Message={role:"user"|"assistant";content:string};
 type CoachVoice={id:string;name:string;style:string;gender:"Feminine"|"Masculine";initials:string;accent:string};
-type IconName=keyof typeof Ionicons.glyphMap;
+type OrbState="idle"|"listening"|"thinking"|"speaking";
 const VOICE_ACCENTS=["#20BFC0","#167FA6","#4777B8","#79C9B6"];
 const COACH_CONSENT_VERSION="2026-12-01-v2";
 const BAR_DURATIONS=[420,560,360,620,480];
+const ORB=148;
 
 async function getFunctionErrorMessage(error:any,fallback:string){
  const response=error?.context;
@@ -34,44 +35,53 @@ async function getFunctionErrorMessage(error:any,fallback:string){
  return typeof error?.message==="string"&&error.message.trim()?error.message:fallback;
 }
 
-/** Springs a conversation item into place when it first appears. */
-function Rise({children,align}:{children:ReactNode;align:"flex-start"|"flex-end"}){
+/**
+ * The coach's voice, drawn as a single orb. Rings ripple outward while someone is talking,
+ * the core swells with the voice, and the bars inside it are the sound wave.
+ * Everything animates transform/opacity only, so it runs on the native driver.
+ */
+function VoiceOrb({state,color,onColor}:{state:OrbState;color:string;onColor:string}){
  const reduced=useReducedMotion();
- const value=useRef(new Animated.Value(reduced?1:0)).current;
- useEffect(()=>{if(reduced){value.setValue(1);return;}springTo(value,1,"snappy").start();},[reduced,value]);
- return <Animated.View style={{alignSelf:align,maxWidth:"88%",opacity:value,transform:[{translateY:value.interpolate({inputRange:[0,1],outputRange:[14,0]})},{scale:value.interpolate({inputRange:[0,1],outputRange:[.97,1]})}]}}>{children}</Animated.View>;
-}
-
-/** Five bars that move while the coach is listening or speaking and rest otherwise. */
-function WaveBars({active,color}:{active:boolean;color:string}){
- const reduced=useReducedMotion();
- const bars=useRef(BAR_DURATIONS.map(()=>new Animated.Value(.3))).current;
+ const active=state==="listening"||state==="speaking";
+ const breathe=useRef(new Animated.Value(0)).current;
+ const spin=useRef(new Animated.Value(0)).current;
+ const rings=useRef([0,1,2].map(()=>new Animated.Value(0))).current;
+ const bars=useRef(BAR_DURATIONS.map(()=>new Animated.Value(.22))).current;
  useEffect(()=>{
-  if(!active||reduced){bars.forEach(bar=>springTo(bar,.3,"smooth").start());return;}
-  const loops=bars.map((bar,i)=>Animated.loop(Animated.sequence([Animated.timing(bar,{toValue:1,duration:BAR_DURATIONS[i],useNativeDriver:true}),Animated.timing(bar,{toValue:.25,duration:BAR_DURATIONS[i],useNativeDriver:true})])));
-  loops.forEach(loop=>loop.start());
-  return()=>loops.forEach(loop=>loop.stop());
+  if(reduced){breathe.setValue(0);return;}
+  const half=state==="speaking"?380:state==="listening"?520:state==="thinking"?700:1800;
+  const loop=Animated.loop(Animated.sequence([Animated.timing(breathe,{toValue:1,duration:half,useNativeDriver:true}),Animated.timing(breathe,{toValue:0,duration:half,useNativeDriver:true})]));
+  loop.start();return()=>loop.stop();
+ },[state,reduced,breathe]);
+ useEffect(()=>{
+  if(reduced||state!=="thinking"){spin.setValue(0);return;}
+  const loop=Animated.loop(Animated.timing(spin,{toValue:1,duration:1500,easing:Easing.linear,useNativeDriver:true}));
+  loop.start();return()=>loop.stop();
+ },[state,reduced,spin]);
+ useEffect(()=>{
+  if(!active||reduced){rings.forEach(ring=>ring.setValue(0));return;}
+  const loops=rings.map((ring,i)=>Animated.loop(Animated.sequence([Animated.delay(i*800),Animated.timing(ring,{toValue:1,duration:2400,easing:Easing.out(Easing.quad),useNativeDriver:true}),Animated.delay((2-i)*800)])));
+  loops.forEach(loop=>loop.start());return()=>loops.forEach(loop=>loop.stop());
+ },[active,reduced,rings]);
+ useEffect(()=>{
+  if(!active||reduced){bars.forEach(bar=>springTo(bar,.22,"smooth").start());return;}
+  const loops=bars.map((bar,i)=>Animated.loop(Animated.sequence([Animated.timing(bar,{toValue:1,duration:BAR_DURATIONS[i],easing:Easing.inOut(Easing.quad),useNativeDriver:true}),Animated.timing(bar,{toValue:.2,duration:BAR_DURATIONS[i],easing:Easing.inOut(Easing.quad),useNativeDriver:true})])));
+  loops.forEach(loop=>loop.start());return()=>loops.forEach(loop=>loop.stop());
  },[active,reduced,bars]);
- return <View style={{flexDirection:"row",alignItems:"center",gap:4,height:28}}>{bars.map((bar,i)=><Animated.View key={i} style={{width:4,height:28,borderRadius:2,backgroundColor:color,transform:[{scaleY:bar}]}}/>)}</View>;
-}
-
-/** Three dots that rise in turn while the coach is thinking. */
-function ThinkingDots({color}:{color:string}){
- const reduced=useReducedMotion();
- const dots=useRef([0,1,2].map(()=>new Animated.Value(0))).current;
- useEffect(()=>{
-  if(reduced)return;
-  const loops=dots.map((dot,i)=>Animated.loop(Animated.sequence([Animated.delay(i*140),springTo(dot,1,"snappy"),springTo(dot,0,"snappy"),Animated.delay((2-i)*140+300)])));
-  loops.forEach(loop=>loop.start());
-  return()=>loops.forEach(loop=>loop.stop());
- },[reduced,dots]);
- return <View style={{flexDirection:"row",gap:5,height:14,alignItems:"flex-end"}}>{dots.map((dot,i)=><Animated.View key={i} style={{width:7,height:7,borderRadius:4,backgroundColor:color,opacity:reduced?.7:dot.interpolate({inputRange:[0,1],outputRange:[.4,1]}),transform:[{translateY:dot.interpolate({inputRange:[0,1],outputRange:[0,-5]})}]}}/>)}</View>;
+ const swell=state==="speaking"?.1:state==="listening"?.07:state==="thinking"?.03:.035;
+ return <View style={{width:ORB*2.1,height:ORB*2.1,alignItems:"center",justifyContent:"center"}} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+  {rings.map((ring,i)=><Animated.View key={i} style={{position:"absolute",width:ORB,height:ORB,borderRadius:ORB/2,borderWidth:1.5,borderColor:color,opacity:ring.interpolate({inputRange:[0,.15,1],outputRange:[0,.4,0]}),transform:[{scale:ring.interpolate({inputRange:[0,1],outputRange:[1,2]})}]}}/>)}
+  <Animated.View style={{width:ORB,height:ORB,borderRadius:ORB/2,backgroundColor:color,alignItems:"center",justifyContent:"center",opacity:state==="idle"?.9:1,transform:[{scale:breathe.interpolate({inputRange:[0,1],outputRange:[1-swell/2,1+swell]})}]}}>
+   <View style={{flexDirection:"row",alignItems:"center",gap:6,height:64}}>{bars.map((bar,i)=><Animated.View key={i} style={{width:7,height:64,borderRadius:4,backgroundColor:onColor,opacity:.95,transform:[{scaleY:bar}]}}/>)}</View>
+  </Animated.View>
+  {state==="thinking"?<Animated.View style={{position:"absolute",width:ORB+26,height:ORB+26,transform:[{rotate:spin.interpolate({inputRange:[0,1],outputRange:["0deg","360deg"]})}]}}><View style={{alignSelf:"center",width:10,height:10,borderRadius:5,backgroundColor:color}}/></Animated.View>:null}
+ </View>;
 }
 
 export default function AICoach(){
  const {colors:c}=useTheme();const {language}=useLanguage();const sv=language==="sv";const s=styles(c);
  const [weak,setWeak]=useState<any[]>([]);const [sessions,setSessions]=useState<any[]>([]);const [selectedSessionId,setSelectedSessionId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [consentLoaded,setConsentLoaded]=useState(false);const [consentAccepted,setConsentAccepted]=useState(false);const [includeSessionTopics,setIncludeSessionTopics]=useState(false);const [consentSaving,setConsentSaving]=useState(false);const [consentError,setConsentError]=useState("");
- const [listening,setListening]=useState(false);const [speaking,setSpeaking]=useState(false);const [busy,setBusy]=useState(false);const [progressIndex,setProgressIndex]=useState(0);const [lastPrompt,setLastPrompt]=useState("");const [error,setError]=useState("");const [heard,setHeard]=useState("");const [draft,setDraft]=useState("");
+ const [listening,setListening]=useState(false);const [speaking,setSpeaking]=useState(false);const [busy,setBusy]=useState(false);const [progressIndex,setProgressIndex]=useState(0);const [lastPrompt,setLastPrompt]=useState("");const [error,setError]=useState("");const [heard,setHeard]=useState("");
  const [voices,setVoices]=useState<CoachVoice[]>([]);const [voicesLoading,setVoicesLoading]=useState(true);const [voiceLoadError,setVoiceLoadError]=useState("");const [selectedVoice,setSelectedVoice]=useState("");const [voiceModal,setVoiceModal]=useState(false);const [voiceConfirmed,setVoiceConfirmed]=useState(false);const [previewing,setPreviewing]=useState<string|null>(null);
  const sound=useRef<Audio.Sound|null>(null);const messagesRef=useRef<Message[]>([]);const scrollRef=useRef<ScrollView>(null);
  useEffect(()=>{messagesRef.current=messages;},[messages]);
@@ -100,21 +110,16 @@ export default function AICoach(){
  useSpeechRecognitionEvent("end",()=>setListening(false));
  useSpeechRecognitionEvent("error",event=>{setListening(false);if(event.error!=="aborted")setError(event.message||"Microphone unavailable. Check permissions and try again.");});
  const stopAudio=()=>{sound.current?.stopAsync().catch(()=>{});setSpeaking(false);};
- const toggleMic=async()=>{if(!voiceConfirmed){setVoiceModal(true);return;}if(listening){ExpoSpeechRecognitionModule.stop();return;}if(busy||speaking)return;await sound.current?.stopAsync().catch(()=>{});setSpeaking(false);await startListening();};
- const send=()=>{const text=draft.trim();if(!text||busy)return;stopAudio();setDraft("");void ask(text,false);};
+ const toggleMic=async()=>{if(!voiceConfirmed){setVoiceModal(true);return;}if(listening){ExpoSpeechRecognitionModule.stop();return;}if(speaking){stopAudio();return;}if(busy)return;await sound.current?.stopAsync().catch(()=>{});setSpeaking(false);await startListening();};
  const saveCoachConsent=async(accepted:boolean,sessionTopics=false)=>{setConsentSaving(true);setConsentError("");try{const {data:{user},error:authError}=await supabase.auth.getUser();if(authError)throw authError;if(!user)throw new Error("Please sign in again before saving your privacy choice.");const {data,error}=await supabase.rpc("save_ai_coach_consent",{p_accepted:accepted,p_session_topics_opt_in:accepted&&sessionTopics,p_version:COACH_CONSENT_VERSION});if(error)throw error;if(data!==true)throw new Error("Your privacy choice was not saved. Refresh SnapStudy and try again.");setConsentAccepted(accepted);setIncludeSessionTopics(accepted&&sessionTopics);setConsentError("");if(!accepted)router.back();}catch(e:any){setConsentError(e?.message||"Could not save your consent choice. Please try again.");}finally{setConsentSaving(false);}};
 
  const activeVoice=voices.find(v=>v.id===selectedVoice)||voices[0];
- const voiceActive=listening||speaking;
  const selectedTopic=includeSessionTopics?sessions.find(item=>item.id===selectedSessionId)?.topic||"":"";
- const firstWeak=weak.length?(typeof weak[0]==="string"?weak[0]:weak[0]?.topic||weak[0]?.title||""):"";
- const starters:{icon:IconName;text:string}[]=[
-  selectedTopic?{icon:"albums-outline",text:sv?`Förklara ${selectedTopic} enkelt`:`Explain ${selectedTopic} simply`}:{icon:"bulb-outline",text:sv?"Förklara ett svårt begrepp enkelt":"Explain a hard concept simply"},
-  selectedTopic?{icon:"help-circle-outline",text:sv?`Fråga ut mig på ${selectedTopic}`:`Quiz me on ${selectedTopic}`}:{icon:"help-circle-outline",text:sv?"Fråga ut mig på det jag pluggar":"Quiz me on what I'm studying"},
-  firstWeak?{icon:"trending-up-outline",text:sv?`Hjälp mig med ${firstWeak}`:`Help me with ${firstWeak}`}:{icon:"calendar-outline",text:sv?"Gör en studieplan för i morgon":"Plan my study session for tomorrow"},
- ];
- const voiceLabel=listening?(sv?"Lyssnar…":"Listening…"):(sv?"Coachen pratar":"Coach is speaking");
-
+ const orbState:OrbState=listening?"listening":busy?"thinking":speaking?"speaking":"idle";
+ const lastReply=[...messages].reverse().find(m=>m.role==="assistant")?.content||"";
+ const lastQuestion=[...messages].reverse().find(m=>m.role==="user")?.content||"";
+ const stateLabel={idle:messages.length?(sv?"Tryck för att fråga igen":"Tap to ask another question"):(sv?"Tryck på mikrofonen och fråga vad som helst":"Tap the mic and ask anything"),listening:sv?"Jag lyssnar":"Listening",thinking:sv?"Tänker":"Thinking",speaking:sv?"Coachen pratar":"Coach is speaking"}[orbState];
+ const stateHint=listening?(heard||(sv?"Säg din fråga":"Say your question")):busy?progressMessages[progressIndex]:speaking?"":lastQuestion;
  return <SafeAreaView edges={Platform.OS==="ios"?["top","left","right","bottom"]:["left","right","bottom"]} style={s.safe}>
   <View style={s.header}>
    <SpringPressable onPress={()=>router.back()} accessibilityRole="button" accessibilityLabel={sv?"Tillbaka":"Back"} style={s.iconButton}><Ionicons name="chevron-back" size={22} color={c.text}/></SpringPressable>
@@ -127,42 +132,21 @@ export default function AICoach(){
    </SpringPressable>
   </View>
 
-  <ScrollView ref={scrollRef} style={s.flex} contentContainerStyle={s.conversation} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-   <DailyAIUsage />
-   {sessions.length>0?<View style={s.studySets}>
-    <Text style={s.sectionLabel}>{sv?"Studiepaket för coachen":"Study set for this session"}</Text>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>{sessions.map(item=>{const active=selectedSessionId===item.id;return <SpringPressable key={item.id} onPress={()=>setSelectedSessionId(item.id)} pressScale={0.96} style={[s.chip,active&&s.chipActive]}><Text numberOfLines={1} style={[s.chipText,active&&s.chipTextActive]}>{item.topic}</Text></SpringPressable>;})}</ScrollView>
-   </View>:null}
+  <DailyAIUsage />
+  {sessions.length>0?<View style={s.studySets}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>{sessions.map(item=>{const active=selectedSessionId===item.id;return <SpringPressable key={item.id} onPress={()=>setSelectedSessionId(item.id)} pressScale={0.96} style={[s.chip,active&&s.chipActive]}><Text numberOfLines={1} style={[s.chipText,active&&s.chipTextActive]}>{item.topic}</Text></SpringPressable>;})}</ScrollView></View>:null}
 
-   {messages.length===0&&!busy&&!heard?<View style={s.empty}>
-    <View style={s.emptyMark}><Ionicons name="sparkles" size={24} color={c.accent}/></View>
-    <Text style={s.emptyTitle}>{sv?"Hej! Vad ska vi lära oss?":"Hey! What shall we learn?"}</Text>
-    <Text style={s.emptySub}>{sv?"Fråga med rösten eller skriv. Coachen känner till dina svaga ämnen.":"Ask with your voice or type. Your coach knows your weak topics."}</Text>
-    <View style={s.starters}>{starters.map(item=><SpringPressable key={item.text} onPress={()=>void ask(item.text,false)} pressScale={0.98} style={s.starter}><View style={s.starterIcon}><Ionicons name={item.icon} size={18} color={c.accent}/></View><Text numberOfLines={2} style={s.starterText}>{item.text}</Text><Ionicons name="arrow-forward" size={15} color={c.subtle}/></SpringPressable>)}</View>
-   </View>:null}
+  <View style={s.stage}>
+   <VoiceOrb state={orbState} color={c.accent} onColor={c.onAccent}/>
+   <Text style={s.stateLabel} accessibilityLiveRegion="polite">{stateLabel}</Text>
+   {stateHint?<Text numberOfLines={2} style={s.stateHint}>{stateHint}</Text>:null}
+  </View>
 
-   {messages.map((message,index)=>message.role==="assistant"
-    ?<Rise key={index} align="flex-start"><View style={s.assistantRow}><View style={s.avatar}><Ionicons name="sparkles" size={14} color={c.accent}/></View><View style={s.assistantBubble}><MarkdownText>{message.content}</MarkdownText></View></View></Rise>
-    :<Rise key={index} align="flex-end"><View style={s.userBubble}><Text style={s.userText}>{message.content}</Text></View></Rise>)}
+  {lastReply?<ScrollView ref={scrollRef} style={s.captionScroll} contentContainerStyle={s.captionContent} showsVerticalScrollIndicator={false}><View style={[s.caption,busy&&{opacity:.5}]}><MarkdownText>{lastReply}</MarkdownText></View></ScrollView>:null}
 
-   {heard?<Rise align="flex-end"><View style={[s.userBubble,s.heardBubble]}><Text style={s.userText}>{heard}</Text></View></Rise>:null}
-   {busy?<Rise align="flex-start"><View style={s.assistantRow}><View style={s.avatar}><Ionicons name="sparkles" size={14} color={c.accent}/></View><View style={[s.assistantBubble,s.thinking]}><ThinkingDots color={c.accent}/><Text style={s.thinkingText}>{progressMessages[progressIndex]}</Text></View></View></Rise>:null}
+  {error?<View style={s.errorBox}><Ionicons name="alert-circle-outline" size={17} color={c.danger}/><View style={{flex:1}}><Text style={s.errorText}>{error}</Text>{lastPrompt&&!busy?<SpringPressable onPress={()=>void ask(lastPrompt)} style={s.retry}><Ionicons name="refresh" size={14} color={c.accent}/><Text style={s.retryText}>{sv?"Försök igen":"Try again"}</Text></SpringPressable>:null}</View></View>:null}
 
-   {error?<View style={s.errorBox}><Ionicons name="alert-circle-outline" size={17} color={c.danger}/><View style={{flex:1}}><Text style={s.errorText}>{error}</Text>{lastPrompt&&!busy?<SpringPressable onPress={()=>void ask(lastPrompt,false)} style={s.retry}><Ionicons name="refresh" size={14} color={c.accent}/><Text style={s.retryText}>{sv?"Försök igen":"Try again"}</Text></SpringPressable>:null}</View></View>:null}
-  </ScrollView>
-
-  {voiceActive?<View style={s.voiceStrip}>
-   <WaveBars active color={c.accent}/>
-   <Text style={s.voiceStripText}>{voiceLabel}</Text>
-   <SpringPressable onPress={()=>{if(listening)ExpoSpeechRecognitionModule.stop();else stopAudio();}} accessibilityRole="button" style={s.stopButton}><Ionicons name="stop" size={13} color={c.text}/><Text style={s.stopText}>{listening?(sv?"Klar":"Done"):(sv?"Stoppa":"Stop")}</Text></SpringPressable>
-  </View>:null}
-
-  <View style={s.composer}>
-   <View style={s.inputWrap}>
-    <TextInput value={draft} onChangeText={setDraft} placeholder={sv?"Fråga din coach…":"Ask your coach…"} placeholderTextColor={c.subtle} multiline style={s.input} editable={!busy}/>
-   </View>
-   {draft.trim()?<SpringPressable onPress={send} disabled={busy} accessibilityRole="button" accessibilityLabel={sv?"Skicka":"Send"} style={s.roundButton}><Ionicons name="arrow-up" size={20} color={c.onAccent}/></SpringPressable>
-    :<SpringPressable onPress={()=>void toggleMic()} disabled={busy||(speaking&&!listening)} accessibilityRole="button" accessibilityLabel={listening?(sv?"Sluta lyssna":"Stop listening"):(sv?"Prata med coachen":"Speak to your coach")} style={[s.roundButton,(busy||(speaking&&!listening))&&{opacity:.5}]}><Ionicons name={listening?"stop":"mic"} size={20} color={c.onAccent}/></SpringPressable>}
+  <View style={s.controls}>
+   <SpringPressable onPress={()=>void toggleMic()} disabled={busy} accessibilityRole="button" accessibilityLabel={listening?(sv?"Sluta lyssna":"Stop listening"):speaking?(sv?"Stoppa coachen":"Stop the coach"):(sv?"Prata med coachen":"Speak to your coach")} style={[s.micButton,busy&&{opacity:.5}]}><Ionicons name={listening||speaking?"stop":"mic"} size={28} color={c.onAccent}/></SpringPressable>
   </View>
 
   <Modal visible={voiceModal} transparent animationType="fade" onRequestClose={()=>{if(voiceConfirmed)setVoiceModal(false);}}>
@@ -209,25 +193,16 @@ const styles=(c:ThemeColors)=>StyleSheet.create({
  iconButton:{width:40,height:40,borderRadius:13,alignItems:"center",justifyContent:"center",backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
  headerTitleWrap:{flex:1,minWidth:0},headerTitle:{fontSize:18,fontWeight:"800",letterSpacing:-.3,color:c.text},headerSub:{fontSize:12,color:c.muted,marginTop:2},
  voiceChip:{flexDirection:"row",alignItems:"center",gap:6,height:40,maxWidth:130,paddingHorizontal:12,borderRadius:13,backgroundColor:c.accentSoft},voiceChipText:{fontSize:13,fontWeight:"700",color:c.text,flexShrink:1},
- conversation:{flexGrow:1,width:"100%",maxWidth:720,alignSelf:"center",paddingHorizontal:16,paddingTop:14,paddingBottom:18,gap:12},
- studySets:{gap:7},sectionLabel:{fontSize:12,fontWeight:"700",color:c.muted},chipRow:{gap:8,paddingRight:8},
+ emptyMark:{width:52,height:52,borderRadius:17,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft,marginBottom:6},
+ studySets:{paddingVertical:10},chipRow:{gap:8,paddingHorizontal:16},
  chip:{maxWidth:220,paddingHorizontal:14,paddingVertical:9,borderRadius:12,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},chipActive:{backgroundColor:c.accentSoft,borderColor:c.accent},chipText:{fontSize:13,fontWeight:"700",color:c.muted},chipTextActive:{color:c.text},
- empty:{alignItems:"center",paddingTop:22,gap:8},emptyMark:{width:52,height:52,borderRadius:17,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft,marginBottom:6},
- emptyTitle:{fontSize:24,fontWeight:"800",letterSpacing:-.6,color:c.text,textAlign:"center"},emptySub:{fontSize:14,lineHeight:20,color:c.muted,textAlign:"center",maxWidth:320},
- starters:{width:"100%",gap:10,marginTop:18},starter:{flexDirection:"row",alignItems:"center",gap:12,padding:14,borderRadius:16,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
- starterIcon:{width:36,height:36,borderRadius:11,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft},starterText:{flex:1,fontSize:14,fontWeight:"700",color:c.text},
- assistantRow:{flexDirection:"row",alignItems:"flex-start",gap:9},avatar:{width:28,height:28,borderRadius:10,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft,marginTop:2},
- assistantBubble:{flexShrink:1,paddingHorizontal:14,paddingVertical:11,borderRadius:18,borderTopLeftRadius:6,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
- userBubble:{paddingHorizontal:14,paddingVertical:11,borderRadius:18,borderBottomRightRadius:6,backgroundColor:c.accent},heardBubble:{opacity:.7},userText:{fontSize:15,lineHeight:21,color:c.onAccent},
- thinking:{flexDirection:"row",alignItems:"center",gap:10},thinkingText:{fontSize:13,color:c.muted},
- errorBox:{flexDirection:"row",gap:10,padding:13,borderRadius:14,backgroundColor:c.surface,borderWidth:1,borderColor:c.dangerBorder},errorText:{fontSize:13,lineHeight:18,color:c.danger},
+ stage:{flex:1,alignItems:"center",justifyContent:"center",paddingHorizontal:28,gap:6},
+ stateLabel:{fontSize:22,fontWeight:"800",letterSpacing:-.4,color:c.text,textAlign:"center",marginTop:-6},stateHint:{fontSize:14,lineHeight:20,color:c.muted,textAlign:"center",maxWidth:340},
+ captionScroll:{flexGrow:0,maxHeight:190,marginHorizontal:16},captionContent:{width:"100%",maxWidth:560,alignSelf:"center"},
+ caption:{paddingHorizontal:16,paddingVertical:12,borderRadius:18,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
+ errorBox:{flexDirection:"row",gap:10,margin:16,marginBottom:0,padding:13,borderRadius:14,backgroundColor:c.surface,borderWidth:1,borderColor:c.dangerBorder},errorText:{fontSize:13,lineHeight:18,color:c.danger},
  retry:{flexDirection:"row",alignItems:"center",gap:6,alignSelf:"flex-start",marginTop:8,paddingVertical:4},retryText:{fontSize:13,fontWeight:"700",color:c.accent},
- voiceStrip:{flexDirection:"row",alignItems:"center",gap:12,marginHorizontal:16,marginBottom:8,paddingVertical:10,paddingHorizontal:14,borderRadius:16,backgroundColor:c.accentSoft},
- voiceStripText:{flex:1,fontSize:14,fontWeight:"700",color:c.text},stopButton:{flexDirection:"row",alignItems:"center",gap:6,paddingHorizontal:12,height:34,borderRadius:11,backgroundColor:c.surface},stopText:{fontSize:13,fontWeight:"700",color:c.text},
- composer:{flexDirection:"row",alignItems:"flex-end",gap:10,paddingHorizontal:16,paddingTop:10,paddingBottom:12,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:c.border,backgroundColor:c.bg},
- inputWrap:{flex:1,minHeight:48,maxHeight:120,borderRadius:24,paddingHorizontal:16,justifyContent:"center",backgroundColor:c.input,borderWidth:1,borderColor:c.border},
- input:{fontSize:15,color:c.text,paddingVertical:Platform.OS==="ios"?12:8,maxHeight:110},
- roundButton:{width:48,height:48,borderRadius:24,alignItems:"center",justifyContent:"center",backgroundColor:c.accent},
+ controls:{alignItems:"center",paddingTop:14,paddingBottom:18},micButton:{width:72,height:72,borderRadius:36,alignItems:"center",justifyContent:"center",backgroundColor:c.accent},
  modalBackdrop:{flex:1,backgroundColor:"rgba(7,24,39,.55)",justifyContent:"flex-end"},modalOutside:{...StyleSheet.absoluteFillObject},
  sheet:{width:"100%",maxWidth:560,maxHeight:"88%",alignSelf:"center",paddingHorizontal:20,paddingTop:10,paddingBottom:Platform.OS==="web"?20:28,borderTopLeftRadius:26,borderTopRightRadius:26,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
  sheetHandle:{width:38,height:4,borderRadius:3,backgroundColor:c.border,alignSelf:"center",marginBottom:16},sheetHeader:{flexDirection:"row",alignItems:"flex-start",gap:12,marginBottom:16},
