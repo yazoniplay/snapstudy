@@ -1,21 +1,26 @@
-import {useCallback,useEffect,useRef,useState} from "react";
-import {ActivityIndicator,Animated,Modal,Platform,Pressable,SafeAreaView,ScrollView,StyleSheet,View} from "react-native";
-import {LinearGradient} from "expo-linear-gradient";
+import {useCallback,useEffect,useRef,useState,type ReactNode} from "react";
+import {ActivityIndicator,Animated,Modal,Platform,ScrollView,StyleSheet,TextInput,View} from "react-native";
+import {SafeAreaView} from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {router} from "expo-router";
 import {Audio} from "expo-av";
 import {ExpoSpeechRecognitionModule,useSpeechRecognitionEvent} from "expo-speech-recognition";
 import {LocalizedText as Text} from "../components/LocalizedText";
+import MarkdownText from "../components/MarkdownText";
+import SpringPressable from "../components/SpringPressable";
+import DailyAIUsage from "../components/DailyAIUsage";
 import {loadStudyData,saveStudyData} from "../lib/cloud-study-data";
+import {springTo,useReducedMotion} from "../lib/motion";
 import {supabase} from "../lib/supabase";
 import {useTheme,type ThemeColors} from "../lib/theme";
 import {useLanguage} from "../lib/language";
-import DailyAIUsage from "../components/DailyAIUsage";
 
 type Message={role:"user"|"assistant";content:string};
 type CoachVoice={id:string;name:string;style:string;gender:"Feminine"|"Masculine";initials:string;accent:string};
+type IconName=keyof typeof Ionicons.glyphMap;
 const VOICE_ACCENTS=["#20BFC0","#167FA6","#4777B8","#79C9B6"];
 const COACH_CONSENT_VERSION="2026-12-01-v2";
+const BAR_DURATIONS=[420,560,360,620,480];
 
 async function getFunctionErrorMessage(error:any,fallback:string){
  const response=error?.context;
@@ -29,23 +34,59 @@ async function getFunctionErrorMessage(error:any,fallback:string){
  return typeof error?.message==="string"&&error.message.trim()?error.message:fallback;
 }
 
+/** Springs a conversation item into place when it first appears. */
+function Rise({children,align}:{children:ReactNode;align:"flex-start"|"flex-end"}){
+ const reduced=useReducedMotion();
+ const value=useRef(new Animated.Value(reduced?1:0)).current;
+ useEffect(()=>{if(reduced){value.setValue(1);return;}springTo(value,1,"snappy").start();},[reduced,value]);
+ return <Animated.View style={{alignSelf:align,maxWidth:"88%",opacity:value,transform:[{translateY:value.interpolate({inputRange:[0,1],outputRange:[14,0]})},{scale:value.interpolate({inputRange:[0,1],outputRange:[.97,1]})}]}}>{children}</Animated.View>;
+}
+
+/** Five bars that move while the coach is listening or speaking and rest otherwise. */
+function WaveBars({active,color}:{active:boolean;color:string}){
+ const reduced=useReducedMotion();
+ const bars=useRef(BAR_DURATIONS.map(()=>new Animated.Value(.3))).current;
+ useEffect(()=>{
+  if(!active||reduced){bars.forEach(bar=>springTo(bar,.3,"smooth").start());return;}
+  const loops=bars.map((bar,i)=>Animated.loop(Animated.sequence([Animated.timing(bar,{toValue:1,duration:BAR_DURATIONS[i],useNativeDriver:true}),Animated.timing(bar,{toValue:.25,duration:BAR_DURATIONS[i],useNativeDriver:true})])));
+  loops.forEach(loop=>loop.start());
+  return()=>loops.forEach(loop=>loop.stop());
+ },[active,reduced,bars]);
+ return <View style={{flexDirection:"row",alignItems:"center",gap:4,height:28}}>{bars.map((bar,i)=><Animated.View key={i} style={{width:4,height:28,borderRadius:2,backgroundColor:color,transform:[{scaleY:bar}]}}/>)}</View>;
+}
+
+/** Three dots that rise in turn while the coach is thinking. */
+function ThinkingDots({color}:{color:string}){
+ const reduced=useReducedMotion();
+ const dots=useRef([0,1,2].map(()=>new Animated.Value(0))).current;
+ useEffect(()=>{
+  if(reduced)return;
+  const loops=dots.map((dot,i)=>Animated.loop(Animated.sequence([Animated.delay(i*140),springTo(dot,1,"snappy"),springTo(dot,0,"snappy"),Animated.delay((2-i)*140+300)])));
+  loops.forEach(loop=>loop.start());
+  return()=>loops.forEach(loop=>loop.stop());
+ },[reduced,dots]);
+ return <View style={{flexDirection:"row",gap:5,height:14,alignItems:"flex-end"}}>{dots.map((dot,i)=><Animated.View key={i} style={{width:7,height:7,borderRadius:4,backgroundColor:color,opacity:reduced?.7:dot.interpolate({inputRange:[0,1],outputRange:[.4,1]}),transform:[{translateY:dot.interpolate({inputRange:[0,1],outputRange:[0,-5]})}]}}/>)}</View>;
+}
+
 export default function AICoach(){
  const {colors:c}=useTheme();const {language}=useLanguage();const sv=language==="sv";const s=styles(c);
  const [weak,setWeak]=useState<any[]>([]);const [sessions,setSessions]=useState<any[]>([]);const [selectedSessionId,setSelectedSessionId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [consentLoaded,setConsentLoaded]=useState(false);const [consentAccepted,setConsentAccepted]=useState(false);const [includeSessionTopics,setIncludeSessionTopics]=useState(false);const [consentSaving,setConsentSaving]=useState(false);const [consentError,setConsentError]=useState("");
- const [listening,setListening]=useState(false);const [speaking,setSpeaking]=useState(false);const [busy,setBusy]=useState(false);const [progressIndex,setProgressIndex]=useState(0);const [lastPrompt,setLastPrompt]=useState("");const [error,setError]=useState("");const [heard,setHeard]=useState("");
+ const [listening,setListening]=useState(false);const [speaking,setSpeaking]=useState(false);const [busy,setBusy]=useState(false);const [progressIndex,setProgressIndex]=useState(0);const [lastPrompt,setLastPrompt]=useState("");const [error,setError]=useState("");const [heard,setHeard]=useState("");const [draft,setDraft]=useState("");
  const [voices,setVoices]=useState<CoachVoice[]>([]);const [voicesLoading,setVoicesLoading]=useState(true);const [voiceLoadError,setVoiceLoadError]=useState("");const [selectedVoice,setSelectedVoice]=useState("");const [voiceModal,setVoiceModal]=useState(false);const [voiceConfirmed,setVoiceConfirmed]=useState(false);const [previewing,setPreviewing]=useState<string|null>(null);
- const entrance=useRef(new Animated.Value(0)).current;const pulse=useRef(new Animated.Value(1)).current;const ring=useRef(new Animated.Value(0)).current;const orbRotate=useRef(new Animated.Value(0)).current;const orbDrift=useRef(new Animated.Value(0)).current;
- const sound=useRef<Audio.Sound|null>(null);const messagesRef=useRef<Message[]>([]);
+ const sound=useRef<Audio.Sound|null>(null);const messagesRef=useRef<Message[]>([]);const scrollRef=useRef<ScrollView>(null);
  useEffect(()=>{messagesRef.current=messages;},[messages]);
  const progressMessages=sv?["Läser ditt studiepaket…","Förklarar huvudidén…","Kontrollerar att du förstått…"]:["Reading your study set…","Explaining the key idea…","Checking your understanding…"];
  useEffect(()=>{if(!busy){setProgressIndex(0);return;}const timer=setInterval(()=>setProgressIndex(v=>Math.min(progressMessages.length-1,v+1)),1700);return()=>clearInterval(timer);},[busy,progressMessages.length]);
- useEffect(()=>{let alive=true;(async()=>{const [w,h,voice,userResult]=await Promise.all([loadStudyData<any[]>("weakTopics",[]),loadStudyData<any[]>("sessions",[]),loadStudyData<string>("coachVoiceId",""),supabase.auth.getUser()]);if(!alive)return;setWeak(Array.isArray(w)?w.filter(item=>!item.mastered&&(item.misses||0)>0).slice(0,20):[]);const sessionRows=Array.isArray(h)?h.slice(0,8).filter(item=>item?.id&&item?.topic).map(item=>({id:item.id,topic:item.topic})):[];setSessions(sessionRows);setSelectedSessionId(sessionRows[0]?.id||"");setSelectedVoice(voice||"");const user=userResult.data.user;if(user){const {data:profile,error:profileError}=await supabase.rpc("get_ai_coach_consent");if(profileError)throw profileError;if(!alive)return;const accepted=profile?.accepted===true&&profile?.version===COACH_CONSENT_VERSION;setConsentAccepted(accepted);setIncludeSessionTopics(accepted&&profile?.sessionTopicsOptIn===true);}setConsentLoaded(true);})().catch((e:any)=>{if(alive){setConsentError(e?.message||"Could not load privacy settings. Please retry.");setConsentLoaded(true);}});Animated.spring(entrance,{toValue:1,useNativeDriver:true,damping:18,stiffness:135}).start();return()=>{alive=false;ExpoSpeechRecognitionModule.abort();sound.current?.unloadAsync().catch(()=>{});};},[]);
- useEffect(()=>{if(!consentAccepted)return;let alive=true;(async()=>{setVoicesLoading(true);const {data,error}=await supabase.functions.invoke("coach-tts",{body:{action:"list-voices"}});if(!alive)return;const catalog=Array.isArray(data?.voices)?data.voices:[];const mapped:CoachVoice[]=catalog.slice(0,4).map((v:any,i:number)=>({id:v.id,name:v.name,style:v.style||"Natural voice",gender:v.gender==="feminine"?"Feminine":"Masculine",initials:String(v.name||"V").charAt(0).toUpperCase(),accent:VOICE_ACCENTS[i]||"#79C9B6"}));setVoices(mapped);setVoicesLoading(false);if(error||data?.error||mapped.length!==4){const detail=error?await getFunctionErrorMessage(error,"Voice catalogue request failed."):data?.error;setVoiceLoadError(detail||"Voice service did not return four available voices.");setVoiceModal(true);}else if(mapped.some(v=>v.id===selectedVoice)){setVoiceConfirmed(true);}else{setSelectedVoice(mapped[0].id);setVoiceModal(true);}})();return()=>{alive=false;};},[consentAccepted]);
-  const startListening=useCallback(async()=>{if(!consentAccepted||!voiceConfirmed)return;try{const permission=await ExpoSpeechRecognitionModule.requestPermissionsAsync();if(!permission.granted){setError("Microphone permission is needed to continue the conversation.");return;}setError("");setHeard("");ExpoSpeechRecognitionModule.start({lang:language==="sv"?"sv-SE":language==="ar"?"ar-SA":"en-US",interimResults:true,continuous:false,addsPunctuation:true});setListening(true);}catch(e:any){setError(e?.message||"Speech recognition is unavailable on this device.");}},[language,voiceConfirmed,consentAccepted]);
+ useEffect(()=>{const timer=setTimeout(()=>scrollRef.current?.scrollToEnd({animated:true}),80);return()=>clearTimeout(timer);},[messages.length,busy,heard]);
+ useEffect(()=>{let alive=true;(async()=>{const [w,h,voice,userResult]=await Promise.all([loadStudyData<any[]>("weakTopics",[]),loadStudyData<any[]>("sessions",[]),loadStudyData<string>("coachVoiceId",""),supabase.auth.getUser()]);if(!alive)return;setWeak(Array.isArray(w)?w.filter(item=>!item.mastered&&(item.misses||0)>0).slice(0,20):[]);const sessionRows=Array.isArray(h)?h.slice(0,8).filter(item=>item?.id&&item?.topic).map(item=>({id:item.id,topic:item.topic})):[];setSessions(sessionRows);setSelectedSessionId(sessionRows[0]?.id||"");setSelectedVoice(voice||"");const user=userResult.data.user;if(user){const {data:profile,error:profileError}=await supabase.rpc("get_ai_coach_consent");if(profileError)throw profileError;if(!alive)return;const accepted=profile?.accepted===true&&profile?.version===COACH_CONSENT_VERSION;setConsentAccepted(accepted);setIncludeSessionTopics(accepted&&profile?.sessionTopicsOptIn===true);}setConsentLoaded(true);})().catch((e:any)=>{if(alive){setConsentError(e?.message||"Could not load privacy settings. Please retry.");setConsentLoaded(true);}});return()=>{alive=false;ExpoSpeechRecognitionModule.abort();sound.current?.unloadAsync().catch(()=>{});};},[]);
+ useEffect(()=>{if(!consentAccepted)return;let alive=true;(async()=>{setVoicesLoading(true);const {data,error}=await supabase.functions.invoke("coach-tts",{body:{action:"list-voices"}});if(!alive)return;const catalog=Array.isArray(data?.voices)?data.voices:[];const mapped:CoachVoice[]=catalog.slice(0,4).map((v:any,i:number)=>({id:v.id,name:v.name,style:v.style||"Natural voice",gender:v.gender==="feminine"?"Feminine":"Masculine",initials:String(v.name||"V").charAt(0).toUpperCase(),accent:VOICE_ACCENTS[i]||"#79C9B6"}));setVoices(mapped);setVoicesLoading(false);if(error||data?.error||mapped.length!==4){const detail=error?await getFunctionErrorMessage(error,"Voice catalogue request failed."):data?.error;setVoiceLoadError(detail||"Voice service did not return four available voices.");setVoiceModal(true);}else if(mapped.some(v=>v.id===selectedVoice)){setVoiceConfirmed(true);}else{setSelectedVoice(mapped[0].id);setVoiceModal(true);}})();return()=>{alive=false;};// eslint-disable-next-line react-hooks/exhaustive-deps -- only reload the catalogue when consent changes
+ },[consentAccepted]);
+ const startListening=useCallback(async()=>{if(!consentAccepted||!voiceConfirmed)return;try{const permission=await ExpoSpeechRecognitionModule.requestPermissionsAsync();if(!permission.granted){setError("Microphone permission is needed to continue the conversation.");return;}setError("");setHeard("");ExpoSpeechRecognitionModule.start({lang:language==="sv"?"sv-SE":language==="ar"?"ar-SA":"en-US",interimResults:true,continuous:false,addsPunctuation:true});setListening(true);}catch(e:any){setError(e?.message||"Speech recognition is unavailable on this device.");}},[language,voiceConfirmed,consentAccepted]);
  const speakText=useCallback(async(text:string,voiceId:string,autoListen=false)=>{const {data,error}=await supabase.functions.invoke("coach-tts",{body:{text,language,voiceId}});if(error)throw new Error(await getFunctionErrorMessage(error,"Voice synthesis request failed."));if(!data?.audioBase64)throw new Error(data?.error||"Cartesia did not return audio.");await sound.current?.unloadAsync().catch(()=>{});await Audio.setAudioModeAsync({playsInSilentModeIOS:true,shouldDuckAndroid:true,staysActiveInBackground:false});const created=await Audio.Sound.createAsync({uri:"data:audio/mp3;base64,"+data.audioBase64},{shouldPlay:true});sound.current=created.sound;setSpeaking(true);created.sound.setOnPlaybackStatusUpdate(status=>{if(status.isLoaded&&status.didJustFinish){setSpeaking(false);created.sound.unloadAsync().catch(()=>{});if(sound.current===created.sound)sound.current=null;if(autoListen)void startListening();}});},[language,startListening]);
  const chooseVoice=async(id:string)=>{if(!voices.some(v=>v.id===id))return;setSelectedVoice(id);await saveStudyData("coachVoiceId",id);setVoiceConfirmed(true);setVoiceModal(false);setError("");setVoiceLoadError("");};
  const previewVoice=async(id:string)=>{try{setPreviewing(id);setError("");await speakText(sv?"Hej! Jag är din studiecoach. Vi kan lära oss det här tillsammans.":"Hey! I'm your study coach. Let's work through this together.",id);}catch(e:any){setError(e?.message||"Voice preview failed.");}finally{setPreviewing(null);}};
- const ask=useCallback(async(text:string)=>{if(!text.trim()||busy||!voiceConfirmed||!consentAccepted)return;const next=[...messagesRef.current,{role:"user" as const,content:text.trim()}];messagesRef.current=next;setMessages(next);setHeard("");setLastPrompt(text.trim());setBusy(true);setError("");try{
+ /** `spoken` is true for questions asked by voice: the coach answers aloud and then listens again. Typed questions get a written answer only. */
+ const ask=useCallback(async(text:string,spoken=true)=>{if(!text.trim()||busy||!consentAccepted||(spoken&&!voiceConfirmed))return;const next=[...messagesRef.current,{role:"user" as const,content:text.trim()}];messagesRef.current=next;setMessages(next);setHeard("");setLastPrompt(text.trim());setBusy(true);setError("");try{
   const weakTopics=weak.filter(item=>!item?.mastered&&(item?.misses||0)>0).map(item=>typeof item==="string"?item:item?.topic||item?.title).filter(Boolean).slice(0,20);
   let selectedStudySet=null;
   if(includeSessionTopics&&selectedSessionId){
@@ -53,93 +94,109 @@ export default function AICoach(){
    const saved=await loadStudyData<any>("session:"+selectedSessionId,null);
    if(selected&&saved)selectedStudySet={topic:selected.topic,summary:String(saved.summary||"").slice(0,1800),flashcards:Array.isArray(saved.flashcards)?saved.flashcards.slice(0,8).map((item:any)=>({question:String(item.question||"").slice(0,180),answer:String(item.answer||"").slice(0,260)})):[],quiz:Array.isArray(saved.quiz)?saved.quiz.slice(0,5).map((item:any)=>({question:String(item.question||"").slice(0,180)})):[]};
   }
-  const {data,error}=await supabase.functions.invoke("study-chat",{body:{feature:"ai_coach",messages:next.slice(-12),context:{weakTopics,sessionTopics:includeSessionTopics?sessions.filter(item=>item.id===selectedSessionId).map(item=>item.topic).filter(Boolean):[],includeSessionTopics,selectedStudySet}}});if(error)throw error;const answer=typeof data?.message==="string"?data.message.trim():"";if(!answer)throw new Error(data?.error||"AI returned no answer");const updated=[...next,{role:"assistant" as const,content:answer}];messagesRef.current=updated;setMessages(updated);setLastPrompt("");await speakText(answer,selectedVoice,true);
- }catch(e:any){setError(e?.message||"The coach couldn't respond. Try again.");}finally{setBusy(false);}},[busy,consentAccepted,includeSessionTopics,language,selectedSessionId,selectedVoice,sessions,speakText,sv,voiceConfirmed,weak]);
- useEffect(()=>{const active=listening||speaking||busy;const a=Animated.loop(Animated.sequence([Animated.timing(pulse,{toValue:active?1.12:1.035,duration:active?720:1900,useNativeDriver:true}),Animated.timing(pulse,{toValue:1,duration:active?720:1900,useNativeDriver:true})]));const b=Animated.loop(Animated.timing(ring,{toValue:1,duration:active?2100:4200,useNativeDriver:true}));const r=Animated.loop(Animated.timing(orbRotate,{toValue:1,duration:speaking?5200:11000,useNativeDriver:true}));const d=Animated.loop(Animated.sequence([Animated.timing(orbDrift,{toValue:1,duration:2400,useNativeDriver:true}),Animated.timing(orbDrift,{toValue:0,duration:2400,useNativeDriver:true})]));a.start();b.start();r.start();d.start();return()=>{a.stop();b.stop();r.stop();d.stop();};},[listening,speaking,busy,pulse,ring,orbRotate,orbDrift]);
+  const {data,error}=await supabase.functions.invoke("study-chat",{body:{feature:"ai_coach",messages:next.slice(-12),context:{weakTopics,sessionTopics:includeSessionTopics?sessions.filter(item=>item.id===selectedSessionId).map(item=>item.topic).filter(Boolean):[],includeSessionTopics,selectedStudySet}}});if(error)throw error;const answer=typeof data?.message==="string"?data.message.trim():"";if(!answer)throw new Error(data?.error||"AI returned no answer");const updated=[...next,{role:"assistant" as const,content:answer}];messagesRef.current=updated;setMessages(updated);setLastPrompt("");if(spoken)await speakText(answer,selectedVoice,true);
+ }catch(e:any){setError(e?.message||"The coach couldn't respond. Try again.");}finally{setBusy(false);}},[busy,consentAccepted,includeSessionTopics,selectedSessionId,selectedVoice,sessions,speakText,voiceConfirmed,weak]);
  useSpeechRecognitionEvent("result",event=>{const transcript=event.results?.[0]?.transcript||"";if(transcript)setHeard(transcript);if(event.isFinal&&transcript.trim())void ask(transcript.trim());});
  useSpeechRecognitionEvent("end",()=>setListening(false));
  useSpeechRecognitionEvent("error",event=>{setListening(false);if(event.error!=="aborted")setError(event.message||"Microphone unavailable. Check permissions and try again.");});
- const toggleMic=async()=>{if(!voiceConfirmed){setVoiceModal(true);return;}if(listening){ExpoSpeechRecognitionModule.stop();return;}if(busy||speaking)return;await sound.current?.stopAsync().catch(()=>{});setSpeaking(false);await startListening();};
  const stopAudio=()=>{sound.current?.stopAsync().catch(()=>{});setSpeaking(false);};
- const status=busy?progressMessages[progressIndex]:listening?(sv?"Lyssnar…":"Listening…"):speaking?(sv?"Coach pratar":"Speaking"):(sv?"Redo att hjälpa":"Ready to help");
+ const toggleMic=async()=>{if(!voiceConfirmed){setVoiceModal(true);return;}if(listening){ExpoSpeechRecognitionModule.stop();return;}if(busy||speaking)return;await sound.current?.stopAsync().catch(()=>{});setSpeaking(false);await startListening();};
+ const send=()=>{const text=draft.trim();if(!text||busy)return;stopAudio();setDraft("");void ask(text,false);};
  const saveCoachConsent=async(accepted:boolean,sessionTopics=false)=>{setConsentSaving(true);setConsentError("");try{const {data:{user},error:authError}=await supabase.auth.getUser();if(authError)throw authError;if(!user)throw new Error("Please sign in again before saving your privacy choice.");const {data,error}=await supabase.rpc("save_ai_coach_consent",{p_accepted:accepted,p_session_topics_opt_in:accepted&&sessionTopics,p_version:COACH_CONSENT_VERSION});if(error)throw error;if(data!==true)throw new Error("Your privacy choice was not saved. Refresh SnapStudy and try again.");setConsentAccepted(accepted);setIncludeSessionTopics(accepted&&sessionTopics);setConsentError("");if(!accepted)router.back();}catch(e:any){setConsentError(e?.message||"Could not save your consent choice. Please try again.");}finally{setConsentSaving(false);}};
- const activeVoice=voices.find(v=>v.id===selectedVoice)||voices[0];const ringScale=ring.interpolate({inputRange:[0,1],outputRange:[.92,1.48]});const ringOpacity=ring.interpolate({inputRange:[0,.75,1],outputRange:[.24,.08,0]});const orbRotation=orbRotate.interpolate({inputRange:[0,1],outputRange:["0deg","360deg"]});const orbY=orbDrift.interpolate({inputRange:[0,1],outputRange:[4,-4]});
- return <SafeAreaView style={s.safe}>
-  <LinearGradient colors={["#F8FBFF","#F2F7FC","#F7F8FF"]} style={StyleSheet.absoluteFillObject}/>
+
+ const activeVoice=voices.find(v=>v.id===selectedVoice)||voices[0];
+ const voiceActive=listening||speaking;
+ const selectedTopic=includeSessionTopics?sessions.find(item=>item.id===selectedSessionId)?.topic||"":"";
+ const firstWeak=weak.length?(typeof weak[0]==="string"?weak[0]:weak[0]?.topic||weak[0]?.title||""):"";
+ const starters:{icon:IconName;text:string}[]=[
+  selectedTopic?{icon:"albums-outline",text:sv?`Förklara ${selectedTopic} enkelt`:`Explain ${selectedTopic} simply`}:{icon:"bulb-outline",text:sv?"Förklara ett svårt begrepp enkelt":"Explain a hard concept simply"},
+  selectedTopic?{icon:"help-circle-outline",text:sv?`Fråga ut mig på ${selectedTopic}`:`Quiz me on ${selectedTopic}`}:{icon:"help-circle-outline",text:sv?"Fråga ut mig på det jag pluggar":"Quiz me on what I'm studying"},
+  firstWeak?{icon:"trending-up-outline",text:sv?`Hjälp mig med ${firstWeak}`:`Help me with ${firstWeak}`}:{icon:"calendar-outline",text:sv?"Gör en studieplan för i morgon":"Plan my study session for tomorrow"},
+ ];
+ const voiceLabel=listening?(sv?"Lyssnar…":"Listening…"):(sv?"Coachen pratar":"Coach is speaking");
+
+ return <SafeAreaView edges={Platform.OS==="ios"?["top","left","right","bottom"]:["left","right","bottom"]} style={s.safe}>
   <View style={s.header}>
-   <Pressable onPress={()=>router.back()} style={s.back}><Text style={s.backGlyph}>‹</Text></Pressable>
-   <View style={s.brand}><View style={s.brandMark}><Text style={s.brandMarkText}>✦</Text></View><View><Text style={s.brandTitle}>SNAPSTUDY</Text><Text style={s.brandSub}>AI STUDY COACH</Text></View></View>
-   <Pressable onPress={()=>setVoiceModal(true)} style={s.voiceTop}><Text style={s.voiceTopGlyph}>♫</Text></Pressable>
+   <SpringPressable onPress={()=>router.back()} accessibilityRole="button" accessibilityLabel={sv?"Tillbaka":"Back"} style={s.iconButton}><Ionicons name="chevron-back" size={22} color={c.text}/></SpringPressable>
+   <View style={s.headerTitleWrap}>
+    <Text style={s.headerTitle}>{sv?"Studiecoach":"Study coach"}</Text>
+    <Text numberOfLines={1} style={s.headerSub}>{selectedTopic||(sv?"Prata eller skriv":"Talk it through or type")}</Text>
+   </View>
+   <SpringPressable onPress={()=>setVoiceModal(true)} accessibilityRole="button" accessibilityLabel={sv?"Välj röst":"Choose voice"} style={s.voiceChip}>
+    <Ionicons name="volume-medium-outline" size={17} color={c.accent}/><Text numberOfLines={1} style={s.voiceChipText}>{activeVoice?.name||(sv?"Röst":"Voice")}</Text>
+   </SpringPressable>
   </View>
-  <View style={s.content}>
+
+  <ScrollView ref={scrollRef} style={s.flex} contentContainerStyle={s.conversation} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
    <DailyAIUsage />
-   <View style={s.heading}>
-    <Text style={s.headingEyebrow}>{sv?"DIN PERSONLIGA STUDIECOACH":"YOUR PERSONAL STUDY COACH"}</Text>
-    <Text style={s.headingTitle}>{sv?"Hej! Vad ska vi lära oss?":"Hey! What shall we learn?"}</Text>
-    <Text style={s.headingSub}>{sv?"Fråga vad som helst. Jag lyssnar.":"Ask anything. I'm listening."}</Text>
-    {sessions.length>0?<View style={s.studySetPicker}><Text style={s.studySetLabel}>{sv?"STUDIEPAKET FÖR COACHEN":"STUDY SET FOR THIS SESSION"}</Text><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:7,paddingVertical:5}}>{sessions.map(item=><Pressable key={item.id} onPress={()=>setSelectedSessionId(item.id)} style={[s.studySetChip,selectedSessionId===item.id&&s.studySetChipActive]}><Text numberOfLines={1} style={[s.studySetChipText,selectedSessionId===item.id&&s.studySetChipTextActive]}>{item.topic}</Text></Pressable>)}</ScrollView></View>:null}
+   {sessions.length>0?<View style={s.studySets}>
+    <Text style={s.sectionLabel}>{sv?"Studiepaket för coachen":"Study set for this session"}</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>{sessions.map(item=>{const active=selectedSessionId===item.id;return <SpringPressable key={item.id} onPress={()=>setSelectedSessionId(item.id)} pressScale={0.96} style={[s.chip,active&&s.chipActive]}><Text numberOfLines={1} style={[s.chipText,active&&s.chipTextActive]}>{item.topic}</Text></SpringPressable>;})}</ScrollView>
+   </View>:null}
+
+   {messages.length===0&&!busy&&!heard?<View style={s.empty}>
+    <View style={s.emptyMark}><Ionicons name="sparkles" size={24} color={c.accent}/></View>
+    <Text style={s.emptyTitle}>{sv?"Hej! Vad ska vi lära oss?":"Hey! What shall we learn?"}</Text>
+    <Text style={s.emptySub}>{sv?"Fråga med rösten eller skriv. Coachen känner till dina svaga ämnen.":"Ask with your voice or type. Your coach knows your weak topics."}</Text>
+    <View style={s.starters}>{starters.map(item=><SpringPressable key={item.text} onPress={()=>void ask(item.text,false)} pressScale={0.98} style={s.starter}><View style={s.starterIcon}><Ionicons name={item.icon} size={18} color={c.accent}/></View><Text numberOfLines={2} style={s.starterText}>{item.text}</Text><Ionicons name="arrow-forward" size={15} color={c.subtle}/></SpringPressable>)}</View>
+   </View>:null}
+
+   {messages.map((message,index)=>message.role==="assistant"
+    ?<Rise key={index} align="flex-start"><View style={s.assistantRow}><View style={s.avatar}><Ionicons name="sparkles" size={14} color={c.accent}/></View><View style={s.assistantBubble}><MarkdownText>{message.content}</MarkdownText></View></View></Rise>
+    :<Rise key={index} align="flex-end"><View style={s.userBubble}><Text style={s.userText}>{message.content}</Text></View></Rise>)}
+
+   {heard?<Rise align="flex-end"><View style={[s.userBubble,s.heardBubble]}><Text style={s.userText}>{heard}</Text></View></Rise>:null}
+   {busy?<Rise align="flex-start"><View style={s.assistantRow}><View style={s.avatar}><Ionicons name="sparkles" size={14} color={c.accent}/></View><View style={[s.assistantBubble,s.thinking]}><ThinkingDots color={c.accent}/><Text style={s.thinkingText}>{progressMessages[progressIndex]}</Text></View></View></Rise>:null}
+
+   {error?<View style={s.errorBox}><Ionicons name="alert-circle-outline" size={17} color={c.danger}/><View style={{flex:1}}><Text style={s.errorText}>{error}</Text>{lastPrompt&&!busy?<SpringPressable onPress={()=>void ask(lastPrompt,false)} style={s.retry}><Ionicons name="refresh" size={14} color={c.accent}/><Text style={s.retryText}>{sv?"Försök igen":"Try again"}</Text></SpringPressable>:null}</View></View>:null}
+  </ScrollView>
+
+  {voiceActive?<View style={s.voiceStrip}>
+   <WaveBars active color={c.accent}/>
+   <Text style={s.voiceStripText}>{voiceLabel}</Text>
+   <SpringPressable onPress={()=>{if(listening)ExpoSpeechRecognitionModule.stop();else stopAudio();}} accessibilityRole="button" style={s.stopButton}><Ionicons name="stop" size={13} color={c.text}/><Text style={s.stopText}>{listening?(sv?"Klar":"Done"):(sv?"Stoppa":"Stop")}</Text></SpringPressable>
+  </View>:null}
+
+  <View style={s.composer}>
+   <View style={s.inputWrap}>
+    <TextInput value={draft} onChangeText={setDraft} placeholder={sv?"Fråga din coach…":"Ask your coach…"} placeholderTextColor={c.subtle} multiline style={s.input} editable={!busy}/>
    </View>
-   <View style={s.orbStage}>
-    <Animated.View style={[s.orbOuterHalo,{transform:[{scale:ringScale}],opacity:ringOpacity}]}/>
-    <Animated.View style={[s.orbShell,{transform:[{scale:pulse},{translateY:orbY}]}]}>
-     <LinearGradient colors={["#FFFFFF","#E7F5FF","#EEF0FF"]} style={s.orbRim}>
-      <View style={s.orbCore}>
-       <Animated.View style={[s.orbColorLayer,{transform:[{rotate:orbRotation},{scale:1.08}]}]}>
-        <LinearGradient colors={["#73E2DB","#67B6EC","#4D8ECF","#2C9FB7","#73E2DB"]} locations={[0,.25,.52,.78,1]} style={s.orbGradient}/>
-       </Animated.View>
-       <Animated.View style={[s.orbColorLayer,s.orbColorLayerTwo,{transform:[{rotate:orbRotation},{scale:.92}]}]}>
-        <LinearGradient colors={["rgba(255,255,255,.82)","rgba(118,224,220,.15)","rgba(116,137,239,.12)","rgba(255,255,255,.58)"]} style={s.orbGradient}/>
-       </Animated.View>
-       <View style={s.orbHighlight}/>
-      </View>
-     </LinearGradient>
-    </Animated.View>
-    <View style={s.orbCaption}><View style={[s.orbStateDot,{backgroundColor:listening?"#21B99A":speaking?"#167FA6":busy?"#6F9FE4":"#8DA0B8"}]}/><Text style={s.orbState}>{listening?(sv?"LYSSNAR PÅ DIG":"LISTENING TO YOU"):speaking?(sv?"COACHEN TALAR":"COACH IS SPEAKING"):busy?(sv?"TÄNKER":"THINKING"):sv?"RÖSTCOACH":"VOICE COACH"}</Text></View>
-   </View>
-   {error?<Text style={s.error}>{error}</Text>:null}
-   {error&&lastPrompt&&!busy?<Pressable onPress={()=>void ask(lastPrompt)} style={s.retry}><Ionicons name="refresh" size={14} color="#167FA6"/><Text style={s.retryText}>{sv?"Försök igen":"Retry"}</Text></Pressable>:null}
-   <View style={s.bottom}>
-    <Text style={s.status}>{status}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={listening?"Stop listening":"Speak to your AI Coach"} onPress={()=>void toggleMic()} disabled={busy||speaking} style={[s.micButton,(listening||speaking)&&s.micActive]}>
-     <LinearGradient colors={listening?["#4DC7C3","#358CC7"]:["#20A69A","#167FA6"]} start={{x:0,y:0}} end={{x:1,y:1}} style={s.micGradient}>
-      <Text style={s.micGlyph}>{listening?"Ⅱ":"🎙"}</Text>
-     </LinearGradient>
-    </Pressable>
-    <Text style={s.bottomHint}>{listening?(sv?"Tryck igen när du är klar":"Tap again when you're done"):speaking?(sv?"Coachen svarar med röst":"Your coach is speaking"):sv?"Tryck för att prata":"Tap to speak"}</Text>
-    <View style={s.bottomActions}>
-     <Pressable style={s.action} onPress={stopAudio}><Text style={s.actionGlyph}>Ⅱ</Text><Text style={s.actionText}>{sv?"STOPPA":"STOP"}</Text></Pressable>
-     <View style={s.actionDivider}/>
-     <Pressable style={s.action} onPress={()=>setVoiceModal(true)}><Text style={s.actionGlyph}>♫</Text><Text style={s.actionText}>{activeVoice?.name||"VOICE"}</Text></Pressable>
-     <View style={s.actionDivider}/>
-     <View style={s.action}><Text style={s.actionGlyph}>✧</Text><Text style={s.actionText}>{weak.length} {sv?"ÄMNEN":"TOPICS"}</Text></View>
-    </View>
-   </View>
+   {draft.trim()?<SpringPressable onPress={send} disabled={busy} accessibilityRole="button" accessibilityLabel={sv?"Skicka":"Send"} style={s.roundButton}><Ionicons name="arrow-up" size={20} color={c.onAccent}/></SpringPressable>
+    :<SpringPressable onPress={()=>void toggleMic()} disabled={busy||(speaking&&!listening)} accessibilityRole="button" accessibilityLabel={listening?(sv?"Sluta lyssna":"Stop listening"):(sv?"Prata med coachen":"Speak to your coach")} style={[s.roundButton,(busy||(speaking&&!listening))&&{opacity:.5}]}><Ionicons name={listening?"stop":"mic"} size={20} color={c.onAccent}/></SpringPressable>}
   </View>
+
   <Modal visible={voiceModal} transparent animationType="fade" onRequestClose={()=>{if(voiceConfirmed)setVoiceModal(false);}}>
-   <View style={s.modalBackdrop}><Pressable style={s.modalOutside} onPress={()=>{if(voiceConfirmed)setVoiceModal(false);}}/><View style={s.voiceSheet}>
-    <View style={s.sheetHandle}/><View style={s.sheetHeader}><View><Text style={s.sheetEyebrow}>{sv?"PERSONLIG INSTÄLLNING":"PERSONALISE YOUR COACH"}</Text><Text style={s.sheetTitle}>{sv?"Välj en röst":"Choose a voice"}</Text><Text style={s.sheetSubtitle}>{sv?"Lyssna på rösterna och välj din coach.":"Preview the voices and choose your coach."}</Text></View>{voiceConfirmed?<Pressable onPress={()=>setVoiceModal(false)} style={s.closeButton}><Text style={s.closeText}>×</Text></Pressable>:null}</View>
+   <View style={s.modalBackdrop}><SpringPressable style={s.modalOutside} pressScale={1} onPress={()=>{if(voiceConfirmed)setVoiceModal(false);}}><View style={StyleSheet.absoluteFill}/></SpringPressable><View style={s.sheet}>
+    <View style={s.sheetHandle}/>
+    <View style={s.sheetHeader}><View style={{flex:1}}><Text style={s.sheetTitle}>{sv?"Välj en röst":"Choose a voice"}</Text><Text style={s.sheetSub}>{sv?"Lyssna på rösterna och välj din coach.":"Preview the voices and choose your coach."}</Text></View>{voiceConfirmed?<SpringPressable onPress={()=>setVoiceModal(false)} accessibilityRole="button" accessibilityLabel={sv?"Stäng":"Close"} style={s.iconButton}><Ionicons name="close" size={20} color={c.text}/></SpringPressable>:null}</View>
     <ScrollView style={s.voiceList} contentContainerStyle={{gap:9}} showsVerticalScrollIndicator={false}>
-     {voices.map(v=>{const selected=selectedVoice===v.id;return <View key={v.id} style={[s.voiceOption,selected&&s.voiceOptionSelected]}><View style={[s.voiceAvatar,{backgroundColor:v.accent+"25",borderColor:v.accent+"70"}]}><Text style={[s.voiceInitial,{color:v.accent}]}>{v.initials}</Text></View><View style={s.voiceInfo}><Text style={s.voiceName}>{v.name}</Text><Text style={s.voiceStyle}>{v.style}</Text><Text style={s.voiceGender}>{v.gender==="Feminine"?(sv?"KVINNLIG RÖST":"FEMININE VOICE"):(sv?"MANLIG RÖST":"MASCULINE VOICE")}</Text></View><Pressable style={s.previewButton} onPress={()=>void previewVoice(v.id)} disabled={previewing!==null}><Text style={s.previewIcon}>{previewing===v.id?"…":"▶"}</Text><Text style={s.previewText}>{previewing===v.id?(sv?"SPELAR":"PLAYING"):(sv?"LYSSNA":"PREVIEW")}</Text></Pressable><Pressable onPress={()=>setSelectedVoice(v.id)} style={[s.radioOuter,selected&&s.radioSelected]}>{selected?<View style={s.radioInner}/>:null}</Pressable></View>;})}
+     {voices.map(v=>{const selected=selectedVoice===v.id;return <SpringPressable key={v.id} onPress={()=>setSelectedVoice(v.id)} pressScale={0.98} style={[s.voiceOption,selected&&s.voiceOptionSelected]}>
+      <View style={[s.voiceAvatar,{backgroundColor:v.accent+"25",borderColor:v.accent+"70"}]}><Text style={[s.voiceInitial,{color:v.accent}]}>{v.initials}</Text></View>
+      <View style={s.voiceInfo}><Text style={s.voiceName}>{v.name}</Text><Text numberOfLines={1} style={s.voiceStyle}>{v.style} · {v.gender==="Feminine"?(sv?"kvinnlig":"feminine"):(sv?"manlig":"masculine")}</Text></View>
+      <SpringPressable onPress={()=>void previewVoice(v.id)} disabled={previewing!==null} accessibilityRole="button" accessibilityLabel={sv?"Lyssna":"Preview"} style={s.previewButton}>{previewing===v.id?<ActivityIndicator size="small" color={c.accent}/>:<Ionicons name="play" size={15} color={c.accent}/>}</SpringPressable>
+      <View style={[s.radioOuter,selected&&s.radioSelected]}>{selected?<View style={s.radioInner}/>:null}</View>
+     </SpringPressable>;})}
     </ScrollView>
-    {voicesLoading?<View style={s.voiceLoading}><ActivityIndicator color="#658FE0"/><Text style={s.voiceLoadingText}>{sv?"Hämtar röster…":"Loading voices…"}</Text></View>:null}
+    {voicesLoading?<View style={s.voiceLoading}><ActivityIndicator color={c.accent}/><Text style={s.sheetSub}>{sv?"Hämtar röster…":"Loading voices…"}</Text></View>:null}
     {voiceLoadError?<Text style={s.modalError}>{voiceLoadError}</Text>:null}{error?<Text style={s.modalError}>{error}</Text>:null}
-    <Pressable style={[s.confirmButton,(!voices.length||voicesLoading)?{opacity:.45}:null]} disabled={!voices.length||voicesLoading} onPress={()=>void chooseVoice(selectedVoice)}><LinearGradient colors={["#20A69A","#167FA6"]} style={s.confirmGradient}><Text style={s.confirmText}>{sv?"ANVÄND DEN HÄR RÖSTEN":"USE THIS VOICE"}</Text><Text style={s.confirmArrow}>→</Text></LinearGradient></Pressable>
+    <SpringPressable disabled={!voices.length||voicesLoading} onPress={()=>void chooseVoice(selectedVoice)} accessibilityRole="button" style={[s.primaryButton,(!voices.length||voicesLoading)&&{opacity:.45}]}><Text style={s.primaryText}>{sv?"Använd den här rösten":"Use this voice"}</Text></SpringPressable>
    </View></View>
   </Modal>
+
   <Modal visible={!consentLoaded||!consentAccepted} animationType="fade" onRequestClose={()=>router.back()}>
-   <SafeAreaView style={{flex:1,backgroundColor:"#F5F8FC",justifyContent:"center",padding:26}}>
-    {!consentLoaded?<View style={{alignItems:"center",gap:12}}><ActivityIndicator color="#658FE0"/><Text style={{color:"#53627A"}}>Loading privacy settings…</Text></View>:<ScrollView contentContainerStyle={{flexGrow:1,justifyContent:"center",gap:15}}>
-     <Text style={{fontSize:11,fontWeight:"900",letterSpacing:2,color:"#4777B8"}}>SNAPSTUDY · AI STUDY COACH</Text>
-     <Text style={{fontSize:29,fontWeight:"900",color:"#202B40"}}>{sv?"Innan du börjar":"Before your first session"}</Text>
-     <Text style={{fontSize:14,lineHeight:22,color:"#53627A"}}>{sv?"Svaga ämnen skickas till AI-leverantören för att anpassa handledningen. Om du aktiverar valet nedan delas även det valda studiepaketets sammanfattning, ett urval flashcards och quizfrågor. Coachens svarstext skickas till en extern rösttjänst om du använder uppläsning. Vissa leverantörer kan behandla data utanför EU/EES.":"Weak-topic names are sent to the AI provider to personalize tutoring. If you enable the optional choice below, the selected study set's summary, a small selection of flashcards and quiz questions are also shared. The Coach's reply text is sent to an external voice service if you use speech output. Some providers may process data outside the EU/EEA."}</Text>
-     <Text style={{fontSize:14,lineHeight:22,color:"#53627A"}}>{sv?"Dela inte namn eller känsliga personuppgifter i dina anteckningar. Du kan tacka nej och fortsätta använda resten av SnapStudy.":"Avoid including names or sensitive personal information in study notes. You can decline and continue using every other part of SnapStudy."}</Text>
-     <Pressable onPress={()=>setIncludeSessionTopics(v=>!v)} style={{flexDirection:"row",alignItems:"center",gap:12,padding:15,borderRadius:14,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#DCE4EF"}}>
-      <Ionicons name={includeSessionTopics?"checkbox":"square-outline"} size={22} color="#658FE0"/>
-      <View style={{flex:1}}><Text style={{fontSize:14,fontWeight:"800",color:"#26344B"}}>{sv?"Dela valt studiepaket med coachen":"Share the selected study set with Coach"}</Text><Text style={{fontSize:12,lineHeight:18,color:"#718096",marginTop:4}}>{sv?"Delar sammanfattning, upp till åtta flashcards och fem quizfrågor.":"Shares its summary, up to eight flashcards and five quiz questions—not your entire study history."}</Text></View>
-     </Pressable>
-     {!!consentError&&<Text style={{fontSize:12,lineHeight:18,color:"#C45E75",paddingHorizontal:2}}>{consentError}</Text>}
-     <Pressable disabled={consentSaving} onPress={()=>void saveCoachConsent(true,includeSessionTopics)} style={{height:52,borderRadius:14,backgroundColor:"#167FA6",alignItems:"center",justifyContent:"center",marginTop:4}}>{consentSaving?<ActivityIndicator color="#FFFFFF"/>:<Text style={{fontSize:14,fontWeight:"900",color:"#FFFFFF"}}>{consentSaving?(sv?"Sparar…":"Saving…"):(sv?"Jag godkänner":"Agree and continue")}</Text>}</Pressable>
-     <Pressable disabled={consentSaving} onPress={()=>void saveCoachConsent(false,false)} style={{height:48,borderRadius:14,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:"#DCE4EF"}}><Text style={{fontSize:14,fontWeight:"800",color:"#53627A"}}>{sv?"Nej tack – tillbaka":"Decline and go back"}</Text></Pressable>
+   <SafeAreaView style={s.consentScreen}>
+    {!consentLoaded?<View style={{alignItems:"center",gap:12}}><ActivityIndicator color={c.accent}/><Text style={s.consentBody}>{sv?"Laddar integritetsinställningar…":"Loading privacy settings…"}</Text></View>:<ScrollView contentContainerStyle={s.consentContent}>
+     <View style={s.emptyMark}><Ionicons name="shield-checkmark-outline" size={24} color={c.accent}/></View>
+     <Text style={s.consentTitle}>{sv?"Innan du börjar":"Before your first session"}</Text>
+     <Text style={s.consentBody}>{sv?"Svaga ämnen skickas till AI-leverantören för att anpassa handledningen. Om du aktiverar valet nedan delas även det valda studiepaketets sammanfattning, ett urval flashcards och quizfrågor. Coachens svarstext skickas till en extern rösttjänst om du använder uppläsning. Vissa leverantörer kan behandla data utanför EU/EES.":"Weak-topic names are sent to the AI provider to personalize tutoring. If you enable the optional choice below, the selected study set's summary, a small selection of flashcards and quiz questions are also shared. The Coach's reply text is sent to an external voice service if you use speech output. Some providers may process data outside the EU/EEA."}</Text>
+     <Text style={s.consentBody}>{sv?"Dela inte namn eller känsliga personuppgifter i dina anteckningar. Du kan tacka nej och fortsätta använda resten av SnapStudy.":"Avoid including names or sensitive personal information in study notes. You can decline and continue using every other part of SnapStudy."}</Text>
+     <SpringPressable onPress={()=>setIncludeSessionTopics(v=>!v)} pressScale={0.98} accessibilityRole="button" style={s.consentOption}>
+      <Ionicons name={includeSessionTopics?"checkbox":"square-outline"} size={22} color={c.accent}/>
+      <View style={{flex:1}}><Text style={s.consentOptionTitle}>{sv?"Dela valt studiepaket med coachen":"Share the selected study set with Coach"}</Text><Text style={s.consentOptionSub}>{sv?"Delar sammanfattning, upp till åtta flashcards och fem quizfrågor.":"Shares its summary, up to eight flashcards and five quiz questions—not your entire study history."}</Text></View>
+     </SpringPressable>
+     {!!consentError&&<Text style={s.modalError}>{consentError}</Text>}
+     <SpringPressable disabled={consentSaving} onPress={()=>void saveCoachConsent(true,includeSessionTopics)} accessibilityRole="button" style={s.primaryButton}>{consentSaving?<ActivityIndicator color={c.onAccent}/>:<Text style={s.primaryText}>{sv?"Jag godkänner":"Agree and continue"}</Text>}</SpringPressable>
+     <SpringPressable disabled={consentSaving} onPress={()=>void saveCoachConsent(false,false)} accessibilityRole="button" style={s.secondaryButton}><Text style={s.secondaryText}>{sv?"Nej tack – tillbaka":"Decline and go back"}</Text></SpringPressable>
     </ScrollView>}
    </SafeAreaView>
   </Modal>
@@ -147,9 +204,43 @@ export default function AICoach(){
 }
 
 const styles=(c:ThemeColors)=>StyleSheet.create({
- safe:{flex:1,backgroundColor:"#F5F8FC"},header:{height:68,paddingHorizontal:22,flexDirection:"row",alignItems:"center",justifyContent:"space-between",borderBottomWidth:1,borderBottomColor:"#E5EAF2",backgroundColor:"rgba(255,255,255,.82)"},back:{width:38,height:38,borderRadius:13,alignItems:"center",justifyContent:"center",backgroundColor:"#F0F3FA"},backGlyph:{fontSize:29,color:"#56647C",marginTop:-3},brand:{flexDirection:"row",alignItems:"center",gap:10},brandMark:{width:34,height:34,borderRadius:12,backgroundColor:"#E1F6F2",alignItems:"center",justifyContent:"center"},brandMarkText:{fontSize:18,color:"#167FA6"},brandTitle:{fontSize:11,fontWeight:"900",letterSpacing:1.5,color:"#26334A"},brandSub:{fontSize:8,fontWeight:"800",letterSpacing:1.4,color:"#8995A9",marginTop:3},voiceTop:{width:38,height:38,borderRadius:13,alignItems:"center",justifyContent:"center",backgroundColor:"#F0F3FA",borderWidth:1,borderColor:"#E5EAF2"},voiceTopGlyph:{fontSize:20,color:"#167FA6"},
- content:{flex:1,width:"100%",maxWidth:760,alignSelf:"center",paddingHorizontal:24,alignItems:"center",justifyContent:"space-between"},heading:{alignItems:"center",paddingTop:24,width:"100%"},studySetPicker:{width:"100%",maxWidth:460,marginTop:14},studySetLabel:{fontSize:8,fontWeight:"900",letterSpacing:1.2,color:"#167FA6",marginBottom:4},studySetChip:{maxWidth:210,paddingHorizontal:12,paddingVertical:8,borderRadius:10,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E1E8F0"},studySetChipActive:{backgroundColor:"#E1F6F2",borderColor:"#20BFC0"},studySetChipText:{fontSize:10,fontWeight:"800",color:"#718096"},studySetChipTextActive:{color:"#167FA6"},headingEyebrow:{fontSize:9,fontWeight:"900",letterSpacing:2,color:"#167FA6"},headingTitle:{fontSize:27,fontWeight:"800",letterSpacing:-.8,color:"#25334B",marginTop:12,textAlign:"center"},headingSub:{fontSize:13,color:"#8793A7",marginTop:8,textAlign:"center"},
- orbStage:{flex:1,width:"100%",minHeight:250,alignItems:"center",justifyContent:"center",position:"relative"},orbOuterHalo:{position:"absolute",width:220,height:220,borderRadius:120,borderWidth:1.5,borderColor:"#9DCBEF"},orbShell:{width:196,height:196,borderRadius:110,shadowColor:"#167FA6",shadowOpacity:.24,shadowRadius:35,shadowOffset:{width:0,height:16},elevation:14},orbRim:{flex:1,borderRadius:110,padding:7,borderWidth:1,borderColor:"rgba(255,255,255,.95)"},orbCore:{flex:1,borderRadius:100,overflow:"hidden",backgroundColor:"#8ACDDC"},orbColorLayer:{...StyleSheet.absoluteFillObject},orbColorLayerTwo:{opacity:.72},orbGradient:{flex:1,borderRadius:100},orbHighlight:{position:"absolute",top:15,left:34,width:76,height:34,borderRadius:50,backgroundColor:"rgba(255,255,255,.32)",transform:[{rotate:"-28deg"}]},orbCaption:{position:"absolute",bottom:5,flexDirection:"row",alignItems:"center",gap:8},orbStateDot:{width:7,height:7,borderRadius:5},orbState:{fontSize:9,fontWeight:"900",letterSpacing:1.8,color:"#8492AA"},error:{fontSize:11,color:"#C45E75",textAlign:"center",paddingHorizontal:12,paddingTop:8},retry:{minHeight:34,paddingHorizontal:13,borderRadius:10,backgroundColor:"#E1F6F2",flexDirection:"row",alignItems:"center",justifyContent:"center",gap:7,marginTop:8},retryText:{fontSize:10,fontWeight:"900",color:"#167FA6"},
- bottom:{width:"100%",alignItems:"center",paddingBottom:Platform.OS==="web"?22:18},status:{fontSize:10,fontWeight:"800",letterSpacing:.6,color:"#7C89A1",marginBottom:13},micButton:{width:78,height:78,borderRadius:44,shadowColor:"#167FA6",shadowOpacity:.28,shadowRadius:20,shadowOffset:{width:0,height:8},elevation:9},micActive:{transform:[{scale:1.07}]},micGradient:{flex:1,borderRadius:44,borderWidth:3,borderColor:"#FFFFFF",alignItems:"center",justifyContent:"center"},micGlyph:{fontSize:25,color:"#FFFFFF"},bottomHint:{fontSize:10,color:"#929DB0",marginTop:12},bottomActions:{width:"100%",maxWidth:370,marginTop:22,height:52,borderRadius:18,backgroundColor:"rgba(255,255,255,.92)",borderWidth:1,borderColor:"#E6EAF2",flexDirection:"row",alignItems:"center",justifyContent:"space-evenly"},action:{flex:1,alignItems:"center",justifyContent:"center",gap:3},actionGlyph:{fontSize:15,color:"#167FA6"},actionText:{fontSize:7,fontWeight:"900",letterSpacing:.7,color:"#8490A5"},actionDivider:{height:22,width:1,backgroundColor:"#E9EDF4"},
- modalBackdrop:{flex:1,backgroundColor:"rgba(21,29,49,.46)",justifyContent:"flex-end",paddingTop:30},modalOutside:{...StyleSheet.absoluteFillObject},voiceSheet:{width:"100%",maxWidth:560,maxHeight:"88%",alignSelf:"center",paddingHorizontal:22,paddingTop:11,paddingBottom:Platform.OS==="web"?20:28,borderTopLeftRadius:27,borderTopRightRadius:27,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E6EAF2"},sheetHandle:{width:38,height:4,borderRadius:3,backgroundColor:"#C6CCDA",alignSelf:"center",marginBottom:19},sheetHeader:{flexDirection:"row",justifyContent:"space-between",alignItems:"flex-start",marginBottom:18},sheetEyebrow:{fontSize:8,fontWeight:"900",letterSpacing:1.5,color:"#167FA6"},sheetTitle:{fontSize:24,fontWeight:"900",letterSpacing:-.6,color:"#29364F",marginTop:5},sheetSubtitle:{fontSize:11,color:"#8995A9",marginTop:5},closeButton:{width:31,height:31,borderRadius:12,backgroundColor:"#F0F3FA",alignItems:"center",justifyContent:"center"},closeText:{fontSize:23,color:"#56647C",marginTop:-2},voiceList:{flexGrow:0,maxHeight:330},voiceLoading:{minHeight:110,alignItems:"center",justifyContent:"center",gap:10},voiceLoadingText:{fontSize:11,color:"#8995A9"},voiceOption:{minHeight:76,padding:11,borderRadius:16,backgroundColor:"#F7F9FC",borderWidth:1,borderColor:"#E8ECF3",flexDirection:"row",alignItems:"center",gap:10},voiceOptionSelected:{borderColor:"#20BFC0",backgroundColor:"#E1F6F2"},voiceAvatar:{width:42,height:42,borderRadius:15,alignItems:"center",justifyContent:"center",borderWidth:1},voiceInitial:{fontSize:16,fontWeight:"900"},voiceInfo:{flex:1,minWidth:0},voiceName:{fontSize:13,fontWeight:"900",color:"#29364F"},voiceStyle:{fontSize:10,color:"#8995A9",marginTop:2},voiceGender:{fontSize:7,fontWeight:"900",letterSpacing:.6,color:"#8995A9",marginTop:5},previewButton:{paddingHorizontal:10,paddingVertical:8,borderRadius:10,backgroundColor:"#FFFFFF",borderWidth:1,borderColor:"#E5EAF2",alignItems:"center",minWidth:66},previewIcon:{fontSize:11,color:"#167FA6"},previewText:{fontSize:7,fontWeight:"900",letterSpacing:.7,color:"#8995A9",marginTop:3},radioOuter:{width:18,height:18,borderRadius:10,borderWidth:1.5,borderColor:"#AAB3C3",alignItems:"center",justifyContent:"center"},radioSelected:{borderColor:"#167FA6"},radioInner:{width:9,height:9,borderRadius:5,backgroundColor:"#167FA6"},modalError:{fontSize:10,color:"#C45E75",paddingTop:10},confirmButton:{marginTop:17,borderRadius:14,overflow:"hidden"},confirmGradient:{height:50,paddingHorizontal:17,flexDirection:"row",alignItems:"center",justifyContent:"space-between"},confirmText:{fontSize:10,fontWeight:"900",letterSpacing:1,color:"#FFFFFF"},confirmArrow:{fontSize:20,color:"#FFFFFF"}
+ safe:{flex:1,backgroundColor:c.bg},flex:{flex:1},
+ header:{flexDirection:"row",alignItems:"center",gap:12,paddingHorizontal:16,paddingVertical:10,borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:c.border},
+ iconButton:{width:40,height:40,borderRadius:13,alignItems:"center",justifyContent:"center",backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
+ headerTitleWrap:{flex:1,minWidth:0},headerTitle:{fontSize:18,fontWeight:"800",letterSpacing:-.3,color:c.text},headerSub:{fontSize:12,color:c.muted,marginTop:2},
+ voiceChip:{flexDirection:"row",alignItems:"center",gap:6,height:40,maxWidth:130,paddingHorizontal:12,borderRadius:13,backgroundColor:c.accentSoft},voiceChipText:{fontSize:13,fontWeight:"700",color:c.text,flexShrink:1},
+ conversation:{flexGrow:1,width:"100%",maxWidth:720,alignSelf:"center",paddingHorizontal:16,paddingTop:14,paddingBottom:18,gap:12},
+ studySets:{gap:7},sectionLabel:{fontSize:12,fontWeight:"700",color:c.muted},chipRow:{gap:8,paddingRight:8},
+ chip:{maxWidth:220,paddingHorizontal:14,paddingVertical:9,borderRadius:12,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},chipActive:{backgroundColor:c.accentSoft,borderColor:c.accent},chipText:{fontSize:13,fontWeight:"700",color:c.muted},chipTextActive:{color:c.text},
+ empty:{alignItems:"center",paddingTop:22,gap:8},emptyMark:{width:52,height:52,borderRadius:17,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft,marginBottom:6},
+ emptyTitle:{fontSize:24,fontWeight:"800",letterSpacing:-.6,color:c.text,textAlign:"center"},emptySub:{fontSize:14,lineHeight:20,color:c.muted,textAlign:"center",maxWidth:320},
+ starters:{width:"100%",gap:10,marginTop:18},starter:{flexDirection:"row",alignItems:"center",gap:12,padding:14,borderRadius:16,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
+ starterIcon:{width:36,height:36,borderRadius:11,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft},starterText:{flex:1,fontSize:14,fontWeight:"700",color:c.text},
+ assistantRow:{flexDirection:"row",alignItems:"flex-start",gap:9},avatar:{width:28,height:28,borderRadius:10,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft,marginTop:2},
+ assistantBubble:{flexShrink:1,paddingHorizontal:14,paddingVertical:11,borderRadius:18,borderTopLeftRadius:6,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
+ userBubble:{paddingHorizontal:14,paddingVertical:11,borderRadius:18,borderBottomRightRadius:6,backgroundColor:c.accent},heardBubble:{opacity:.7},userText:{fontSize:15,lineHeight:21,color:c.onAccent},
+ thinking:{flexDirection:"row",alignItems:"center",gap:10},thinkingText:{fontSize:13,color:c.muted},
+ errorBox:{flexDirection:"row",gap:10,padding:13,borderRadius:14,backgroundColor:c.surface,borderWidth:1,borderColor:c.dangerBorder},errorText:{fontSize:13,lineHeight:18,color:c.danger},
+ retry:{flexDirection:"row",alignItems:"center",gap:6,alignSelf:"flex-start",marginTop:8,paddingVertical:4},retryText:{fontSize:13,fontWeight:"700",color:c.accent},
+ voiceStrip:{flexDirection:"row",alignItems:"center",gap:12,marginHorizontal:16,marginBottom:8,paddingVertical:10,paddingHorizontal:14,borderRadius:16,backgroundColor:c.accentSoft},
+ voiceStripText:{flex:1,fontSize:14,fontWeight:"700",color:c.text},stopButton:{flexDirection:"row",alignItems:"center",gap:6,paddingHorizontal:12,height:34,borderRadius:11,backgroundColor:c.surface},stopText:{fontSize:13,fontWeight:"700",color:c.text},
+ composer:{flexDirection:"row",alignItems:"flex-end",gap:10,paddingHorizontal:16,paddingTop:10,paddingBottom:12,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:c.border,backgroundColor:c.bg},
+ inputWrap:{flex:1,minHeight:48,maxHeight:120,borderRadius:24,paddingHorizontal:16,justifyContent:"center",backgroundColor:c.input,borderWidth:1,borderColor:c.border},
+ input:{fontSize:15,color:c.text,paddingVertical:Platform.OS==="ios"?12:8,maxHeight:110},
+ roundButton:{width:48,height:48,borderRadius:24,alignItems:"center",justifyContent:"center",backgroundColor:c.accent},
+ modalBackdrop:{flex:1,backgroundColor:"rgba(7,24,39,.55)",justifyContent:"flex-end"},modalOutside:{...StyleSheet.absoluteFillObject},
+ sheet:{width:"100%",maxWidth:560,maxHeight:"88%",alignSelf:"center",paddingHorizontal:20,paddingTop:10,paddingBottom:Platform.OS==="web"?20:28,borderTopLeftRadius:26,borderTopRightRadius:26,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
+ sheetHandle:{width:38,height:4,borderRadius:3,backgroundColor:c.border,alignSelf:"center",marginBottom:16},sheetHeader:{flexDirection:"row",alignItems:"flex-start",gap:12,marginBottom:16},
+ sheetTitle:{fontSize:22,fontWeight:"800",letterSpacing:-.5,color:c.text},sheetSub:{fontSize:13,color:c.muted,marginTop:4},
+ voiceList:{flexGrow:0,maxHeight:340},voiceLoading:{minHeight:100,alignItems:"center",justifyContent:"center",gap:10},
+ voiceOption:{minHeight:72,padding:12,borderRadius:16,backgroundColor:c.surfaceAlt,borderWidth:1,borderColor:c.border,flexDirection:"row",alignItems:"center",gap:12},voiceOptionSelected:{borderColor:c.accent,backgroundColor:c.accentSoft},
+ voiceAvatar:{width:42,height:42,borderRadius:14,alignItems:"center",justifyContent:"center",borderWidth:1},voiceInitial:{fontSize:16,fontWeight:"800"},voiceInfo:{flex:1,minWidth:0},voiceName:{fontSize:15,fontWeight:"800",color:c.text},voiceStyle:{fontSize:12,color:c.muted,marginTop:2},
+ previewButton:{width:38,height:38,borderRadius:12,alignItems:"center",justifyContent:"center",backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
+ radioOuter:{width:20,height:20,borderRadius:10,borderWidth:1.5,borderColor:c.subtle,alignItems:"center",justifyContent:"center"},radioSelected:{borderColor:c.accent},radioInner:{width:10,height:10,borderRadius:5,backgroundColor:c.accent},
+ modalError:{fontSize:13,lineHeight:18,color:c.danger,paddingTop:10},
+ primaryButton:{marginTop:16,minHeight:52,borderRadius:16,alignItems:"center",justifyContent:"center",backgroundColor:c.accent},primaryText:{fontSize:15,fontWeight:"800",color:c.onAccent},
+ secondaryButton:{marginTop:10,minHeight:48,borderRadius:16,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:c.border},secondaryText:{fontSize:14,fontWeight:"700",color:c.muted},
+ consentScreen:{flex:1,backgroundColor:c.bg,justifyContent:"center",padding:24},consentContent:{flexGrow:1,justifyContent:"center",gap:14,maxWidth:520,width:"100%",alignSelf:"center"},
+ consentTitle:{fontSize:28,fontWeight:"800",letterSpacing:-.7,color:c.text},consentBody:{fontSize:14,lineHeight:22,color:c.muted},
+ consentOption:{flexDirection:"row",alignItems:"center",gap:12,padding:15,borderRadius:16,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},consentOptionTitle:{fontSize:14,fontWeight:"800",color:c.text},consentOptionSub:{fontSize:12,lineHeight:18,color:c.muted,marginTop:4},
 });
