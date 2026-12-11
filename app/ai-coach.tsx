@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,Animated,Easing,Modal,Platform,ScrollView,StyleSheet,View} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import {LinearGradient} from "expo-linear-gradient";
 import {router} from "expo-router";
 import {Audio} from "expo-av";
 import {ExpoSpeechRecognitionModule,useSpeechRecognitionEvent} from "expo-speech-recognition";
@@ -20,8 +21,9 @@ type CoachVoice={id:string;name:string;style:string;gender:"Feminine"|"Masculine
 type OrbState="idle"|"listening"|"thinking"|"speaking";
 const VOICE_ACCENTS=["#20BFC0","#167FA6","#4777B8","#79C9B6"];
 const COACH_CONSENT_VERSION="2026-12-01-v2";
-const BAR_DURATIONS=[420,560,360,620,480];
-const ORB=148;
+const ORB=188;
+const WAVE_BARS=21;
+const ORB_PALETTE={deep:"#0B4F86",mid:"#167FA6",glow:"#27C4D4",light:"#CFF3F7"};
 
 async function getFunctionErrorMessage(error:any,fallback:string){
  const response=error?.context;
@@ -35,47 +37,68 @@ async function getFunctionErrorMessage(error:any,fallback:string){
  return typeof error?.message==="string"&&error.message.trim()?error.message:fallback;
 }
 
+/** A soft-edged circle faked from stacked translucent discs, since React Native has no radial gradient or blur. */
+function SoftBlob({size,color,opacity}:{size:number;color:string;opacity:number}){
+ return <View pointerEvents="none" style={{width:size,height:size,alignItems:"center",justifyContent:"center"}}>
+  {[1,.8,.6,.42].map(scale=><View key={scale} style={{position:"absolute",width:size*scale,height:size*scale,borderRadius:size*scale/2,backgroundColor:color,opacity:opacity/4}}/>)}
+ </View>;
+}
+
 /**
- * The coach's voice, drawn as a single orb. Rings ripple outward while someone is talking,
- * the core swells with the voice, and the bars inside it are the sound wave.
- * Everything animates transform/opacity only, so it runs on the native driver.
+ * Fluid blobs of light drifting inside a glass-like sphere, the way current voice assistants draw
+ * their presence. The blobs orbit at different speeds and the whole orb swells with the voice.
+ * Only transforms and opacity animate, so everything stays on the native driver.
  */
-function VoiceOrb({state,color,onColor}:{state:OrbState;color:string;onColor:string}){
+function VoiceOrb({state}:{state:OrbState}){
  const reduced=useReducedMotion();
  const active=state==="listening"||state==="speaking";
  const breathe=useRef(new Animated.Value(0)).current;
- const spin=useRef(new Animated.Value(0)).current;
- const rings=useRef([0,1,2].map(()=>new Animated.Value(0))).current;
- const bars=useRef(BAR_DURATIONS.map(()=>new Animated.Value(.22))).current;
+ const orbit=useRef([0,1,2].map(()=>new Animated.Value(0))).current;
+ const halo=useRef(new Animated.Value(0)).current;
+ const rings=useRef([0,1].map(()=>new Animated.Value(0))).current;
+ const pace=state==="thinking"?.45:state==="speaking"?.7:state==="listening"?.85:2.4;
  useEffect(()=>{
-  if(reduced){breathe.setValue(0);return;}
-  const half=state==="speaking"?380:state==="listening"?520:state==="thinking"?700:1800;
-  const loop=Animated.loop(Animated.sequence([Animated.timing(breathe,{toValue:1,duration:half,useNativeDriver:true}),Animated.timing(breathe,{toValue:0,duration:half,useNativeDriver:true})]));
-  loop.start();return()=>loop.stop();
- },[state,reduced,breathe]);
+  if(reduced){breathe.setValue(0);halo.setValue(0);return;}
+  const half=state==="speaking"?420:state==="listening"?640:state==="thinking"?520:2200;
+  const loops=[breathe,halo].map(v=>Animated.loop(Animated.sequence([Animated.timing(v,{toValue:1,duration:half,easing:Easing.inOut(Easing.sin),useNativeDriver:true}),Animated.timing(v,{toValue:0,duration:half,easing:Easing.inOut(Easing.sin),useNativeDriver:true})])));
+  loops.forEach(loop=>loop.start());return()=>loops.forEach(loop=>loop.stop());
+ },[state,reduced,breathe,halo]);
  useEffect(()=>{
-  if(reduced||state!=="thinking"){spin.setValue(0);return;}
-  const loop=Animated.loop(Animated.timing(spin,{toValue:1,duration:1500,easing:Easing.linear,useNativeDriver:true}));
-  loop.start();return()=>loop.stop();
- },[state,reduced,spin]);
+  if(reduced)return;
+  const loops=orbit.map((v,i)=>{v.setValue(0);return Animated.loop(Animated.timing(v,{toValue:1,duration:(7000+i*2600)*pace,easing:Easing.linear,useNativeDriver:true}));});
+  loops.forEach(loop=>loop.start());return()=>loops.forEach(loop=>loop.stop());
+ },[pace,reduced,orbit]);
  useEffect(()=>{
   if(!active||reduced){rings.forEach(ring=>ring.setValue(0));return;}
-  const loops=rings.map((ring,i)=>Animated.loop(Animated.sequence([Animated.delay(i*800),Animated.timing(ring,{toValue:1,duration:2400,easing:Easing.out(Easing.quad),useNativeDriver:true}),Animated.delay((2-i)*800)])));
+  const loops=rings.map((ring,i)=>Animated.loop(Animated.sequence([Animated.delay(i*1300),Animated.timing(ring,{toValue:1,duration:2600,easing:Easing.out(Easing.cubic),useNativeDriver:true}),Animated.delay((1-i)*1300)])));
   loops.forEach(loop=>loop.start());return()=>loops.forEach(loop=>loop.stop());
  },[active,reduced,rings]);
+ const swell=state==="speaking"?.09:state==="listening"?.06:state==="thinking"?-.04:.03;
+ const spin=(v:Animated.Value,dir:1|-1)=>({transform:[{rotate:v.interpolate({inputRange:[0,1],outputRange:dir===1?["0deg","360deg"]:["360deg","0deg"]})}]});
+ return <View style={{width:ORB*1.9,height:ORB*1.9,alignItems:"center",justifyContent:"center"}} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+  <Animated.View pointerEvents="none" style={{position:"absolute",opacity:halo.interpolate({inputRange:[0,1],outputRange:[state==="idle"?.5:.7,1]}),transform:[{scale:halo.interpolate({inputRange:[0,1],outputRange:[1,1.08]})}]}}><SoftBlob size={ORB*1.85} color={ORB_PALETTE.mid} opacity={.55}/></Animated.View>
+  {rings.map((ring,i)=><Animated.View key={i} pointerEvents="none" style={{position:"absolute",width:ORB,height:ORB,borderRadius:ORB/2,borderWidth:1.5,borderColor:ORB_PALETTE.glow,opacity:ring.interpolate({inputRange:[0,.2,1],outputRange:[0,.5,0]}),transform:[{scale:ring.interpolate({inputRange:[0,1],outputRange:[1,1.75]})}]}}/>)}
+  <Animated.View style={{width:ORB,height:ORB,borderRadius:ORB/2,overflow:"hidden",transform:[{scale:breathe.interpolate({inputRange:[0,1],outputRange:[1-swell/2,1+swell]})}]}}>
+   <LinearGradient colors={[ORB_PALETTE.deep,ORB_PALETTE.mid,ORB_PALETTE.glow]} start={{x:.15,y:0}} end={{x:.85,y:1}} style={StyleSheet.absoluteFill}/>
+   <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,spin(orbit[0],1)]}><View style={{position:"absolute",left:ORB*.38,top:-ORB*.12}}><SoftBlob size={ORB*.95} color={ORB_PALETTE.glow} opacity={.95}/></View></Animated.View>
+   <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,spin(orbit[1],-1)]}><View style={{position:"absolute",left:-ORB*.22,top:ORB*.42}}><SoftBlob size={ORB*.9} color={ORB_PALETTE.deep} opacity={.9}/></View></Animated.View>
+   <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,spin(orbit[2],1)]}><View style={{position:"absolute",left:ORB*.5,top:ORB*.5}}><SoftBlob size={ORB*.7} color={ORB_PALETTE.light} opacity={.85}/></View></Animated.View>
+   <View pointerEvents="none" style={{position:"absolute",left:ORB*.12,top:ORB*.06}}><SoftBlob size={ORB*.5} color="#FFFFFF" opacity={.5}/></View>
+   <View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:ORB/2,borderWidth:1,borderColor:"rgba(255,255,255,.35)"}]}/>
+  </Animated.View>
+ </View>;
+}
+
+/** A mirrored sound wave under the orb: tall in the middle, resting as dots when nobody is talking. */
+function SoundWave({active,color}:{active:boolean;color:string}){
+ const reduced=useReducedMotion();
+ const bars=useRef(Array.from({length:WAVE_BARS},()=>new Animated.Value(.12))).current;
  useEffect(()=>{
-  if(!active||reduced){bars.forEach(bar=>springTo(bar,.22,"smooth").start());return;}
-  const loops=bars.map((bar,i)=>Animated.loop(Animated.sequence([Animated.timing(bar,{toValue:1,duration:BAR_DURATIONS[i],easing:Easing.inOut(Easing.quad),useNativeDriver:true}),Animated.timing(bar,{toValue:.2,duration:BAR_DURATIONS[i],easing:Easing.inOut(Easing.quad),useNativeDriver:true})])));
+  if(!active||reduced){bars.forEach(bar=>springTo(bar,.12,"smooth").start());return;}
+  const loops=bars.map((bar,i)=>{const peak=.3+.7*Math.sin(Math.PI*(i+.5)/WAVE_BARS);const d=380+((i*137)%5)*110;return Animated.loop(Animated.sequence([Animated.timing(bar,{toValue:peak,duration:d,easing:Easing.inOut(Easing.sin),useNativeDriver:true}),Animated.timing(bar,{toValue:.12+peak*.08,duration:d,easing:Easing.inOut(Easing.sin),useNativeDriver:true})]));});
   loops.forEach(loop=>loop.start());return()=>loops.forEach(loop=>loop.stop());
  },[active,reduced,bars]);
- const swell=state==="speaking"?.1:state==="listening"?.07:state==="thinking"?.03:.035;
- return <View style={{width:ORB*2.1,height:ORB*2.1,alignItems:"center",justifyContent:"center"}} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-  {rings.map((ring,i)=><Animated.View key={i} style={{position:"absolute",width:ORB,height:ORB,borderRadius:ORB/2,borderWidth:1.5,borderColor:color,opacity:ring.interpolate({inputRange:[0,.15,1],outputRange:[0,.4,0]}),transform:[{scale:ring.interpolate({inputRange:[0,1],outputRange:[1,2]})}]}}/>)}
-  <Animated.View style={{width:ORB,height:ORB,borderRadius:ORB/2,backgroundColor:color,alignItems:"center",justifyContent:"center",opacity:state==="idle"?.9:1,transform:[{scale:breathe.interpolate({inputRange:[0,1],outputRange:[1-swell/2,1+swell]})}]}}>
-   <View style={{flexDirection:"row",alignItems:"center",gap:6,height:64}}>{bars.map((bar,i)=><Animated.View key={i} style={{width:7,height:64,borderRadius:4,backgroundColor:onColor,opacity:.95,transform:[{scaleY:bar}]}}/>)}</View>
-  </Animated.View>
-  {state==="thinking"?<Animated.View style={{position:"absolute",width:ORB+26,height:ORB+26,transform:[{rotate:spin.interpolate({inputRange:[0,1],outputRange:["0deg","360deg"]})}]}}><View style={{alignSelf:"center",width:10,height:10,borderRadius:5,backgroundColor:color}}/></Animated.View>:null}
- </View>;
+ return <View style={{flexDirection:"row",alignItems:"center",gap:4,height:44}} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{bars.map((bar,i)=><Animated.View key={i} style={{width:4,height:44,borderRadius:2,backgroundColor:color,opacity:.35+.65*Math.sin(Math.PI*(i+.5)/WAVE_BARS),transform:[{scaleY:bar}]}}/>)}</View>;
 }
 
 export default function AICoach(){
@@ -136,7 +159,8 @@ export default function AICoach(){
   {sessions.length>0?<View style={s.studySets}><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>{sessions.map(item=>{const active=selectedSessionId===item.id;return <SpringPressable key={item.id} onPress={()=>setSelectedSessionId(item.id)} pressScale={0.96} style={[s.chip,active&&s.chipActive]}><Text numberOfLines={1} style={[s.chipText,active&&s.chipTextActive]}>{item.topic}</Text></SpringPressable>;})}</ScrollView></View>:null}
 
   <View style={s.stage}>
-   <VoiceOrb state={orbState} color={c.accent} onColor={c.onAccent}/>
+   <VoiceOrb state={orbState}/>
+   <SoundWave active={listening||speaking} color={ORB_PALETTE.glow}/>
    <Text style={s.stateLabel} accessibilityLiveRegion="polite">{stateLabel}</Text>
    {stateHint?<Text numberOfLines={2} style={s.stateHint}>{stateHint}</Text>:null}
   </View>
@@ -196,8 +220,8 @@ const styles=(c:ThemeColors)=>StyleSheet.create({
  emptyMark:{width:52,height:52,borderRadius:17,alignItems:"center",justifyContent:"center",backgroundColor:c.accentSoft,marginBottom:6},
  studySets:{paddingVertical:10},chipRow:{gap:8,paddingHorizontal:16},
  chip:{maxWidth:220,paddingHorizontal:14,paddingVertical:9,borderRadius:12,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},chipActive:{backgroundColor:c.accentSoft,borderColor:c.accent},chipText:{fontSize:13,fontWeight:"700",color:c.muted},chipTextActive:{color:c.text},
- stage:{flex:1,alignItems:"center",justifyContent:"center",paddingHorizontal:28,gap:6},
- stateLabel:{fontSize:22,fontWeight:"800",letterSpacing:-.4,color:c.text,textAlign:"center",marginTop:-6},stateHint:{fontSize:14,lineHeight:20,color:c.muted,textAlign:"center",maxWidth:340},
+ stage:{flex:1,alignItems:"center",justifyContent:"center",paddingHorizontal:28,gap:10},
+ stateLabel:{fontSize:22,fontWeight:"800",letterSpacing:-.4,color:c.text,textAlign:"center",marginTop:4},stateHint:{fontSize:14,lineHeight:20,color:c.muted,textAlign:"center",maxWidth:340},
  captionScroll:{flexGrow:0,maxHeight:190,marginHorizontal:16},captionContent:{width:"100%",maxWidth:560,alignSelf:"center"},
  caption:{paddingHorizontal:16,paddingVertical:12,borderRadius:18,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},
  errorBox:{flexDirection:"row",gap:10,margin:16,marginBottom:0,padding:13,borderRadius:14,backgroundColor:c.surface,borderWidth:1,borderColor:c.dangerBorder},errorText:{fontSize:13,lineHeight:18,color:c.danger},

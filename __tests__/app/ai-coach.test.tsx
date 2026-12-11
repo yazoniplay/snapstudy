@@ -7,6 +7,7 @@ const mockInvoke = jest.fn();
 const mockRpc = jest.fn();
 
 jest.mock("@expo/vector-icons/Ionicons", () => { const I = () => null; I.glyphMap = {}; return I; });
+jest.mock("expo-linear-gradient", () => ({ LinearGradient: require("react-native").View }));
 jest.mock("expo-router", () => ({ router: { back: jest.fn(), push: jest.fn() } }));
 jest.mock("expo-av", () => ({ Audio: { Sound: { createAsync: jest.fn() }, setAudioModeAsync: jest.fn() } }));
 jest.mock("expo-speech-recognition", () => ({
