@@ -65,12 +65,13 @@ Deno.serve(async (req: Request) => {
       status: storedStatus,
       current_period_end: expiresAt,
       product_id: subscription.items?.data?.[0]?.price?.id ?? null,
+      plan: subscription.metadata?.plan === "pro" ? "pro" : "plus",
       provider_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id ?? null,
       updated_at: new Date().toISOString(),
     }).eq("user_id", user.id).eq("provider", "stripe");
     if (updateError) throw updateError;
 
-    return json({ active, expiresAt, provider: "stripe" });
+    return json({ active, expiresAt, provider: "stripe", plan: subscription.metadata?.plan === "pro" ? "pro" : "plus" });
   } catch (error) {
     console.error("Plus entitlement refresh failed", error);
     return json({ error: "Could not verify Plus right now" }, 502);
