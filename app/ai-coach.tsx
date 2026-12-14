@@ -15,6 +15,7 @@ import {springTo,useReducedMotion} from "../lib/motion";
 import {supabase} from "../lib/supabase";
 import {useTheme,type ThemeColors} from "../lib/theme";
 import {useLanguage} from "../lib/language";
+import {hasPlusFeature,loadPlusEntitlement} from "../lib/plus";
 
 type Message={role:"user"|"assistant";content:string};
 type CoachVoice={id:string;name:string;style:string;gender:"Feminine"|"Masculine";initials:string;accent:string};
@@ -23,6 +24,7 @@ const VOICE_ACCENTS=["#20BFC0","#167FA6","#4777B8","#79C9B6"];
 const COACH_CONSENT_VERSION="2026-12-01-v2";
 const ORB=188;
 const WAVE_BARS=21;
+
 const ORB_PALETTE={deep:"#0B4F86",mid:"#167FA6",glow:"#27C4D4",light:"#CFF3F7"};
 
 async function getFunctionErrorMessage(error:any,fallback:string){
@@ -102,6 +104,8 @@ function SoundWave({active,color}:{active:boolean;color:string}){
 }
 
 export default function AICoach(){
+ useEffect(()=>{let alive=true;loadPlusEntitlement().then(value=>{if(alive&&!hasPlusFeature(value,"ai_coach"))router.replace({pathname:"/pro-feature",params:{feature:"ai-coach"}});}).catch(()=>{if(alive)router.replace({pathname:"/pro-feature",params:{feature:"ai-coach"}});});return()=>{alive=false};},[]);
+
  const {colors:c}=useTheme();const {language}=useLanguage();const sv=language==="sv";const s=styles(c);
  const [weak,setWeak]=useState<any[]>([]);const [sessions,setSessions]=useState<any[]>([]);const [selectedSessionId,setSelectedSessionId]=useState("");const [messages,setMessages]=useState<Message[]>([]);const [consentLoaded,setConsentLoaded]=useState(false);const [consentAccepted,setConsentAccepted]=useState(false);const [includeSessionTopics,setIncludeSessionTopics]=useState(false);const [consentSaving,setConsentSaving]=useState(false);const [consentError,setConsentError]=useState("");
  const [listening,setListening]=useState(false);const [speaking,setSpeaking]=useState(false);const [busy,setBusy]=useState(false);const [progressIndex,setProgressIndex]=useState(0);const [lastPrompt,setLastPrompt]=useState("");const [error,setError]=useState("");const [heard,setHeard]=useState("");
