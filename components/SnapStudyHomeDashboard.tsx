@@ -10,7 +10,7 @@ import { router, useFocusEffect } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
 import type { StudyResult } from "../lib/api";
-import { SAMPLE_STUDY_SETS } from "../lib/sample-study-sets";
+import { SAMPLE_STUDY_SETS, type SampleStudySet } from "../lib/sample-study-sets";
 import { getLevel, getRank, type GamificationState } from "../lib/gamification";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
