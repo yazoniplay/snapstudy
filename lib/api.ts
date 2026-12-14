@@ -41,3 +41,31 @@ export async function analyzeNotesText(notesText:string,language:OutputLanguage=
 export async function translateStudyResult(studyResult:StudyResult,language:StudyLanguage):Promise<StudyResult>{
  return postStudy({studyResult,language,action:"translate"});
 }
+
+export type WrittenAnswerEvaluation = {
+ score: 0 | 1 | 2 | 3;
+ verdict: "correct" | "partial" | "incorrect";
+ feedback: string;
+ strengths: string[];
+ missing: string[];
+};
+export async function evaluateWrittenAnswer(input:{
+ question:string; referenceAnswer:string; studentAnswer:string; language?:StudyLanguage;
+}):Promise<WrittenAnswerEvaluation>{
+ const studentAnswer=input.studentAnswer.trim();
+ if(studentAnswer.length<3)throw new Error("Write an answer before evaluating it.");
+ if(studentAnswer.length>5000)throw new Error("Keep your answer under 5,000 characters.");
+ const {data,error}=await supabase.functions.invoke("study-chat",{body:{
+  feature:"written_evaluation",
+  messages:[{role:"user",content:"Evaluate this student's response using the supplied question and reference answer."}],
+  context:{question:input.question,referenceAnswer:input.referenceAnswer,studentAnswer,language:input.language||"en"}
+ }});
+ if(error)throw new Error(error.message||"Could not evaluate this answer.");
+ const raw=typeof data?.message==="string"?data.message:"";
+ const cleaned=raw.replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").trim();
+ let parsed:any;
+ try{parsed=JSON.parse(cleaned);}catch{throw new Error("The answer evaluator returned an invalid result. Please try again.");}
+ const score=Number(parsed.score);
+ if(!Number.isInteger(score)||score<0||score>3||typeof parsed.feedback!=="string"||!Array.isArray(parsed.strengths)||!Array.isArray(parsed.missing))throw new Error("The answer evaluator returned an incomplete result.");
+ return {score:score as 0|1|2|3,verdict:score===3?"correct":score===0||score===1?"incorrect":"partial",feedback:parsed.feedback.slice(0,1200),strengths:parsed.strengths.filter((x:any)=>typeof x==="string").slice(0,4),missing:parsed.missing.filter((x:any)=>typeof x==="string").slice(0,4)};
+}
