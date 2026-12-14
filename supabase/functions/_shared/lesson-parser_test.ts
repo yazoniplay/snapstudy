@@ -121,3 +121,42 @@ Deno.test("throws only when summary and usable recall/quiz content are absent", 
     "no usable lesson content",
   );
 });
+
+Deno.test("parses concept maps and validates skill tags against known concept IDs", () => {
+  const result = parseLesson(response({
+    concepts: [
+      {
+        id: "cell-structure",
+        name: "Cell structure",
+        description: "How cell parts support the cell's functions.",
+        importance: 5,
+        prerequisiteIds: [],
+      },
+    ],
+    flashcards: [{
+      question: "What does the nucleus do?",
+      answer: "It stores genetic information and helps control cell activity.",
+      conceptIds: ["cell-structure", "unknown-concept"],
+      skill: "recall",
+    }, ...flashcards(7)],
+    quiz: [{
+      question: "Apply your knowledge of cell structure.",
+      options: ["A", "B", "C", "D"],
+      answer: 0,
+      explanation: "The nucleus contains genetic information.",
+      conceptIds: ["cell-structure"],
+      skill: "apply",
+    }, ...quiz(7)],
+    practiceTest: [{
+      question: "Explain how cell structures support cell functions.",
+      answer: "A strong answer connects each structure to its function.",
+      conceptIds: ["cell-structure"],
+      skill: "transfer",
+    }, ...practiceTest(4)],
+  }));
+
+  assertEquals(result.concepts.length, 1);
+  assertEquals(result.flashcards[0].conceptIds, ["cell-structure"]);
+  assertEquals(result.quiz[0].skill, "apply");
+  assertEquals(result.practiceTest[0].skill, "transfer");
+});
