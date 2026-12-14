@@ -140,19 +140,22 @@ export function parseLesson(raw: string): ParsedLesson {
   const topic = text(root.topic, 120) || "Study session";
   const sourceLanguage = text(root.sourceLanguage, 12) || "auto";
   const summary = text(root.summary, 6000);
+  const topicKey = topic.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "study";
   const concepts = array(root.concepts)
     .map((item) => {
       const value = record(item);
       if (!value) return null;
-      const id = text(value.id, 80).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "");
+      const sourceId = text(value.id, 80).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "");
+      const id = sourceId ? topicKey + "::" + sourceId : "";
       const name = text(value.name, 120);
       const description = text(value.description, 800);
       const importance = typeof value.importance === "number" && Number.isFinite(value.importance)
         ? Math.max(1, Math.min(5, Math.round(value.importance)))
         : 3;
       const prerequisiteIds = array(value.prerequisiteIds)
-        .map((entry) => text(entry, 80).toLowerCase())
+        .map((entry) => text(entry, 80).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, ""))
         .filter(Boolean)
+        .map((entry) => topicKey + "::" + entry)
         .slice(0, 8);
       return id && name && description ? { id, name, description, importance, prerequisiteIds } : null;
     })
@@ -160,7 +163,8 @@ export function parseLesson(raw: string): ParsedLesson {
     .slice(0, 40);
   const conceptIdSet = new Set(concepts.map((item) => item.id));
   const readConceptIds = (value: unknown) => array(value)
-    .map((entry) => text(entry, 80).toLowerCase())
+    .map((entry) => text(entry, 80).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, ""))
+    .map((id) => topicKey + "::" + id)
     .filter((id) => conceptIdSet.has(id))
     .filter((id, index, list) => list.indexOf(id) === index)
     .slice(0, 6);
