@@ -1,7 +1,7 @@
 import { Stack, usePathname, useSegments, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, Pressable, StatusBar as NativeStatusBar, View } from "react-native";
+import { Platform, Pressable, StatusBar as NativeStatusBar, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import SidebarNav from "../components/SidebarNav";
@@ -14,7 +14,6 @@ import { LocalizedText as Text } from "../components/LocalizedText";
 import { supabase } from "../lib/supabase";
 import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state";
 import { subscribeMobileSidebarOpen } from "../lib/mobile-sidebar-state";
-import { springTo } from "../lib/motion";
 import KeyboardLift from "../components/KeyboardLift";
 
 function AppStack() {
@@ -43,15 +42,9 @@ function AppStack() {
     });
     return () => { active = false; authListener.subscription.unsubscribe(); };
   }, []);
-  const screenMotion = useRef(new Animated.Value(1)).current;
   const primaryAppRoute = !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
   const showSidebar = authResolved && authenticated && primaryAppRoute;
   const showHomeControl = authResolved && authenticated && !isLandingPage && pathname !== "/" && pathname !== "/auth" && pathname !== "/onboarding";
-  useEffect(() => {
-    screenMotion.setValue(0);
-    springTo(screenMotion, 1, "smooth").start();
-  }, [pathname, screenMotion]);
-
   useEffect(() => {
     let disposed = false;
     async function setPresence(userId: string | null) {
@@ -87,7 +80,7 @@ function AppStack() {
     <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} safeTop={insets.top} /> : null}
-      <Animated.View style={{ flex: 1, minWidth: 0, paddingTop: Platform.OS === "android" ? Math.max(insets.top, NativeStatusBar.currentHeight ?? 24) : 0, backgroundColor: colors.bg, opacity: screenMotion, transform: [{ translateX: screenMotion.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) }] }}>
+      <View style={{ flex: 1, minWidth: 0, paddingTop: Platform.OS === "android" ? Math.max(insets.top, NativeStatusBar.currentHeight ?? 24) : 0, backgroundColor: colors.bg }}>
         <KeyboardLift style={{ flex: 1 }}>
           <Stack
             screenOptions={{
@@ -97,7 +90,7 @@ function AppStack() {
             }}
           />
         </KeyboardLift>
-      </Animated.View>
+      </View>
       {showHomeControl ? (
         <Pressable
           onPress={() => router.replace("/")}
