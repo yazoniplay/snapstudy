@@ -116,7 +116,7 @@ export default function SnapStudyHomeDashboard({
   const today = new Date().toDateString();
   const todaySessions = sessions.filter(x => new Date(x.createdAt).toDateString() === today).length;
   const latest = sessions[0];
-  const level = getLevel(gameState?.totalXp || 0);
+  const level = useMemo(() => getLevel(gameState?.totalXp || 0), [gameState?.totalXp]);
   const rank = getRank(level.level);
   const locale = language === "sv" ? "sv-SE" : language === "ar" ? "ar" : "en-US";
   const sv = language === "sv";
@@ -147,7 +147,8 @@ export default function SnapStudyHomeDashboard({
     level: "Level", noRecent: "Nothing to continue yet", noRecentDesc: "Create a study set from your notes to get started.",
   };
 
-  const openSession = (id: string) => router.push({ pathname: "/study", params: { id } });
+  const openSession = useCallback((id: string) => router.push({ pathname: "/study", params: { id } }), []);
+  const openCreateMenu = useCallback(() => setCreateMenuOpen(true), []);
   const startSample = async (sample: SampleStudySet) => {
     if (sampleLoadingId) return;
     const id = "sample-" + sample.id + "-v1";
@@ -344,11 +345,11 @@ export default function SnapStudyHomeDashboard({
           rankTitle={rank.title}
           busy={busy}
           onOpenSession={openSession}
-          onCreate={() => setCreateMenuOpen(true)}
+          onCreate={openCreateMenu}
           onScan={onScan}
           onNotes={onNotes}
           onPhotos={onPhotos}
-          emptyLibrary={renderSampleGrid()}
+          emptyLibrary={sessions.length === 0 ? renderSampleGrid() : null}
         />
       ) : (
         <>
