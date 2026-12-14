@@ -43,7 +43,7 @@ export default function WeakTopics(){
       {reviewError?<Text style={s.aiError}>{reviewError}</Text>:null}
       {review?<View style={s.aiResult}><MarkdownText style={s.aiResultText}>{review}</MarkdownText></View>:null}
     </View>
-   {active.map(item=><View key={item.id} style={s.item}><View style={s.itemTop}><Text style={s.topic}>{item.topic}</Text><Text style={s.misses}>{item.misses} {t("missedCount")}</Text></View><Text style={s.question}>{item.question}</Text><Text style={s.detail}>{language==="sv"?"Godkända utspridda repetitioner: ":language==="ar"?"المراجعات المتباعدة الصحيحة: ":"Spaced reviews passed: "}{item.correctStreak||0}/4</Text></View>)}
+   {active.map(item=><View key={item.id} style={s.item}><View style={s.itemTop}><Text style={s.topic}>{item.topic}</Text><Text style={s.misses}>{item.misses} {t("missedCount")}</Text></View><Text style={s.question}>{item.question}</Text><Text style={s.detail}>{language==="sv"?"Registrerade försök: ":language==="ar"?"المحاولات المسجلة: ":"Attempts recorded: "}{item.attempts||0}</Text></View>)}
   </>}
   {mastered.length>0&&<Pressable style={s.secondary} onPress={()=>setConfirmClearMastered(true)}><Text style={s.secondaryText}>{t("clearMastered")} · {mastered.length}</Text></Pressable>}
  </ScrollView><ConfirmActionModal visible={confirmClearMastered} title={language==="sv"?"Ta bort behärskade frågor?":"Clear mastered questions?"} message={language==="sv"?"Detta tar bort alla frågor du markerat som behärskade från listan.":"This removes all questions marked as mastered from your saved weak-topic list."} confirmLabel={language==="sv"?"Ta bort":"Clear"} cancelLabel={language==="sv"?"Avbryt":"Cancel"} onCancel={()=>setConfirmClearMastered(false)} onConfirm={clearMastered}/></SafeAreaView>;
