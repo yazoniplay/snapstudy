@@ -329,19 +329,21 @@ export default function Study(){
         <MarkdownText style={[s.flashText,{writingDirection:language==="ar"?"rtl":"auto"}]}>{showAnswer?activeCard?.answer||"":activeCard?.question||""}</MarkdownText>
         {!showAnswer?<Text style={s.tap}>{language==="sv"?"Skriv vad du minns innan du visar svaret.":"Type what you remember before revealing the answer."}</Text>:null}
        </View>
-       {!showAnswer&&<View style={{gap:9,marginTop:10}}>
-        <TextInput multiline value={flashRecallText} onChangeText={value=>{setFlashRecallText(value);setFlashRecallEvaluation(null);setFlashRecallError("");}} placeholder={language==="sv"?"Skriv svaret ur minnet…":"Recall the answer from memory…"} placeholderTextColor={c.subtle} style={s.teachInput}/>
-        {flashRecallError?<Text style={s.error}>{flashRecallError}</Text>:null}
-        <Pressable disabled={flashRecallEvaluating||flashRecallText.trim().length<3||!!flashRecallEvaluation} style={[s.primaryBtn,(flashRecallEvaluating||flashRecallText.trim().length<3||!!flashRecallEvaluation)&&{opacity:0.55}]} onPress={evaluateFlashcardRecall}><Text style={s.primaryText}>{flashRecallEvaluating?(language==="sv"?"Kontrollerar…":"Checking recall…"):(language==="sv"?"Kontrollera minnet":"Check my recall")}</Text></Pressable>
-       </View>}
-       {showAnswer&&flashRecallEvaluation&&<View style={[s.answerBox,{marginTop:10}]}><Text style={s.flashLabel}>{language==="sv"?"ÅTERKALLELSE":"RECALL CHECK"} · {flashRecallEvaluation.score}/3</Text><Text style={s.body}>{flashRecallEvaluation.feedback}</Text>{flashRecallEvaluation.strengths.map((item,index)=><Text key={"fs"+index} style={s.feedback}>✓ {item}</Text>)}{flashRecallEvaluation.missing.map((item,index)=><Text key={"fm"+index} style={s.mutedLeft}>• {item}</Text>)}</View>}
+      </Animated.View>
+      {!showAnswer&&<View style={{gap:9,marginTop:10}}>
+       <TextInput multiline value={flashRecallText} onChangeText={value=>{setFlashRecallText(value);setFlashRecallEvaluation(null);setFlashRecallError("");}} placeholder={language==="sv"?"Skriv svaret ur minnet…":"Recall the answer from memory…"} placeholderTextColor={c.subtle} style={s.teachInput}/>
+       {flashRecallError?<Text style={s.error}>{flashRecallError}</Text>:null}
+       <Pressable disabled={flashRecallEvaluating||flashRecallText.trim().length<3||!!flashRecallEvaluation} style={[s.primaryBtn,(flashRecallEvaluating||flashRecallText.trim().length<3||!!flashRecallEvaluation)&&{opacity:0.55}]} onPress={evaluateFlashcardRecall}><Text style={s.primaryText}>{flashRecallEvaluating?(language==="sv"?"Kontrollerar…":"Checking recall…"):(language==="sv"?"Kontrollera minnet":"Check my recall")}</Text></Pressable>
+      </View>}
+      {showAnswer&&flashRecallEvaluation&&<View style={[s.answerBox,{marginTop:10}]}><Text style={s.flashLabel}>{language==="sv"?"ÅTERKALLELSE":"RECALL CHECK"} · {flashRecallEvaluation.score}/3</Text><Text style={s.body}>{flashRecallEvaluation.feedback}</Text>{flashRecallEvaluation.strengths.map((item,index)=><Text key={"fs"+index} style={s.feedback}>✓ {item}</Text>)}{flashRecallEvaluation.missing.map((item,index)=><Text key={"fm"+index} style={s.mutedLeft}>• {item}</Text>)}</View>}
+      {showAnswer&&(
        <View style={s.ratingWrap}>
         <Text style={s.ratingTitle}>{t("howRemembered")}</Text>
         <View style={s.ratingRow}>
-         <Pressable style={[s.ratingButton, s.ratingAgain]} onPress={() => rateCard("again")}><Text style={s.ratingText}>{t("again")}</Text><Text style={s.ratingSub}>10 {t("minutesShort")}</Text></Pressable>
-         <Pressable style={s.ratingButton} onPress={() => rateCard("hard")}><Text style={s.ratingText}>{t("hard")}</Text><Text style={s.ratingSub}>1+ {t("daysShort")}</Text></Pressable>
-         <Pressable style={s.ratingButton} onPress={() => rateCard("good")}><Text style={s.ratingText}>{t("good")}</Text><Text style={s.ratingSub}>1–14 {t("daysShort")}</Text></Pressable>
-         <Pressable style={[s.ratingButton, s.ratingEasy]} onPress={() => rateCard("easy")}><Text style={s.ratingText}>{t("easy")}</Text><Text style={s.ratingSub}>4+ {t("daysShort")}</Text></Pressable>
+         <Pressable style={[s.ratingButton,s.ratingAgain]} onPress={()=>rateCard("again")}><Text style={s.ratingText}>{t("again")}</Text><Text style={s.ratingSub}>10 {t("minutesShort")}</Text></Pressable>
+         <Pressable style={s.ratingButton} onPress={()=>rateCard("hard")}><Text style={s.ratingText}>{t("hard")}</Text><Text style={s.ratingSub}>1+ {t("daysShort")}</Text></Pressable>
+         <Pressable style={s.ratingButton} onPress={()=>rateCard("good")}><Text style={s.ratingText}>{t("good")}</Text><Text style={s.ratingSub}>1–14 {t("daysShort")}</Text></Pressable>
+         <Pressable style={[s.ratingButton,s.ratingEasy]} onPress={()=>rateCard("easy")}><Text style={s.ratingText}>{t("easy")}</Text><Text style={s.ratingSub}>4+ {t("daysShort")}</Text></Pressable>
         </View>
        </View>
       )}
