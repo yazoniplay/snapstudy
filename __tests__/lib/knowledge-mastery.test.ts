@@ -150,6 +150,23 @@ describe("concept knowledge mastery", () => {
     expect(result.guidance.length).toBeGreaterThan(0);
   });
 
+  test("revisiting a repeated prompt refreshes its review date without adding mastery proof", () => {
+    const original = evidence("original", "recall", 0, { activityId: "same" });
+    const revisit = evidence("revisit", "recall", 10, {
+      activityId: "same",
+      sessionId: "later-session",
+      occurredAt: Date.UTC(2026, 0, 11),
+    });
+    const result = evaluateConceptMastery(
+      conceptId,
+      [original, revisit],
+      Date.UTC(2026, 0, 12),
+    );
+    expect(result.demonstratedCount).toBe(1);
+    expect(result.lastDemonstratedAt).toBe(Date.UTC(2026, 0, 11));
+    expect(result.reviewDue).toBe(false);
+  });
+
   test("deduplicates evidence IDs and retains evidence for multiple concepts", () => {
     const first = evidence("same-id", "recall", 0);
     const records = addMasteryEvidence([], first);
