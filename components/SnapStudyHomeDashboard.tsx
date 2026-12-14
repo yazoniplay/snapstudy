@@ -80,28 +80,34 @@ export default function SnapStudyHomeDashboard({
   useFocusEffect(useCallback(() => {
     let active = true;
     (async () => {
-      const [saved, goal, user] = await Promise.all([
+      const [saved, goal, user, announcementResult, entitlement] = await Promise.all([
         loadStudyData<Session[]>("sessions", []),
         loadStudyData<number>("dailyGoal", 2),
         supabase.auth.getUser(),
+        supabase.from("announcements").select("id,title,summary,published_at,localized_content").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(8),
+        loadPlusEntitlement(),
       ]);
       if (!active) return;
+
       setSessions(Array.isArray(saved) ? [...saved].sort((a, b) => b.createdAt - a.createdAt) : []);
-      const [announcementResult, userResult] = await Promise.all([
-        supabase.from("announcements").select("id,title,summary,published_at,localized_content").eq("is_published", true).lte("published_at", new Date().toISOString()).order("published_at", { ascending: false }).limit(8),
-        supabase.auth.getUser(),
-      ]);
-      if (active && announcementResult.data && userResult.data.user) {
-        const { data: readRows } = await supabase.from("announcement_reads").select("announcement_id").eq("user_id", userResult.data.user.id);
-        const readIds = new Set((readRows || []).map((row: any) => row.announcement_id));
-        setAnnouncements(announcementResult.data.map((item: any) => ({ ...item, is_read: readIds.has(item.id) })));
-      }
-      const entitlement = await loadPlusEntitlement();
-      if (active) setPlusEntitlement(entitlement);
       setDailyGoal(Math.max(1, Math.min(5, Number(goal) || 2)));
+      setPlusEntitlement(entitlement);
+
+      const published = announcementResult.data || [];
       if (user.data.user) {
-        const { data } = await supabase.from("profiles").select("current_streak").eq("id", user.data.user.id).maybeSingle();
-        if (active) setStreak(data?.current_streak || 0);
+        const [readResult, profileResult] = await Promise.all([
+          published.length
+            ? supabase.from("announcement_reads").select("announcement_id").eq("user_id", user.data.user.id).in("announcement_id", published.map((item: any) => item.id))
+            : Promise.resolve({ data: [] as { announcement_id: string }[] }),
+          supabase.from("profiles").select("current_streak").eq("id", user.data.user.id).maybeSingle(),
+        ]);
+        if (!active) return;
+        const readIds = new Set((readResult.data || []).map((row: any) => row.announcement_id));
+        setAnnouncements(published.map((item: any) => ({ ...item, is_read: readIds.has(item.id) })));
+        setStreak(profileResult.data?.current_streak || 0);
+      } else {
+        setAnnouncements(published.map((item: any) => ({ ...item, is_read: false })));
+        setStreak(0);
       }
     })().catch(() => {});
     return () => { active = false; };
