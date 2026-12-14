@@ -64,7 +64,7 @@ export async function evaluateWrittenAnswer(input:{
  }});
  if(error)throw new Error(error.message||"Could not evaluate this answer.");
  const raw=typeof data?.message==="string"?data.message:"";
- const cleaned=raw.replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").trim();
+ const cleaned=raw.trim().replace(/^\x60\x60\x60(?:json)?\s*/i,"").replace(/\s*\x60\x60\x60$/,"").trim();
  let parsed:any;
  try{parsed=JSON.parse(cleaned);}catch{throw new Error("The answer evaluator returned an invalid result. Please try again.");}
  const score=Number(parsed.score);
