@@ -67,9 +67,18 @@ export function evaluateConceptMastery(
   now = Date.now(),
 ): ConceptMastery {
   const relevant = evidence.filter((item) => item.conceptId === conceptId);
-  const successful = relevant.filter(
-    (item) => item.outcome !== "missed" && item.assistance !== "solution",
-  );
+  const successfulByActivity = new Map<string, MasteryEvidence>();
+  for (const item of relevant) {
+    if (item.outcome === "missed" || item.assistance === "solution") continue;
+    const key = item.activityId || item.id;
+    const previous = successfulByActivity.get(key);
+    if (!previous || evidenceWeight(item) > evidenceWeight(previous)) {
+      successfulByActivity.set(key, item);
+    }
+  }
+  // Repeating the exact same prompt on another day is useful revision, but
+  // it is not a new independent demonstration of the concept.
+  const successful = [...successfulByActivity.values()];
   const unassistedDemonstrations = successful.filter(
     (item) => item.outcome === "demonstrated" && item.assistance === "none",
   );
