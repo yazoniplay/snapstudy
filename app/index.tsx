@@ -103,8 +103,7 @@ export default function Home() {
             if (!metadataName && profile.display_name) {
               setFirstName(profile.display_name.trim().split(/\\s+/)[0] || "there");
             }
-          })
-          .catch(() => {});
+          }, () => {});
       } catch {
         if (active) router.replace("/auth");
       }
