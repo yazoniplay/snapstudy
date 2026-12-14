@@ -11,22 +11,29 @@ export type PlusFeature =
   | "smart_review"
   | "export";
 export type SubscriptionSource = "none" | "stripe" | "webhook" | "app_store" | "play_store" | "trial";
-export type PlusEntitlement = { active: boolean; verified: boolean; source: SubscriptionSource; expiresAt?: string | null };
+export type SubscriptionPlan = "free" | "plus" | "pro";
+export type PlusEntitlement = { active: boolean; verified: boolean; source: SubscriptionSource; plan: SubscriptionPlan; expiresAt?: string | null };
 export type PlusTrialStatus = { used: boolean; active: boolean; startedAt: string | null; expiresAt: string | null };
 
 export const FREE_PLAN = { id: "free", name: "SnapStudy Free" } as const;
 export const PLUS_PLAN_PREVIEW = {
   id: "plus-monthly",
   name: "SnapStudy Plus",
-  proposedMonthlyPrices: { SEK: 29, USD: 2.99, EUR: 2.79, QAR: 10.99, AED: 10.99 },
-  features: ["extra_scans", "extended_history", "ad_free", "customization", "ai_coach", "exam_prep", "smart_review", "export"] as PlusFeature[],
+  monthlyPriceSEK: 79,
+  features: ["extra_scans", "extended_history", "ad_free", "customization", "smart_review", "export"] as PlusFeature[],
+} as const;
+export const PRO_PLAN_PREVIEW = {
+  id: "pro-monthly",
+  name: "SnapStudy Pro",
+  monthlyPriceSEK: 130,
+  features: [...PLUS_PLAN_PREVIEW.features, "ai_coach", "exam_prep"] as PlusFeature[],
 } as const;
 
 // A trial is a no-payment preview on this device, not a paid subscription.
 const PLUS_TRIAL_KEY = "snapstudy:plus-trial:v1";
 const TRIAL_DURATION_MS = 48 * 60 * 60 * 1000;
 const NO_TRIAL: PlusTrialStatus = { used: false, active: false, startedAt: null, expiresAt: null };
-export const NO_PLUS_ENTITLEMENT: PlusEntitlement = { active: false, verified: false, source: "none", expiresAt: null };
+export const NO_PLUS_ENTITLEMENT: PlusEntitlement = { active: false, verified: false, source: "none", plan: "free", expiresAt: null };
 
 export async function loadPlusTrialStatus(): Promise<PlusTrialStatus> {
   try {
@@ -65,7 +72,7 @@ export async function loadPlusEntitlement(): Promise<PlusEntitlement> {
     if (auth.user) {
       const { data, error } = await supabase
         .from("user_subscriptions")
-        .select("status,provider,current_period_end,provider_subscription_id")
+        .select("status,provider,current_period_end,provider_subscription_id,plan")
         .eq("user_id", auth.user.id)
         .maybeSingle();
       if (!error && data) {
@@ -78,25 +85,25 @@ export async function loadPlusEntitlement(): Promise<PlusEntitlement> {
           }
           const refreshed = await supabase
             .from("user_subscriptions")
-            .select("status,provider,current_period_end")
+            .select("status,provider,current_period_end,plan")
             .eq("user_id", auth.user.id)
             .maybeSingle();
           if (!refreshed.error && refreshed.data) {
             const expiresAt = refreshed.data.current_period_end || null;
             const active = refreshed.data.status === "active" && refreshed.data.provider === "stripe" && !!expiresAt && Date.parse(expiresAt) > Date.now();
-            if (active) return { active: true, verified: true, source: "stripe", expiresAt };
+            if (active) return { active: true, verified: true, source: "stripe", plan: refreshed.data.plan === "pro" ? "pro" : "plus", expiresAt };
           }
         }
         const expiresAt = data.current_period_end || null;
         const active = data.status === "active" && data.provider !== "none" && !!expiresAt && Date.parse(expiresAt) > Date.now();
-        if (active) return { active: true, verified: true, source: data.provider as SubscriptionSource, expiresAt };
+        if (active) return { active: true, verified: true, source: data.provider as SubscriptionSource, plan: data.plan === "pro" ? "pro" : "plus", expiresAt };
       }
     }
   } catch {
     // A temporary billing lookup failure should not turn a local no-payment trial into a paid entitlement.
   }
   const trial = await loadPlusTrialStatus();
-  if (trial.active) return { active: true, verified: false, source: "trial", expiresAt: trial.expiresAt };
+  if (trial.active) return { active: true, verified: false, source: "trial", plan: "pro", expiresAt: trial.expiresAt };
   return NO_PLUS_ENTITLEMENT;
 }
 
@@ -104,7 +111,13 @@ export function hasPlusFeature(entitlement: PlusEntitlement, feature: PlusFeatur
   const validExpiry = entitlement.expiresAt == null || Date.parse(entitlement.expiresAt) > Date.now();
   const verifiedPaidAccess = entitlement.active && entitlement.verified && validExpiry;
   const activeTrialPreview = entitlement.active && entitlement.source === "trial" && !entitlement.verified && validExpiry;
-  // Ad-free is reserved for a verified paid subscription; the no-payment trial keeps ads visible.
-  const hasAccess = feature === "ad_free" ? verifiedPaidAccess : verifiedPaidAccess || activeTrialPreview;
-  return hasAccess && PLUS_PLAN_PREVIEW.features.includes(feature);
+  if (!verifiedPaidAccess && !activeTrialPreview) return false;
+  // Ad-free is reserved for verified paid subscriptions; trial access never removes ads.
+  if (feature === "ad_free" && !verifiedPaidAccess) return false;
+  const allowedFeatures = entitlement.plan === "pro"
+    ? PRO_PLAN_PREVIEW.features
+    : entitlement.plan === "plus"
+      ? PLUS_PLAN_PREVIEW.features
+      : [];
+  return allowedFeatures.includes(feature);
 }
