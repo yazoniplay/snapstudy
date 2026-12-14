@@ -32,45 +32,56 @@ function AppStack() {
   useEffect(() => subscribeHomeLoading(setHomeLoading), []);
   useEffect(() => subscribeMobileSidebarOpen(() => setMobileSidebarOpen(true)), []);
   useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(({ data }) => {
-      if (active) { setAuthenticated(!!data.session); setAuthResolved(true); }
-    });
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setAuthenticated(!!session);
-      setAuthResolved(true);
-    });
-    return () => { active = false; authListener.subscription.unsubscribe(); };
-  }, []);
-  const primaryAppRoute = !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
-  const showSidebar = authResolved && authenticated && primaryAppRoute;
-  const showHomeControl = authResolved && authenticated && !isLandingPage && pathname !== "/" && pathname !== "/auth" && pathname !== "/onboarding";
-  useEffect(() => {
     let disposed = false;
+    let presenceGeneration = 0;
+    let activeUserId: string | null | undefined;
+
     async function setPresence(userId: string | null) {
+      if (activeUserId === userId) return;
+      activeUserId = userId;
+      const generation = ++presenceGeneration;
       if (presenceRef.current) {
         const previous = presenceRef.current;
         presenceRef.current = null;
         await supabase.removeChannel(previous);
       }
-      if (!userId || disposed) return;
-      const channel = supabase.channel("snapstudy-presence:" + userId, { config: { presence: { key: userId } } });
+      if (!userId || disposed || generation !== presenceGeneration) return;
+
+      const channel = supabase.channel("snapstudy-presence:" + userId, {
+        config: { presence: { key: userId } },
+      });
       presenceRef.current = channel;
       channel.subscribe(async status => {
-        if (status === "SUBSCRIBED" && !disposed && presenceRef.current === channel) {
+        if (status === "SUBSCRIBED" && !disposed &&
+          generation === presenceGeneration && presenceRef.current === channel) {
           await channel.track({ user_id: userId, active_at: new Date().toISOString() });
         }
       });
     }
-    supabase.auth.getSession().then(({ data }) => {
-      if (!disposed) void setPresence(data.session?.user.id || null);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthenticated(!!session);
+      setAuthResolved(true);
       void setPresence(session?.user.id || null);
     });
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (disposed) return;
+      setAuthenticated(!!data.session);
+      setAuthResolved(true);
+      void setPresence(data.session?.user.id || null);
+    }).catch(() => {
+      if (!disposed) {
+        setAuthenticated(false);
+        setAuthResolved(true);
+        void setPresence(null);
+      }
+    });
+
     return () => {
       disposed = true;
-      listener.subscription.unsubscribe();
+      presenceGeneration += 1;
+      authListener.subscription.unsubscribe();
       if (presenceRef.current) void supabase.removeChannel(presenceRef.current);
       presenceRef.current = null;
     };
