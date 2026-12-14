@@ -181,7 +181,7 @@ export function parseLesson(raw: string): ParsedLesson {
       const question = text(value.question, 300);
       const answer = text(value.answer, 2000);
       return question && answer
-        ? { question, answer, conceptIds: readConceptIds(value.conceptIds), skill: "recall" as const }
+        ? { question, answer, conceptIds: readConceptIds(value.conceptIds), skill: "recall" as LessonSkill }
         : null;
     })
     .filter((item): item is LessonFlashcard => item !== null)
