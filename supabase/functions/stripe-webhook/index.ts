@@ -29,6 +29,14 @@ async function verifyStripeSignature(payload: string, header: string, secret: st
   return signatures.some((signature) => constantTimeEqual(signature, digest));
 }
 
+function resolvePlan(subscription: any): "plus" | "pro" {
+  if (subscription?.metadata?.plan === "pro") return "pro";
+  if (subscription?.metadata?.plan === "plus") return "plus";
+  const proPriceId = Deno.env.get("STRIPE_PRO_PRICE_ID");
+  const items = Array.isArray(subscription?.items?.data) ? subscription.items.data : [];
+  return proPriceId && items.some((item: any) => item?.price?.id === proPriceId) ? "pro" : "plus";
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
@@ -75,6 +83,7 @@ Deno.serve(async (req) => {
         status: active ? "active" : subscription.status === "past_due" ? "past_due" : "expired",
         provider: "stripe",
         product_id: subscription.items?.data?.[0]?.price?.id ?? null,
+        plan: resolvePlan(subscription),
         provider_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id,
         provider_subscription_id: subscription.id,
         current_period_end: periodEnd,
@@ -98,6 +107,7 @@ Deno.serve(async (req) => {
         status: active ? "active" : subscription.status === "past_due" ? "past_due" : "canceled",
         provider: "stripe",
         product_id: subscription.items?.data?.[0]?.price?.id ?? null,
+        plan: resolvePlan(subscription),
         provider_customer_id: typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id,
         provider_subscription_id: subscription.id,
         current_period_end: periodEnd,
