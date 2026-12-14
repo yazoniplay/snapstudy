@@ -29,6 +29,9 @@ function AppStack() {
   const [authResolved, setAuthResolved] = useState(false);
   const [authenticated, setAuthenticated] = useState(false);
   const [homeLoading, setHomeLoading] = useState(getHomeLoading());
+  const primaryAppRoute = !isLandingPage && !(pathname === "/" && homeLoading) && pathname !== "/auth" && pathname !== "/onboarding" && pathname !== "/study" && !pathname.includes("study-pass") && !pathname.includes("study-loading");
+  const showSidebar = authResolved && authenticated && primaryAppRoute;
+  const showHomeControl = authResolved && authenticated && !isLandingPage && pathname !== "/" && pathname !== "/auth" && pathname !== "/onboarding";
   useEffect(() => subscribeHomeLoading(setHomeLoading), []);
   useEffect(() => subscribeMobileSidebarOpen(() => setMobileSidebarOpen(true)), []);
   useEffect(() => {
