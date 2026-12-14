@@ -34,8 +34,8 @@ describe("concept knowledge mastery", () => {
       evidence("miss-1", "recall", 0, { outcome: "missed" }),
     ]);
 
-    expect(result.status).toBe("learning");
-    expect(result.score).toBe(0);
+    expect(result.status).toBe("unassessed");
+    expect(result.score).toBeNull();
     expect(result.possibleMisconception).toBe(false);
   });
 
@@ -94,7 +94,7 @@ describe("concept knowledge mastery", () => {
       evidence("miss-2", "apply", 1, { outcome: "missed", confidence: 3, sessionId: "b" }),
     ]);
     expect(result.possibleMisconception).toBe(true);
-    expect(result.status).toBe("learning");
+    expect(result.status).toBe("unassessed");
   });
 
   test("marks previously mastered knowledge as due for refresh without revoking mastery", () => {
