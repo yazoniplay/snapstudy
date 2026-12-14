@@ -16,6 +16,7 @@ export default function Plus() {
   const s = makeStyles(c);
   const [entitlement,setEntitlement] = useState<PlusEntitlement>(NO_PLUS_ENTITLEMENT);
   const [checkoutBusy,setCheckoutBusy] = useState(false);
+  const [selectedPlan,setSelectedPlan] = useState<"plus"|"pro">("plus");
   const [checkoutError,setCheckoutError] = useState("");
   const [trialStatus,setTrialStatus] = useState<PlusTrialStatus>({used:false,active:false,startedAt:null,expiresAt:null});
   const [trialBusy,setTrialBusy] = useState(false);
@@ -62,7 +63,7 @@ export default function Plus() {
         setCheckoutError("Sign in to SnapStudy before subscribing.");
         return;
       }
-      const { data, error } = await supabase.functions.invoke("create-plus-checkout", { body: {} });
+      const { data, error } = await supabase.functions.invoke("create-plus-checkout", { body: { plan: selectedPlan } });
       if (error || !data?.url) {
         setCheckoutError(data?.error || error?.message || "Checkout couldn't start. Payments may not be configured yet.");
         return;
@@ -79,11 +80,21 @@ export default function Plus() {
     <Pressable onPress={()=>router.back()}><Text style={s.back}>{t("plusBack")}</Text></Pressable>
     <View style={s.hero}>
       <View style={s.logo}><Text style={s.logoText}>✦</Text></View>
-      <Text style={s.eyebrow}>SNAPSTUDY PLUS</Text>
+      <Text style={s.eyebrow}>SNAPSTUDY MEMBERSHIP</Text>
       <Text style={s.title}>{t("plusHeroTitle")}</Text>
       <Text style={s.subtitle}>{t("plusHeroSub")}</Text>
-      <View style={s.priceRow}><Text style={s.price}>29 kr</Text><Text style={s.per}>/ month</Text></View>
+      <View style={s.priceRow}><Text style={s.price}>{selectedPlan === "pro" ? "130 kr" : "79 kr"}</Text><Text style={s.per}>/ month</Text></View>
       <Text style={s.priceNote}>Monthly subscription · Swedish kronor (SEK)</Text>
+      <View style={{gap:10,marginTop:18}}>
+        <Pressable onPress={()=>setSelectedPlan("plus")} style={{padding:15,borderRadius:15,borderWidth:2,borderColor:selectedPlan==="plus"?c.accent:c.border,backgroundColor:selectedPlan==="plus"?c.accentSoft:c.bg}}>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Plus · 79 kr/month</Text><Ionicons name={selectedPlan==="plus"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="plus"?c.accent:c.muted}/></View>
+          <Text style={{color:c.muted,fontSize:11,lineHeight:17,marginTop:6}}>More daily AI credits, longer study history, Smart Insights, exports and an ad-free study space.</Text>
+        </Pressable>
+        <Pressable onPress={()=>setSelectedPlan("pro")} style={{padding:15,borderRadius:15,borderWidth:2,borderColor:selectedPlan==="pro"?c.accent:c.border,backgroundColor:selectedPlan==="pro"?c.accentSoft:c.bg}}>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Pro · 130 kr/month</Text><Ionicons name={selectedPlan==="pro"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="pro"?c.accent:c.muted}/></View>
+          <Text style={{color:c.muted,fontSize:11,lineHeight:17,marginTop:6}}>Everything in Plus, plus advanced AI tutoring, guided exam preparation and the highest AI allowance.</Text>
+        </Pressable>
+      </View>
       <LinearGradient colors={trialStatus.active ? ["#4FBD9A", "#63C9D2"] : ["#7957F5", "#A36DF5", "#E58EC3"]} start={{x:0,y:0}} end={{x:1,y:1}} style={s.trialCard}>
         <View style={s.trialTop}>
           <View style={s.trialIcon}><Ionicons name={trialStatus.active ? "checkmark-circle" : "sparkles"} size={22} color="#FFFFFF" /></View>
@@ -99,7 +110,7 @@ export default function Plus() {
       {params.plus === "cancelled" ? <View style={s.notice}><Text style={s.noticeText}>Checkout was cancelled. You haven&apos;t been charged.</Text></View> : null}
     </View>
     <View style={s.statusCard}><Text style={s.statusLabel}>{t("plusStatusTitle")}</Text><Text style={s.statusTitle}>{trialStatus.active ? (language==="sv" ? "Gratis Pro-testperiod aktiv" : language==="ar" ? "الفترة التجريبية المجانية نشطة" : "Free Pro trial active") : plusActive ? t("plusActiveStatus") : t("freePlanActive")}</Text><Text style={s.statusText}>{trialStatus.active ? (language==="sv" ? "Du har Pro-förhandsvisning i 48 timmar. Den avslutas automatiskt utan debitering." : language==="ar" ? "لديك تجربة برو لمدة 48 ساعة وتنتهي تلقائيًا دون رسوم." : "Your 48-hour Pro preview is active. It expires automatically with no charge.") : plusActive ? t("plusActiveBody") : t("plusNotActive")}</Text></View>
-    <View style={s.statusCard}><Text style={s.statusLabel}>DAILY AI LIMITS</Text><Text style={s.statusTitle}>Free · 50 AI chats / 5 study generations</Text><Text style={s.statusText}>Plus · 300 AI chats / 50 study generations per day. Limits reset at midnight Sweden time.</Text></View>
+    <View style={s.statusCard}><Text style={s.statusLabel}>DAILY AI LIMITS</Text><Text style={s.statusTitle}>Daily AI credits</Text><Text style={s.statusText}>Free · 5 credits/day · Plus · 60 credits/day · Pro · 150 credits/day. Chat and study generation share one daily pool.</Text></View>
     <Text style={s.sectionTitle}>{t("freeTitle")}</Text>
     <View style={s.featureCard}>
       {[t("free1"),t("free2"),t("free3"),t("free4")].map(x=><View style={s.featureRow} key={x}><Text style={s.check}>✓</Text><Text style={s.featureText}>{x}</Text></View>)}
@@ -142,7 +153,7 @@ export default function Plus() {
       ].map(feature=><View key={feature.title} style={s.proFeature}><View style={s.proFeatureTop}><View style={s.proFeatureIcon}><Ionicons name={feature.icon} size={19} color={c.accent}/></View><Text style={s.proFeatureStatus}>{feature.status}</Text></View><Text style={s.proFeatureTitle}>{feature.title}</Text><Text style={s.proFeatureBody}>{feature.body}</Text></View>)}
     </View>
     <Text style={s.disclaimer}>The 2-day trial is a no-payment preview stored on this device. It does not automatically convert into a paid subscription. Paid web subscriptions are separate and require server-verified billing. Google Play and Apple in-app purchases are not enabled yet.</Text>
-    {Platform.OS === "web" ? <Pressable style={[s.primary,checkoutBusy&&s.primaryDisabled]} disabled={checkoutBusy} onPress={startCheckout}><Text style={s.primaryText}>{checkoutBusy ? "Opening secure checkout…" : "Subscribe · 29 kr/month"}</Text></Pressable> : <View style={s.nativeNotice}><Text style={s.nativeNoticeText}>In-app purchases are coming soon</Text></View>}
+    {Platform.OS === "web" ? <Pressable style={[s.primary,checkoutBusy&&s.primaryDisabled]} disabled={checkoutBusy} onPress={startCheckout}><Text style={s.primaryText}>{checkoutBusy ? "Opening secure checkout…" : "Subscribe to " + (selectedPlan === "pro" ? "Pro · 130 kr/month" : "Plus · 79 kr/month")}</Text></Pressable> : <View style={s.nativeNotice}><Text style={s.nativeNoticeText}>In-app purchases are coming soon</Text></View>}
     {checkoutError ? <Text accessibilityRole="alert" style={s.error}>{checkoutError}</Text> : null}
     <Text style={s.small}>Recurring monthly payment. Manage or cancel through the payment provider.</Text>
     <Pressable style={s.secondary} onPress={()=>router.replace("/")}><Text style={s.secondaryText}>{t("freeButton")}</Text></Pressable>
