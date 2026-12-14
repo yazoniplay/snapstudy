@@ -309,7 +309,7 @@ export default function Study(){
    <View>
     <View style={s.reviewHeader}>
      <Text style={s.progress}>{dueOnly ? t("dueCards") + " · " + visibleCardIndices.length : t("card") + " " + Math.min(card + 1, data.flashcards.length) + " " + t("of") + " " + data.flashcards.length}</Text>
-     <Pressable style={[s.dueToggle, dueOnly && s.dueToggleActive]} onPress={() => { setDueOnly(value => !value); setCard(0); setShowAnswer(false); }}>
+     <Pressable style={[s.dueToggle, dueOnly && s.dueToggleActive]} onPress={() => { setDueOnly(value => !value); setCard(0); setShowAnswer(false); setFlashRecallText(""); setFlashRecallEvaluation(null); setFlashRecallError(""); }}>
       <Text style={[s.dueToggleText, dueOnly && s.dueToggleTextActive]}>{dueOnly ? t("showAllCards") : t("reviewDue") + " · " + dueCount}</Text>
      </Pressable>
     </View>
