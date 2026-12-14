@@ -71,33 +71,41 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    const minimumSplash = new Promise<void>(resolve => setTimeout(resolve, 950));
     async function bootstrap() {
       try {
         const { data, error } = await supabase.auth.getSession();
         if (!active) return;
         const user = data.session?.user;
         if (error || !user) {
-          await minimumSplash;
-          if (active) router.replace("/landing");
+          router.replace("/landing");
           return;
         }
-        const profile = await supabase.from("profiles").select("avatar_url,display_name").eq("id", user.id).maybeSingle();
-        if (!active) return;
-        if (profile.data?.avatar_url) setAvatarUrl(profile.data.avatar_url);
-        if (profile.data?.display_name) setFirstName(profile.data.display_name.trim().split(/\s+/)[0] || "there");
         if (!user.user_metadata?.onboarding_completed) {
-          await minimumSplash;
-          if (active) router.replace("/onboarding");
+          router.replace("/onboarding");
           return;
         }
-        if (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()) {
-          setFirstName(user.user_metadata.full_name.trim().split(/\s+/)[0]);
-        }
-        await minimumSplash;
-        if (active) setBooting(false);
+
+        const metadataName = typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name.trim().split(/\\s+/)[0]
+          : "";
+        if (metadataName) setFirstName(metadataName);
+        setBooting(false);
+
+        // Profile data is non-critical for first paint; load it after the
+        // dashboard is visible instead of blocking the entire screen.
+        void supabase.from("profiles")
+          .select("avatar_url,display_name")
+          .eq("id", user.id)
+          .maybeSingle()
+          .then(({ data: profile }) => {
+            if (!active || !profile) return;
+            if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
+            if (!metadataName && profile.display_name) {
+              setFirstName(profile.display_name.trim().split(/\\s+/)[0] || "there");
+            }
+          })
+          .catch(() => {});
       } catch {
-        await minimumSplash;
         if (active) router.replace("/auth");
       }
     }
