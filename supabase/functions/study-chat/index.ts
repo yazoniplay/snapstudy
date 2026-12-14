@@ -109,7 +109,7 @@ Deno.serve(async(req:Request)=>{
   const chatQuota=await reserveQuota(quotaClient.client,quotaKind);
   if(!chatQuota.allowed)return json({error:"You've used all of today's SnapStudy AI credits. Your five free credits reset at midnight UTC.",code:"DAILY_LIMIT_REACHED",usage:await readUsage(quotaClient.client)},429);
   reservedKind=quotaKind;
-  if(body.feature==="ai_coach"&&chatQuota.plan!=="plus"){
+  if(body.feature==="ai_coach"&&chatQuota.plan!=="pro"){
    await releaseQuota(quotaClient.admin,reservedKind,quotaClient.userId);reservedKind=null;
    return json({error:"AI Study Coach requires SnapStudy Plus.",code:"PLUS_REQUIRED"},403);
   }
@@ -124,7 +124,7 @@ Deno.serve(async(req:Request)=>{
   const order=env("AI_PROVIDER_ORDER").split(",").map(x=>x.trim().toLowerCase());providers.sort((a,b)=>{const x=order.indexOf(a.id),y=order.indexOf(b.id);return(x<0?999:x)-(y<0?999:y);});
   const errors:string[]=[];
   const chatDeadline=Date.now()+105000;
-  if(geminiKey){try{const message=await callGemini(geminiKey,geminiModel,messages,contextWithResearch,researchPrompt,chatQuota.plan==="plus"?4096:2048);return json({message,usage:await readUsage(quotaClient.client)});}catch(e){errors.push("Gemini: "+String(e).slice(0,160));console.warn(errors[errors.length-1]);}}
+  if(geminiKey){try{const message=await callGemini(geminiKey,geminiModel,messages,contextWithResearch,researchPrompt,chatQuota.plan==="pro"?8192:chatQuota.plan==="plus"?4096:2048);return json({message,usage:await readUsage(quotaClient.client)});}catch(e){errors.push("Gemini: "+String(e).slice(0,160));console.warn(errors[errors.length-1]);}}
   for(const p of providers){
    const hasImages=messages.some(m=>!!m.imageBase64);
    let models=[p.model];
@@ -134,7 +134,7 @@ Deno.serve(async(req:Request)=>{
    models=models.filter((m,i,a)=>m&&a.indexOf(m)===i);
    for(const model of models){
     const remaining=chatDeadline-Date.now();if(remaining<4000)break;
-    try{const message=await callCompatible(p.base,p.key,model,messages,contextWithResearch,researchPrompt,Math.min(28000,remaining),chatQuota.plan==="plus"?4096:2048);return json({message,usage:await readUsage(quotaClient.client)});}
+    try{const message=await callCompatible(p.base,p.key,model,messages,contextWithResearch,researchPrompt,Math.min(28000,remaining),chatQuota.plan==="pro"?8192:chatQuota.plan==="plus"?4096:2048);return json({message,usage:await readUsage(quotaClient.client)});}
     catch(e){const detail=p.id+": "+model+": "+String(e).slice(0,120);errors.push(detail);console.warn(detail);}
    }
   }
