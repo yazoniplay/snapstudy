@@ -22,7 +22,15 @@ TEACHING QUALITY (mandatory):
 - Prioritize understanding and reasoning, not rote memorization alone.
 
 RETURN ONLY valid JSON with exactly this shape:
-{"topic":"...","sourceLanguage":"ISO-639-1 language code such as sv, en or ar","summary":"...","flashcards":[{"question":"...","answer":"..."}],"quiz":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}],"practiceTest":[{"question":"...","answer":"..."}]}
+{"topic":"...","sourceLanguage":"ISO-639-1 language code such as sv, en or ar","summary":"...","concepts":[{"id":"stable-kebab-case-id","name":"...","description":"...","importance":1,"prerequisiteIds":[]}],"flashcards":[{"question":"...","answer":"...","conceptIds":["stable-kebab-case-id"],"skill":"recall"}],"quiz":[{"question":"...","options":["...","...","...","..."],"answer":0,"explanation":"...","conceptIds":["stable-kebab-case-id"],"skill":"apply"}],"practiceTest":[{"question":"...","answer":"...","conceptIds":["stable-kebab-case-id"],"skill":"explain"}]}
+
+CONCEPT MAP AND ASSESSMENT DESIGN (mandatory):
+- First identify 4–12 distinct, teachable concepts from the source. Give each a stable, lowercase kebab-case id, a student-friendly name, a concise explanation of what understanding it means, an importance rating from 1–5, and prerequisite concept IDs where the source supports a real dependency. Do not invent prerequisites.
+- Every flashcard, quiz question, and written-practice question must reference one or more matching conceptIds from the concept map. Never create an ID that is absent from concepts.
+- Tag each activity with the cognitive skill it genuinely assesses: recall (retrieve a fact or idea), explain (explain why/how in the learner's own words), apply (use knowledge in a new but related situation), or transfer (use the concept in an unfamiliar context or connect it to another concept).
+- Do not label a recognition-only multiple-choice item as explain or transfer. Include application and transfer items only when the source provides enough information to assess them fairly.
+- Written practice should deliberately assess explain, apply, and transfer where supported. Its model answers must define what a strong response demonstrates, not require identical wording.
+- The concept map is the basis for SnapStudy's long-term mastery tracking. Make concepts specific enough to track independently; do not make the entire lesson one concept or split one coherent idea into meaningless fragments.
 
 CONTENT REQUIREMENTS:
 1) SUMMARY: Write 5–8 concise, high-value bullet points. Each bullet should capture one important idea in a clear sentence. Do not write a long essay, introduction, or repetitive filler. Keep all bullets in the dominant source language.
