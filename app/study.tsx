@@ -1,4 +1,5 @@
 import { recordWeakTopicAttempt } from "../lib/weak-topic-mastery";
+import { addMasteryEvidence, type MasteryEvidence } from "../lib/knowledge-mastery";
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Animated,Pressable,SafeAreaView,ScrollView,Share,StyleSheet,View} from "react-native";
@@ -44,6 +45,7 @@ export default function Study(){
  const [focusSeconds,setFocusSeconds]=useState(1500),[focusRunning,setFocusRunning]=useState(false);
  const [gameXP,setGameXP]=useState(0),[usageVersion,setUsageVersion]=useState(0);
  const focusAwarded=useRef(false); const focusRunId=useRef("focus-"+Date.now());
+ const masterySessionId=useRef("study-"+Date.now().toString(36));
  const modeMotion=useRef(new Animated.Value(1)).current;
  const flashMotion=useRef(new Animated.Value(1)).current;
  const questionMotion=useRef(new Animated.Value(1)).current;
@@ -187,14 +189,32 @@ export default function Study(){
  const planSteps=[t("planStep1"),t("planStep2"),t("planStep3"),t("planStep4")];
  const clock=String(Math.floor(focusSeconds/60)).padStart(2,"0")+":"+String(focusSeconds%60).padStart(2,"0");
  useEffect(()=>{if(data){supabase.auth.getUser().then(({data:{user}})=>{if(user)supabase.from("study_activity").insert({user_id:user.id}).then(({error})=>{if(error&&error.code!=="23505")console.warn("Study streak was not saved:",error.message);});});}},[data]);
- async function recordQuizAnswer(q:{question:string;options:string[];answer:number;explanation:string;topic?:string},choice:number,fallbackTopic:string){
+ async function recordQuizAnswer(q:{question:string;options:string[];answer:number;explanation:string;topic?:string;conceptIds?:string[];skill?:"recall"|"explain"|"apply"|"transfer"},choice:number,fallbackTopic:string){
   try{
    const topic=q.topic||fallbackTopic;
    const idKey=topic+"::"+q.question;
    const list:any[]=await loadStudyData<any[]>("weakTopics",[]);
    const next=recordWeakTopicAttempt(list,{id:idKey,topic,question:q.question,options:q.options,answer:q.answer,explanation:q.explanation},choice===q.answer);
    await saveStudyData("weakTopics",next.slice(0,200));
-  }catch(e){console.warn("Could not save weak-topic progress",e);}
+   if(Array.isArray(q.conceptIds)&&q.conceptIds.length){
+    let evidence:MasteryEvidence[]=await loadStudyData<MasteryEvidence[]>("masteryEvidence",[]);
+    const occurredAt=Date.now();
+    for(const conceptId of q.conceptIds){
+     evidence=addMasteryEvidence(evidence,{
+      id:masterySessionId.current+":"+idKey+":"+occurredAt+":"+conceptId,
+      conceptId,
+      sessionId:masterySessionId.current,
+      activityId:idKey,
+      skill:q.skill||"recall",
+      outcome:choice===q.answer?"demonstrated":"missed",
+      assistance:"none",
+      confidence:2,
+      occurredAt,
+     });
+    }
+    await saveStudyData("masteryEvidence",evidence);
+   }
+  }catch(e){console.warn("Could not save study knowledge evidence",e);}
  }
  const modeIcons:Record<Mode,React.ComponentProps<typeof Ionicons>["name"]>={speed:"flash-outline",matching:"git-compare-outline",summary:"sparkles-outline",flashcards:"copy-outline",quiz:"checkmark-circle-outline",test:"document-text-outline",concepts:"bulb-outline",written:"create-outline",cloze:"text-outline",plan:"calendar-outline",teach:"chatbubble-ellipses-outline",focus:"timer-outline"};
  const modeLabel=(m:Mode)=>m==="test"?t("practiceTest"):m==="concepts"?t("keyConcepts"):m==="written"?(language==="sv"?"Skrivsvar":"Written practice"):m==="cloze"?(language==="sv"?"Fyll i luckor":"Fill the blanks"):m==="matching"?(language==="sv"?"Matcha par":language==="ar"?"طابق الأزواج":"Match pairs"):m==="speed"?(language==="sv"?"Snabbquiz":language==="ar"?"تحدي السرعة":"Speed round"):m==="plan"?t("studyPlan"):m==="teach"?t("teachBack"):m==="focus"?t("focusTimer"):m==="summary"?t("summary"):m==="flashcards"?t("flashcards"):m==="quiz"?t("quiz"):m;
