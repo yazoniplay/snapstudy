@@ -134,7 +134,8 @@ export function evaluateConceptMastery(
     (latest, item) => latest === null || item.occurredAt > latest ? item.occurredAt : latest,
     null,
   );
-  // Shorter intervals while learning; longer intervals only after broader,\n  // repeated demonstrations. A miss never shortens or resets this schedule.
+  // Shorter intervals while learning; longer intervals only after broader,
+  // repeated demonstrations. A miss never shortens or resets this schedule.
   const reviewIntervalDays = lastDemonstratedAt === null ? null : ({ learning: 1, familiar: 3, strong: 7, mastered: 14, unassessed: 1 } as const)[status];
   const nextReviewAt = lastDemonstratedAt === null || reviewIntervalDays === null
     ? null
