@@ -111,13 +111,26 @@ export default function MasteryScreen() {
                     <Text style={[s.statusText, item.result.status === "mastered" && s.statusMasteredText]}>{statusLabel(item.result.status)}</Text>
                   </View>
                 </View>
-                <View style={s.track}><View style={[s.fill, { width: ((item.result.score ?? 0) + "%") as `${number}%` }]} /></View>
                 <View style={s.meta}>
-                  <Text style={s.metaText}>{item.result.score === null ? (sv ? "Inte tillräckligt med data" : "Not enough evidence") : (sv ? "Evidenskvalitet · " : "Evidence quality · ") + item.result.score + "%"}</Text>
+                  <Text style={s.metaText}>{item.result.demonstratedCount} {sv ? "oberoende bevis" : "unassisted demonstrations"}</Text>
                   <Text style={s.metaText}>{item.result.skillCoverage.length}/4 {sv ? "förmågor" : "skills"}</Text>
-                  <Text style={s.metaText}>{item.result.sessionCount} {sv ? "pass" : "sessions"}</Text>
+                  <Text style={s.metaText}>{item.result.studyDayCount} {sv ? "dagar" : "days"}</Text>
                 </View>
-                {item.result.reviewDue ? <Text style={s.note}>{sv ? "Dags för en kort repetition för att hålla kunskapen färsk." : "A short refresher is due to keep this knowledge fresh."}</Text> : null}
+                <View style={s.guidance}>
+                  <Text style={s.guidanceTitle}>{sv ? "Nästa steg" : "What builds mastery next"}</Text>
+                  {item.result.guidance.map((line, index) => <Text key={index} style={s.guidanceText}>• {sv ? ({
+                    "Show the concept correctly in more than one activity.": "Visa att du kan begreppet i fler än en aktivitet.",
+                    "Demonstrate it through at least three different skills.": "Visa det genom minst tre olika förmågor.",
+                    "Apply the idea to a new example or situation.": "Tillämpa idén på ett nytt exempel eller en ny situation.",
+                    "Recall it from memory or explain it in your own words.": "Återkalla det ur minnet eller förklara med egna ord.",
+                    "Show it again in a separate study session.": "Visa det igen under ett separat studietillfälle.",
+                    "Return on another day to check that it has stuck.": "Återkom en annan dag för att kontrollera att kunskapen sitter.",
+                    "The concept has broad evidence across skills, sessions, and days.": "Begreppet har bred evidens över flera förmågor, pass och dagar."
+                  } as Record<string, string>)[line] || line : line}</Text>)}
+                </View>
+                {item.result.reviewIntervalDays !== null ? <Text style={s.note}>{item.result.reviewDue
+                  ? (sv ? "Repetition rekommenderas nu." : "A refresher is due now.")
+                  : (sv ? "Nästa repetition om cirka " : "Next refresher in about ") + item.result.reviewIntervalDays + (sv ? " dagar efter senaste visade kunskap." : " days after your last demonstrated recall.")}</Text> : null}
                 {item.result.possibleMisconception ? <Text style={s.note}>{sv ? "Vi har upptäckt ett möjligt missförstånd. En förklarande fråga kan hjälpa till att reda ut det." : "There may be a misconception here. An explanation question can help clarify it."}</Text> : null}
               </View>
             ))}
@@ -155,8 +168,9 @@ const styles = (c: ThemeColors) => StyleSheet.create({
   statusMastered: { backgroundColor: c.accentSoft, borderColor: c.accent },
   statusText: { color: c.muted, fontSize: 9, fontWeight: "900" },
   statusMasteredText: { color: c.accent },
-  track: { height: 6, backgroundColor: c.border, borderRadius: 99, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: c.accent, borderRadius: 99 },
+  guidance: { padding: 11, borderRadius: 12, backgroundColor: c.surfaceAlt, gap: 5 },
+  guidanceTitle: { color: c.text, fontSize: 11, fontWeight: "900" },
+  guidanceText: { color: c.muted, fontSize: 11, lineHeight: 16 },
   meta: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   metaText: { color: c.subtle, fontSize: 10, fontWeight: "700" },
   note: { color: c.muted, fontSize: 11, lineHeight: 17, paddingTop: 8, borderTopWidth: 1, borderTopColor: c.border },
