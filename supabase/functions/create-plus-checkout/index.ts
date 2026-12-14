@@ -30,7 +30,12 @@ Deno.serve(async (req) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const stripeSecret = Deno.env.get("STRIPE_SECRET_KEY");
-  const priceId = Deno.env.get("STRIPE_PRICE_ID");
+  const body = await req.json().catch(() => ({}));
+  const requestedPlan = body?.plan === "pro" ? "pro" : body?.plan === "plus" ? "plus" : null;
+  if (!requestedPlan) return json({ error: "Choose a valid subscription plan." }, 400);
+  const priceId = requestedPlan === "pro"
+    ? Deno.env.get("STRIPE_PRO_PRICE_ID")
+    : (Deno.env.get("STRIPE_PLUS_PRICE_ID") || Deno.env.get("STRIPE_PRICE_ID"));
   const appUrl = Deno.env.get("APP_URL") || "https://yazoniplay.github.io/snapstudy";
 
   if (!supabaseUrl || !anonKey || !stripeSecret || !priceId) {
@@ -49,9 +54,12 @@ Deno.serve(async (req) => {
   form.set("line_items[0][quantity]", "1");
   form.set("client_reference_id", user.id);
   form.set("metadata[user_id]", user.id);
-  form.set("metadata[plan]", "snapstudy_plus_monthly");
+  form.set("metadata[plan]", requestedPlan);
+  form.set("metadata[product]", "snapstudy");
+
   form.set("subscription_data[metadata][user_id]", user.id);
-  form.set("subscription_data[metadata][plan]", "snapstudy_plus_monthly");
+  form.set("subscription_data[metadata][plan]", requestedPlan);
+  form.set("subscription_data[metadata][product]", "snapstudy");
   form.set("success_url", `${appUrl}/plus?plus=success`);
   form.set("cancel_url", `${appUrl}/plus?plus=cancelled`);
   if (user.email) form.set("customer_email", user.email);
