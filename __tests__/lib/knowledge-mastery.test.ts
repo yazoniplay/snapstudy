@@ -113,6 +113,8 @@ describe("concept knowledge mastery", () => {
     const first = evidence("same-id", "recall", 0);
     const records = addMasteryEvidence([], first);
     expect(addMasteryEvidence(records, first)).toEqual(records);
-    expect(addMasteryEvidence(records, { ...first, id: "other", conceptId: "math::fractions" })).toEqual(records);
+    const combined = addMasteryEvidence(records, { ...first, id: "other", conceptId: "math::fractions" });
+    expect(combined).toHaveLength(2);
+    expect(combined.map((item) => item.conceptId)).toEqual([conceptId, "math::fractions"]);
   });
 });
