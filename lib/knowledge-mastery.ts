@@ -45,7 +45,6 @@ export function addMasteryEvidence(
 ): MasteryEvidence[] {
   if (evidence.some((item) => item.id === next.id)) return evidence;
   return [...evidence, next]
-    .filter((item) => item.conceptId === next.conceptId)
     .sort((a, b) => a.occurredAt - b.occurredAt)
     .slice(-Math.max(1, maxEvidence));
 }
