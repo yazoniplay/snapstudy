@@ -122,6 +122,34 @@ describe("concept knowledge mastery", () => {
     expect(result.status).not.toBe("mastered");
   });
 
+  test("sets shorter review intervals for early evidence and longer intervals as mastery grows", () => {
+    const first = [evidence("first", "recall", 0)];
+    const early = evaluateConceptMastery(conceptId, first, Date.UTC(2026, 0, 3));
+    expect(early.status).toBe("familiar");
+    expect(early.reviewIntervalDays).toBe(3);
+    expect(early.reviewDue).toBe(true);
+
+    const broad = [
+      evidence("recall-1", "recall", 0),
+      evidence("explain-1", "explain", 0),
+      evidence("apply-1", "apply", 1),
+      evidence("transfer-1", "transfer", 1),
+    ];
+    const mastered = evaluateConceptMastery(conceptId, broad, Date.UTC(2026, 0, 3));
+    expect(mastered.status).toBe("mastered");
+    expect(mastered.reviewIntervalDays).toBe(14);
+    expect(mastered.reviewDue).toBe(false);
+  });
+
+  test("provides concrete next steps instead of presenting a quiz percentage as knowledge", () => {
+    const result = evaluateConceptMastery(conceptId, [
+      evidence("recall-1", "recall", 0),
+    ]);
+    expect(result.guidance).toContain("Demonstrate it through at least three different skills.");
+    expect(result.guidance).toContain("Apply the idea to a new example or situation.");
+    expect(result.guidance.length).toBeGreaterThan(0);
+  });
+
   test("deduplicates evidence IDs and retains evidence for multiple concepts", () => {
     const first = evidence("same-id", "recall", 0);
     const records = addMasteryEvidence([], first);
