@@ -1,6 +1,8 @@
 import { supabase } from "./supabase";
 
-export type StudyResult={topic:string;sourceLanguage?:string;summary:string;partial?:boolean;issues?:string[];flashcards:{question:string;answer:string}[];quiz:{question:string;options:string[];answer:number;explanation:string;topic?:string}[];practiceTest:{question:string;answer:string}[]};
+export type StudySkill="recall"|"explain"|"apply"|"transfer";
+export type StudyConcept={id:string;name:string;description:string;importance:number;prerequisiteIds:string[]};
+export type StudyResult={topic:string;sourceLanguage?:string;summary:string;partial?:boolean;issues?:string[];concepts:StudyConcept[];flashcards:{question:string;answer:string;conceptIds:string[];skill:StudySkill}[];quiz:{question:string;options:string[];answer:number;explanation:string;topic?:string;conceptIds:string[];skill:StudySkill}[];practiceTest:{question:string;answer:string;conceptIds:string[];skill:StudySkill}[]};
 export type StudyLanguage = "en" | "sv" | "ar";
 type OutputLanguage = StudyLanguage | "auto";
 type StudyImage={base64:string;mimeType:string};
