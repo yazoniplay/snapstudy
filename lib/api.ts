@@ -52,13 +52,15 @@ export type WrittenAnswerEvaluation = {
 export async function evaluateWrittenAnswer(input:{
  question:string; referenceAnswer:string; studentAnswer:string; language?:StudyLanguage;
 }):Promise<WrittenAnswerEvaluation>{
+ const question=input.question.trim();
+ const referenceAnswer=input.referenceAnswer.trim();
  const studentAnswer=input.studentAnswer.trim();
- if(studentAnswer.length<3)throw new Error("Write an answer before evaluating it.");
- if(studentAnswer.length>5000)throw new Error("Keep your answer under 5,000 characters.");
+ if(!question||!referenceAnswer||studentAnswer.length<3)throw new Error("A question, reference answer, and response are required.");
+ if(question.length>1200||referenceAnswer.length>4000||studentAnswer.length>5000)throw new Error("Keep the question under 1,200 characters, reference answer under 4,000, and response under 5,000.");
  const {data,error}=await supabase.functions.invoke("study-chat",{body:{
   feature:"written_evaluation",
   messages:[{role:"user",content:"Evaluate this student's response using the supplied question and reference answer."}],
-  context:{question:input.question,referenceAnswer:input.referenceAnswer,studentAnswer,language:input.language||"en"}
+  context:{question,referenceAnswer,studentAnswer,language:input.language||"en"}
  }});
  if(error)throw new Error(error.message||"Could not evaluate this answer.");
  const raw=typeof data?.message==="string"?data.message:"";
