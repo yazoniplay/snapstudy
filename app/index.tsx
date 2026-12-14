@@ -86,7 +86,7 @@ export default function Home() {
         }
 
         const metadataName = typeof user.user_metadata?.full_name === "string"
-          ? user.user_metadata.full_name.trim().split(/\\s+/)[0]
+          ? user.user_metadata.full_name.trim().split(/\s+/)[0]
           : "";
         if (metadataName) setFirstName(metadataName);
         setBooting(false);
@@ -101,7 +101,7 @@ export default function Home() {
             if (!active || !profile) return;
             if (profile.avatar_url) setAvatarUrl(profile.avatar_url);
             if (!metadataName && profile.display_name) {
-              setFirstName(profile.display_name.trim().split(/\\s+/)[0] || "there");
+              setFirstName(profile.display_name.trim().split(/\s+/)[0] || "there");
             }
           }, () => {});
       } catch {
