@@ -156,7 +156,8 @@ Deno.test("parses concept maps and validates skill tags against known concept ID
   }));
 
   assertEquals(result.concepts.length, 1);
-  assertEquals(result.flashcards[0].conceptIds, ["cell-structure"]);
+  assertEquals(result.concepts[0].id, "cells::cell-structure");
+  assertEquals(result.flashcards[0].conceptIds, ["cells::cell-structure"]);
   assertEquals(result.quiz[0].skill, "apply");
   assertEquals(result.practiceTest[0].skill, "transfer");
 });
