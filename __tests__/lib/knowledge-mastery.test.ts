@@ -124,7 +124,7 @@ describe("concept knowledge mastery", () => {
 
   test("sets shorter review intervals for early evidence and longer intervals as mastery grows", () => {
     const first = [evidence("first", "recall", 0)];
-    const early = evaluateConceptMastery(conceptId, first, Date.UTC(2026, 0, 3));
+    const early = evaluateConceptMastery(conceptId, first, Date.UTC(2026, 0, 5));
     expect(early.status).toBe("familiar");
     expect(early.reviewIntervalDays).toBe(3);
     expect(early.reviewDue).toBe(true);
