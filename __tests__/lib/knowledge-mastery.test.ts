@@ -109,7 +109,20 @@ describe("concept knowledge mastery", () => {
     expect(result.reviewDue).toBe(true);
   });
 
-  test("deduplicates evidence IDs and retains only the selected concept", () => {
+
+  test("repeating the exact same prompt does not count as a new independent demonstration", () => {
+    const repeated = [
+      evidence("recall-1", "recall", 0, { activityId: "same-prompt", sessionId: "s1" }),
+      evidence("recall-2", "recall", 1, { activityId: "same-prompt", sessionId: "s2" }),
+      evidence("apply-1", "apply", 1, { activityId: "apply-prompt", sessionId: "s2" }),
+      evidence("transfer-1", "transfer", 2, { activityId: "transfer-prompt", sessionId: "s3" }),
+    ];
+    const result = evaluateConceptMastery(conceptId, repeated);
+    expect(result.demonstratedCount).toBe(3);
+    expect(result.status).not.toBe("mastered");
+  });
+
+  test("deduplicates evidence IDs and retains evidence for multiple concepts", () => {
     const first = evidence("same-id", "recall", 0);
     const records = addMasteryEvidence([], first);
     expect(addMasteryEvidence(records, first)).toEqual(records);
