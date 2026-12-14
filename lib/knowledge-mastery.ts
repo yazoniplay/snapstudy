@@ -115,7 +115,7 @@ export function evaluateConceptMastery(
       ? "strong"
       : successful.length >= 1
         ? "familiar"
-        : relevant.length
+        : relevant.some((item) => item.outcome === "partial" || item.assistance === "hint")
           ? "learning"
           : "unassessed";
 
