@@ -1,0 +1,140 @@
+export type MasterySkill = "recall" | "explain" | "apply" | "transfer";
+export type MasteryOutcome = "demonstrated" | "partial" | "missed";
+export type MasteryAssistance = "none" | "hint" | "solution";
+
+export type MasteryEvidence = {
+  id: string;
+  conceptId: string;
+  sessionId: string;
+  activityId: string;
+  skill: MasterySkill;
+  outcome: MasteryOutcome;
+  assistance: MasteryAssistance;
+  confidence: 1 | 2 | 3 | 4;
+  occurredAt: number;
+};
+
+export type MasteryStatus = "unassessed" | "learning" | "familiar" | "strong" | "mastered";
+
+export type ConceptMastery = {
+  conceptId: string;
+  status: MasteryStatus;
+  score: number;
+  evidenceCount: number;
+  demonstratedCount: number;
+  skillCoverage: MasterySkill[];
+  sessionCount: number;
+  studyDayCount: number;
+  reviewDue: boolean;
+  possibleMisconception: boolean;
+  lastDemonstratedAt: number | null;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MASTERY_REVIEW_INTERVAL = 14 * DAY_MS;
+const SKILLS: MasterySkill[] = ["recall", "explain", "apply", "transfer"];
+
+/**
+ * Adds one observation without treating a wrong answer as proof of ignorance.
+ * Evidence IDs make retries/idempotent saves safe.
+ */
+export function addMasteryEvidence(
+  evidence: MasteryEvidence[],
+  next: MasteryEvidence,
+  maxEvidence = 500,
+): MasteryEvidence[] {
+  if (evidence.some((item) => item.id === next.id)) return evidence;
+  return [...evidence, next]
+    .filter((item) => item.conceptId === next.conceptId)
+    .sort((a, b) => a.occurredAt - b.occurredAt)
+    .slice(-Math.max(1, maxEvidence));
+}
+
+function evidenceWeight(item: MasteryEvidence): number {
+  if (item.outcome === "missed" || item.assistance === "solution") return 0;
+  const outcomeWeight = item.outcome === "demonstrated" ? 1 : 0.5;
+  const assistanceWeight = item.assistance === "hint" ? 0.65 : 1;
+  return outcomeWeight * assistanceWeight;
+}
+
+/**
+ * Mastery is demonstrated knowledge across different kinds of thinking,
+ * not a quiz accuracy percentage. Misses are diagnostic signals only:
+ * they never subtract previously demonstrated knowledge or revoke mastery.
+ */
+export function evaluateConceptMastery(
+  conceptId: string,
+  evidence: MasteryEvidence[],
+  now = Date.now(),
+): ConceptMastery {
+  const relevant = evidence.filter((item) => item.conceptId === conceptId);
+  const successful = relevant.filter(
+    (item) => item.outcome !== "missed" && item.assistance !== "solution",
+  );
+  const unassistedDemonstrations = successful.filter(
+    (item) => item.outcome === "demonstrated" && item.assistance === "none",
+  );
+
+  const skillCoverage = SKILLS.filter((skill) =>
+    unassistedDemonstrations.some((item) => item.skill === skill),
+  );
+  const sessionCount = new Set(unassistedDemonstrations.map((item) => item.sessionId)).size;
+  const studyDayCount = new Set(
+    unassistedDemonstrations.map((item) => new Date(item.occurredAt).toISOString().slice(0, 10)),
+  ).size;
+
+  const totalWeight = successful.reduce((sum, item) => sum + evidenceWeight(item), 0);
+  const score = successful.length
+    ? Math.round((totalWeight / successful.length) * 100)
+    : 0;
+  const hasApplication = skillCoverage.includes("apply") || skillCoverage.includes("transfer");
+  const hasRecallOrExplanation = skillCoverage.includes("recall") || skillCoverage.includes("explain");
+
+  const mastered =
+    unassistedDemonstrations.length >= 4 &&
+    skillCoverage.length >= 3 &&
+    hasApplication &&
+    hasRecallOrExplanation &&
+    sessionCount >= 2 &&
+    studyDayCount >= 2 &&
+    score >= 80;
+
+  const strong = unassistedDemonstrations.length >= 2 && skillCoverage.length >= 2 && score >= 70;
+  const status: MasteryStatus = mastered
+    ? "mastered"
+    : strong
+      ? "strong"
+      : successful.length >= 1
+        ? "familiar"
+        : relevant.length
+          ? "learning"
+          : "unassessed";
+
+  // A single mistake is not a weakness label. Repeated high-confidence misses
+  // across separate sessions are a prompt to investigate a possible misconception.
+  const confidentMissSessions = new Set(
+    relevant
+      .filter((item) => item.outcome === "missed" && item.confidence >= 3)
+      .map((item) => item.sessionId),
+  );
+  const possibleMisconception = confidentMissSessions.size >= 2;
+
+  const lastDemonstratedAt = unassistedDemonstrations.reduce<number | null>(
+    (latest, item) => latest === null || item.occurredAt > latest ? item.occurredAt : latest,
+    null,
+  );
+
+  return {
+    conceptId,
+    status,
+    score,
+    evidenceCount: relevant.length,
+    demonstratedCount: unassistedDemonstrations.length,
+    skillCoverage,
+    sessionCount,
+    studyDayCount,
+    reviewDue: mastered && lastDemonstratedAt !== null && now - lastDemonstratedAt >= MASTERY_REVIEW_INTERVAL,
+    possibleMisconception,
+    lastDemonstratedAt,
+  };
+}
