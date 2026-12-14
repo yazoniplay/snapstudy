@@ -1,0 +1,12 @@
+[package]
+name = "snapstudy-core"
+version = "0.1.0"
+edition = "2021"
+description = "Pure study logic for SNAPSTUDY (levels, ranks, streaks, weak-topic mastery), ported from lib/*.ts"
+publish = false
+
+[lib]
+name = "snapstudy_core"
+crate-type = ["lib"]
+
+[dependencies]
