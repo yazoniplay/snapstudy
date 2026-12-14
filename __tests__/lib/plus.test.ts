@@ -19,10 +19,18 @@ describe("hasPlusFeature", () => {
     active: true,
     verified: true,
     source: "stripe",
+    plan: "pro",
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
   };
 
   test("grants a listed feature to a verified paid entitlement", () => {
+    expect(hasPlusFeature(paid, "ai_coach")).toBe(true);
+  });
+
+  test("grants advanced AI coaching only to verified Pro subscribers", () => {
+    const plus: PlusEntitlement = { ...paid, plan: "plus" };
+    expect(hasPlusFeature(plus, "ai_coach")).toBe(false);
+    expect(hasPlusFeature(plus, "smart_review")).toBe(true);
     expect(hasPlusFeature(paid, "ai_coach")).toBe(true);
   });
 
@@ -35,10 +43,12 @@ describe("hasPlusFeature", () => {
       active: true,
       verified: false,
       source: "trial",
+      plan: "pro",
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
     };
 
-    expect(hasPlusFeature(trial, "ai_coach")).toBe(true);
+    expect(hasPlusFeature(trial, "ai_coach")).toBe(false);
+    expect(hasPlusFeature(trial, "exam_prep")).toBe(true);
     expect(hasPlusFeature(trial, "ad_free")).toBe(false);
   });
 
