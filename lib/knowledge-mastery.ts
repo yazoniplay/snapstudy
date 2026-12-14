@@ -19,7 +19,7 @@ export type MasteryStatus = "unassessed" | "learning" | "familiar" | "strong" | 
 export type ConceptMastery = {
   conceptId: string;
   status: MasteryStatus;
-  score: number;
+  score: number | null;
   evidenceCount: number;
   demonstratedCount: number;
   skillCoverage: MasterySkill[];
@@ -94,7 +94,8 @@ export function evaluateConceptMastery(
   const totalWeight = successful.reduce((sum, item) => sum + evidenceWeight(item), 0);
   const score = successful.length
     ? Math.round((totalWeight / successful.length) * 100)
-    : 0;
+    : null;
+  const scoreValue = score ?? 0;
   const hasApplication = skillCoverage.includes("apply") || skillCoverage.includes("transfer");
   const hasRecallOrExplanation = skillCoverage.includes("recall") || skillCoverage.includes("explain");
 
@@ -105,9 +106,9 @@ export function evaluateConceptMastery(
     hasRecallOrExplanation &&
     sessionCount >= 2 &&
     studyDayCount >= 2 &&
-    score >= 80;
+    scoreValue >= 80;
 
-  const strong = unassistedDemonstrations.length >= 2 && skillCoverage.length >= 2 && score >= 70;
+  const strong = unassistedDemonstrations.length >= 2 && skillCoverage.length >= 2 && scoreValue >= 70;
   const status: MasteryStatus = mastered
     ? "mastered"
     : strong
