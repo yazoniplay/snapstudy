@@ -223,6 +223,26 @@ export default function Study(){
  return <SafeAreaView style={[s.safe,{direction:language==="ar"?"rtl":"ltr"}]}><View style={{paddingHorizontal:16,paddingTop:8}}><DailyAIUsage key={usageVersion} /></View><Animated.ScrollView style={{flex:1,opacity:modeMotion,transform:[{translateY:modeMotion.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
   <Pressable onPress={()=>router.replace("/")}><Text style={s.back}>{t("newScan")}</Text></Pressable>
   <Text style={s.eyebrow}>{t("studySession")}</Text><Text style={s.title}>{data.topic}</Text>
+  <View style={{marginTop:10,marginBottom:10,padding:14,borderRadius:17,backgroundColor:c.surface,borderWidth:1,borderColor:c.border,gap:10}}>
+   <View style={{gap:3}}>
+    <Text style={{color:c.accent,fontSize:10,fontWeight:"900",letterSpacing:1.2}}>{language==="sv"?"DIN LÄRVÄG":"YOUR LEARNING PATH"}</Text>
+    <Text style={{color:c.text,fontSize:13,fontWeight:"800"}}>{language==="sv"?"Förstå först. Kom ihåg själv. Använd kunskapen.":"Understand first. Recall it yourself. Then use what you know."}</Text>
+   </View>
+   <View style={{flexDirection:"row",gap:7}}>
+    {([
+     {mode:"summary" as Mode,icon:"book-outline" as const,en:"Understand",sv:"Förstå"},
+     {mode:"flashcards" as Mode,icon:"albums-outline" as const,en:"Recall",sv:"Minns"},
+     {mode:"quiz" as Mode,icon:"checkmark-circle-outline" as const,en:"Practice",sv:"Öva"},
+     {mode:"written" as Mode,icon:"create-outline" as const,en:"Explain",sv:"Förklara"},
+    ]).map(step=>{
+     const active=mode===step.mode;
+     return <Pressable key={step.mode} onPress={()=>setMode(step.mode)} accessibilityRole="button" accessibilityState={{selected:active}} style={{flex:1,minWidth:0,minHeight:65,paddingVertical:9,paddingHorizontal:3,borderRadius:12,alignItems:"center",justifyContent:"center",gap:5,backgroundColor:active?c.accent:c.input,borderWidth:1,borderColor:active?c.accent:c.border}}>
+      <Ionicons name={step.icon} size={17} color={active?c.onAccent:c.muted}/>
+      <Text numberOfLines={1} style={{fontSize:9,fontWeight:"900",color:active?c.onAccent:c.muted}}>{language==="sv"?step.sv:step.en}</Text>
+     </Pressable>;
+    })}
+   </View>
+  </View>
   {data.partial?<View style={{flexDirection:"row",alignItems:"flex-start",gap:10,padding:13,marginTop:10,marginBottom:4,borderRadius:14,backgroundColor:c.accentSoft,borderWidth:1,borderColor:c.border}}><Ionicons name="information-circle-outline" size={19} color={c.accent}/><View style={{flex:1,gap:4}}><Text style={{color:c.text,fontSize:12,fontWeight:"900"}}>{language==="sv"?"Delvis studiepaket":language==="ar"?"حزمة دراسة جزئية":"Partial study set"}</Text><Text style={{color:c.muted,fontSize:11,lineHeight:17}}>{language==="sv"?`Vi skapade ${data.flashcards.length} flashcards, ${data.quiz.length} quizfrågor och ${data.practiceTest.length} skrivfrågor. Du kan använda materialet som finns.`:language==="ar"?`أنشأنا ${data.flashcards.length} بطاقة تعليمية و${data.quiz.length} سؤال اختبار و${data.practiceTest.length} سؤالًا كتابيًا. يمكنك استخدام المحتوى المتاح.`:`We generated ${data.flashcards.length} flashcards, ${data.quiz.length} quiz questions and ${data.practiceTest.length} written questions. You can use the material that is ready.`}</Text></View></View>:null}
   <Pressable onPress={()=>router.push("/progress")} style={{backgroundColor:c.surface,borderWidth:1,borderColor:c.border,borderRadius:14,padding:12,marginTop:9,marginBottom:10,flexDirection:"row",alignItems:"center",gap:10}}><View style={{flex:1}}><Text style={{color:c.accent,fontSize:11,fontWeight:"900"}}>LEVEL {getLevel(gameXP).level} · {gameXP.toLocaleString()} XP</Text><View style={{height:6,backgroundColor:c.border,borderRadius:6,overflow:"hidden",marginTop:8}}><View style={{height:"100%",width:percentWidth(getLevel(gameXP).progress*100),backgroundColor:c.accent}}/></View><Text style={{color:c.muted,fontSize:10,marginTop:5}}>{getLevel(gameXP).nextXp-gameXP} XP to next level</Text></View><Ionicons name="trophy-outline" size={20} color={c.accent}/></Pressable>
   <Pressable onPress={()=>router.push("/mastery")} style={{backgroundColor:c.surface,borderWidth:1,borderColor:c.border,borderRadius:14,padding:12,marginBottom:10,flexDirection:"row",alignItems:"center",gap:10}}><Ionicons name="school-outline" size={19} color={c.accent}/><View style={{flex:1}}><Text style={{color:c.text,fontSize:12,fontWeight:"900"}}>{language==="sv"?"Din kunskapskarta":"Your mastery map"}</Text><Text style={{color:c.muted,fontSize:10,marginTop:3}}>{language==="sv"?"Se vilka begrepp du verkligen behärskar":"See what you can genuinely demonstrate"}</Text></View><Ionicons name="chevron-forward" size={17} color={c.muted}/></Pressable>
