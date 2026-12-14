@@ -9,7 +9,7 @@ import { supabase } from "../lib/supabase";
 import MarkdownText from "../components/MarkdownText";
 import ConfirmActionModal from "../components/ConfirmActionModal";
 
-type WeakItem={id:string;topic:string;question:string;options:string[];answer:number;explanation:string;misses:number;attempts:number;correctStreak:number;mastered:boolean;lastMissedAt:number};
+type WeakItem={id:string;topic:string;question:string;options:string[];answer:number;explanation:string;misses:number;attempts:number;correctStreak:number;mastered:boolean;lastMissedAt:number;masteryStartedAt?:number;nextReviewAt?:number};
 export default function WeakTopics(){
  const {colors:c}=useTheme();const {t,language}=useLanguage();const s=styles(c);
  const [items,setItems]=useState<WeakItem[]>([]);
@@ -18,7 +18,7 @@ export default function WeakTopics(){
   const [review,setReview]=useState("");
   const [reviewError,setReviewError]=useState("");
  const [confirmClearMastered,setConfirmClearMastered]=useState(false);
- async function load(){try{const parsed=await loadStudyData<WeakItem[]>("weakTopics",[]);setItems(Array.isArray(parsed)?parsed:[]);}catch{setItems([]);}finally{setLoaded(true);}}
+ async function load(){try{const parsed=await loadStudyData<WeakItem[]>("weakTopics",[]);const saved=Array.isArray(parsed)?parsed:[];const migrated=saved.map(item=>item.mastered&&(typeof item.masteryStartedAt!=="number"||(item.correctStreak||0)<4)?{...item,mastered:false,correctStreak:0,masteryStartedAt:undefined,nextReviewAt:undefined}:item);setItems(migrated);if(migrated.some((item,index)=>item!==saved[index]))await saveStudyData("weakTopics",migrated);}catch{setItems([]);}finally{setLoaded(true);}}
  useEffect(()=>{load();},[]);
  const active=items.filter(x=>!x.mastered).sort((a,b)=>(b.misses||0)-(a.misses||0));
  const mastered=items.filter(x=>x.mastered);
@@ -43,7 +43,7 @@ export default function WeakTopics(){
       {reviewError?<Text style={s.aiError}>{reviewError}</Text>:null}
       {review?<View style={s.aiResult}><MarkdownText style={s.aiResultText}>{review}</MarkdownText></View>:null}
     </View>
-   {active.map(item=><View key={item.id} style={s.item}><View style={s.itemTop}><Text style={s.topic}>{item.topic}</Text><Text style={s.misses}>{item.misses} {t("missedCount")}</Text></View><Text style={s.question}>{item.question}</Text><Text style={s.detail}>{language==="sv"?"Rätta svar i rad: ":language==="ar"?"الإجابات الصحيحة المتتالية: ":"Correct in a row: "}{item.correctStreak||0}/2</Text></View>)}
+   {active.map(item=><View key={item.id} style={s.item}><View style={s.itemTop}><Text style={s.topic}>{item.topic}</Text><Text style={s.misses}>{item.misses} {t("missedCount")}</Text></View><Text style={s.question}>{item.question}</Text><Text style={s.detail}>{language==="sv"?"Godkända utspridda repetitioner: ":language==="ar"?"المراجعات المتباعدة الصحيحة: ":"Spaced reviews passed: "}{item.correctStreak||0}/4</Text></View>)}
   </>}
   {mastered.length>0&&<Pressable style={s.secondary} onPress={()=>setConfirmClearMastered(true)}><Text style={s.secondaryText}>{t("clearMastered")} · {mastered.length}</Text></Pressable>}
  </ScrollView><ConfirmActionModal visible={confirmClearMastered} title={language==="sv"?"Ta bort behärskade frågor?":"Clear mastered questions?"} message={language==="sv"?"Detta tar bort alla frågor du markerat som behärskade från listan.":"This removes all questions marked as mastered from your saved weak-topic list."} confirmLabel={language==="sv"?"Ta bort":"Clear"} cancelLabel={language==="sv"?"Avbryt":"Cancel"} onCancel={()=>setConfirmClearMastered(false)} onConfirm={clearMastered}/></SafeAreaView>;
