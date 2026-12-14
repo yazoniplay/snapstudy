@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   if (!requestedPlan) return json({ error: "Choose a valid subscription plan." }, 400);
   const priceId = requestedPlan === "pro"
     ? Deno.env.get("STRIPE_PRO_PRICE_ID")
-    : (Deno.env.get("STRIPE_PLUS_PRICE_ID") || Deno.env.get("STRIPE_PRICE_ID"));
+    : Deno.env.get("STRIPE_PLUS_PRICE_ID");
   const appUrl = Deno.env.get("APP_URL") || "https://yazoniplay.github.io/snapstudy";
 
   if (!supabaseUrl || !anonKey || !stripeSecret || !priceId) {
