@@ -8,7 +8,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
 import {router, useLocalSearchParams} from "expo-router";
 import {takePendingImages} from "../lib/image";
-import {analyzeNotes, analyzeNotesText} from "../lib/api";
+import {analyzeNotes, analyzeNotesText, evaluateWrittenAnswer, type WrittenAnswerEvaluation} from "../lib/api";
 import type {StudyLanguage, StudyResult} from "../lib/api";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
@@ -37,7 +37,8 @@ export default function Study(){
  const [reviewSchedule,setReviewSchedule]=useState<Record<string,{dueAt:number;intervalDays:number;repetitions:number;lastRating:string}>>({});
  const [dueOnly,setDueOnly]=useState(dueParam==="1");
  const [teachText,setTeachText]=useState("");
- const [writtenIndex,setWrittenIndex]=useState(0),[writtenText,setWrittenText]=useState(""),[writtenReveal,setWrittenReveal]=useState(false);
+ const [writtenIndex,setWrittenIndex]=useState(0),[writtenText,setWrittenText]=useState(""),[writtenReveal,setWrittenReveal]=useState(false),[writtenEvaluation,setWrittenEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[writtenEvaluating,setWrittenEvaluating]=useState(false),[writtenError,setWrittenError]=useState("");
+ const [flashRecallText,setFlashRecallText]=useState(""),[flashRecallEvaluation,setFlashRecallEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[flashRecallEvaluating,setFlashRecallEvaluating]=useState(false),[flashRecallError,setFlashRecallError]=useState("");
  const [clozeIndex,setClozeIndex]=useState(0),[clozeText,setClozeText]=useState(""),[clozeReveal,setClozeReveal]=useState(false);
  const [matchSelected,setMatchSelected]=useState<number|null>(null),[matchFirst,setMatchFirst]=useState<number|null>(null),[matchSolved,setMatchSolved]=useState<number[]>([]),[matchWrong,setMatchWrong]=useState<number[]>([]);
  const matchMotion=useRef(new Animated.Value(1)).current;const matchAwarded=useRef(false);
@@ -215,6 +216,40 @@ export default function Study(){
     await saveStudyData("masteryEvidence",evidence);
    }
   }catch(e){console.warn("Could not save study knowledge evidence",e);}
+ }
+
+ async function evaluateFlashcardRecall(){
+  if(!activeCard||!flashRecallText.trim()||flashRecallEvaluating||flashRecallEvaluation)return;
+  setFlashRecallEvaluating(true);setFlashRecallError("");
+  try{
+   const result=await evaluateWrittenAnswer({question:activeCard.question,referenceAnswer:activeCard.answer,studentAnswer:flashRecallText,language:studyLanguage});
+   setFlashRecallEvaluation(result);setShowAnswer(true);
+   await recordMasteryEvaluation(activeCard.conceptIds||[],activeCard.skill||"recall",result,"flashcard:"+cardKey(activeCard.question));
+  }catch(e:any){setFlashRecallError(e?.message||"Could not evaluate recall. Try again.");}
+  finally{setFlashRecallEvaluating(false);}
+ }
+ async function evaluatePracticeAnswer(){
+  const item=data?.practiceTest[writtenIndex];
+  if(!item||!writtenText.trim()||writtenEvaluating||writtenEvaluation)return;
+  setWrittenEvaluating(true);setWrittenError("");
+  try{
+   const result=await evaluateWrittenAnswer({question:item.question,referenceAnswer:item.answer,studentAnswer:writtenText,language:studyLanguage});
+   setWrittenEvaluation(result);setWrittenReveal(true);
+   await recordMasteryEvaluation(item.conceptIds||[],item.skill||"explain",result,"written:"+writtenIndex+":"+item.question);
+  }catch(e:any){setWrittenError(e?.message||"Could not evaluate this answer. Try again.");}
+  finally{setWrittenEvaluating(false);}
+ }
+ async function recordMasteryEvaluation(conceptIds:string[],skill:MasteryEvidence["skill"],result:WrittenAnswerEvaluation,activityId:string){
+  if(!conceptIds.length)return;
+  try{
+   let evidence:MasteryEvidence[]=await loadStudyData<MasteryEvidence[]>("masteryEvidence",[]);
+   const occurredAt=Date.now();
+   const outcome:MasteryEvidence["outcome"]=result.score===3?"demonstrated":result.score===2?"partial":"missed";
+   for(const conceptId of conceptIds){
+    evidence=addMasteryEvidence(evidence,{id:masterySessionId.current+":"+activityId+":"+occurredAt+":"+conceptId,conceptId,sessionId:masterySessionId.current,activityId,skill,outcome,assistance:"none",confidence:2,occurredAt});
+   }
+   await saveStudyData("masteryEvidence",evidence);
+  }catch(e){console.warn("Could not save evaluated mastery evidence",e);}
  }
  const modeIcons:Record<Mode,React.ComponentProps<typeof Ionicons>["name"]>={speed:"flash-outline",matching:"git-compare-outline",summary:"sparkles-outline",flashcards:"copy-outline",quiz:"checkmark-circle-outline",test:"document-text-outline",concepts:"bulb-outline",written:"create-outline",cloze:"text-outline",plan:"calendar-outline",teach:"chatbubble-ellipses-outline",focus:"timer-outline"};
  const modeLabel=(m:Mode)=>m==="test"?t("practiceTest"):m==="concepts"?t("keyConcepts"):m==="written"?(language==="sv"?"Skrivsvar":"Written practice"):m==="cloze"?(language==="sv"?"Fyll i luckor":"Fill the blanks"):m==="matching"?(language==="sv"?"Matcha par":language==="ar"?"طابق الأزواج":"Match pairs"):m==="speed"?(language==="sv"?"Snabbquiz":language==="ar"?"تحدي السرعة":"Speed round"):m==="plan"?t("studyPlan"):m==="teach"?t("teachBack"):m==="focus"?t("focusTimer"):m==="summary"?t("summary"):m==="flashcards"?t("flashcards"):m==="quiz"?t("quiz"):m;
