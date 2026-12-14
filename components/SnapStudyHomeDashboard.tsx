@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
@@ -42,7 +42,7 @@ export default function SnapStudyHomeDashboard({
   const { width } = useWindowDimensions();
   const mobile = width < 820;
   const compact = width < 900;
-  const s = styles(c, compact, mode === "dark", width);
+  const s = useMemo(() => styles(c, compact, mode === "dark", width), [c, compact, mode, width]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [streak, setStreak] = useState(0);
   const [dailyGoal, setDailyGoal] = useState(2);
