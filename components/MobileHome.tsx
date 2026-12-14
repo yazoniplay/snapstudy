@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { memo, useEffect, useRef, type ReactNode } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
@@ -94,7 +94,7 @@ function Fill({ amount, color, track, height = 6, delay = 0 }: { amount: number;
   );
 }
 
-export default function MobileHome(p: Props) {
+function MobileHomeView(p: Props) {
   const { c } = p;
   const w = p.language === "sv" ? words.sv : words.en;
   const latest = p.sessions[0];
@@ -254,6 +254,8 @@ export default function MobileHome(p: Props) {
     </View>
   );
 }
+
+export default memo(MobileHomeView);
 
 const s = StyleSheet.create({
   root: { width: "100%", minWidth: 0, gap: 26, paddingBottom: 12 },
