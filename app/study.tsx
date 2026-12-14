@@ -334,7 +334,7 @@ export default function Study(){
           <Text style={s.heading}>{t("quizComplete")}</Text>
           <Text style={s.bigScore}>{score}/{data.quiz.length}</Text>
           <Text style={s.body}>{t("score")}: {Math.round(score / Math.max(1, data.quiz.length) * 100)}%</Text>
-          <Pressable style={s.primaryBtn} onPress={() => { const day = new Date().toISOString().slice(0, 10); setQuizIndex(0); setScore(0); setSelected(null); setHearts(5); AsyncStorage.setItem("snapstudy:energy:v1", JSON.stringify({ day, hearts: 5, stamina })).catch(() => {}); }}>
+          <Pressable style={s.primaryBtn} onPress={() => { const day = new Date().toISOString().slice(0, 10); setQuizIndex(0); setScore(0); setSelected(null); setQuizConfidence(2); setHearts(5); AsyncStorage.setItem("snapstudy:energy:v1", JSON.stringify({ day, hearts: 5, stamina })).catch(() => {}); }}>
             <Text style={s.primaryText}>{t("retakeQuiz")}</Text>
           </Pressable>
         </View>
@@ -350,7 +350,7 @@ export default function Study(){
               <View style={{marginBottom:10,gap:7}}>
                 <Text style={{color:c.muted,fontSize:10,fontWeight:"800"}}>{language==="sv"?"HUR SÄKER KÄNNER DU DIG?":"HOW CONFIDENT ARE YOU?"}</Text>
                 <View style={{flexDirection:"row",gap:7}}>
-                  {([{value:1,label:language==="sv"?"Gissar":"Guessing"},{value:2,label:language==="sv"?"Ganska säker":"Fairly sure"},{value:3,label:language==="sv"?"Helt säker":"Very sure"}] as const).map(item=><Pressable key={item.value} onPress={()=>setQuizConfidence(item.value)} style={{flex:1,minHeight:38,paddingHorizontal:5,borderRadius:10,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:quizConfidence===item.value?c.accent:c.border,backgroundColor:quizConfidence===item.value?c.accentSoft:c.surface}}><Text style={{fontSize:10,fontWeight:"800",color:quizConfidence===item.value?c.accent:c.muted}}>{item.label}</Text></Pressable>)}
+                  {([{value:1,label:language==="sv"?"Gissar":"Guessing"},{value:2,label:language==="sv"?"Ganska säker":"Fairly sure"},{value:3,label:language==="sv"?"Helt säker":"Very sure"}] as const).map(item=><Pressable key={item.value} disabled={selected!==null} onPress={()=>setQuizConfidence(item.value)} style={{flex:1,opacity:selected!==null?0.65:1,minHeight:38,paddingHorizontal:5,borderRadius:10,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:quizConfidence===item.value?c.accent:c.border,backgroundColor:quizConfidence===item.value?c.accentSoft:c.surface}}><Text style={{fontSize:10,fontWeight:"800",color:quizConfidence===item.value?c.accent:c.muted}}>{item.label}</Text></Pressable>)}
                 </View>
               </View>
               {currentQuiz?.options.map((option, index) => {
