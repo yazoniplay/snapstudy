@@ -1,18 +1,29 @@
 import { extractJson } from "./extract-json.ts";
 
-export type LessonFlashcard = { question: string; answer: string };
+export type LessonSkill = "recall" | "explain" | "apply" | "transfer";
+export type LessonConcept = {
+  id: string;
+  name: string;
+  description: string;
+  importance: number;
+  prerequisiteIds: string[];
+};
+export type LessonFlashcard = { question: string; answer: string; conceptIds: string[]; skill: LessonSkill };
 export type LessonQuizQuestion = {
   question: string;
   options: string[];
   answer: number;
   explanation: string;
   topic?: string;
+  conceptIds: string[];
+  skill: LessonSkill;
 };
-export type LessonPracticeQuestion = { question: string; answer: string };
+export type LessonPracticeQuestion = { question: string; answer: string; conceptIds: string[]; skill: LessonSkill };
 export type ParsedLesson = {
   topic: string;
   sourceLanguage: string;
   summary: string;
+  concepts: LessonConcept[];
   flashcards: LessonFlashcard[];
   quiz: LessonQuizQuestion[];
   practiceTest: LessonPracticeQuestion[];
@@ -129,6 +140,34 @@ export function parseLesson(raw: string): ParsedLesson {
   const topic = text(root.topic, 120) || "Study session";
   const sourceLanguage = text(root.sourceLanguage, 12) || "auto";
   const summary = text(root.summary, 6000);
+  const concepts = array(root.concepts)
+    .map((item) => {
+      const value = record(item);
+      if (!value) return null;
+      const id = text(value.id, 80).toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-|-$/g, "");
+      const name = text(value.name, 120);
+      const description = text(value.description, 800);
+      const importance = typeof value.importance === "number" && Number.isFinite(value.importance)
+        ? Math.max(1, Math.min(5, Math.round(value.importance)))
+        : 3;
+      const prerequisiteIds = array(value.prerequisiteIds)
+        .map((entry) => text(entry, 80).toLowerCase())
+        .filter(Boolean)
+        .slice(0, 8);
+      return id && name && description ? { id, name, description, importance, prerequisiteIds } : null;
+    })
+    .filter((item): item is LessonConcept => item !== null)
+    .slice(0, 40);
+  const conceptIdSet = new Set(concepts.map((item) => item.id));
+  const readConceptIds = (value: unknown) => array(value)
+    .map((entry) => text(entry, 80).toLowerCase())
+    .filter((id) => conceptIdSet.has(id))
+    .filter((id, index, list) => list.indexOf(id) === index)
+    .slice(0, 6);
+  const readSkill = (value: unknown, fallback: LessonSkill): LessonSkill =>
+    value === "explain" || value === "apply" || value === "transfer" || value === "recall"
+      ? value
+      : fallback;
 
   const rawFlashcards = array(root.flashcards);
   const flashcards = rawFlashcards
@@ -137,7 +176,9 @@ export function parseLesson(raw: string): ParsedLesson {
       if (!value) return null;
       const question = text(value.question, 300);
       const answer = text(value.answer, 2000);
-      return question && answer ? { question, answer } : null;
+      return question && answer
+        ? { question, answer, conceptIds: readConceptIds(value.conceptIds), skill: "recall" as const }
+        : null;
     })
     .filter((item): item is LessonFlashcard => item !== null)
     .slice(0, 20);
@@ -173,6 +214,8 @@ export function parseLesson(raw: string): ParsedLesson {
         answer,
         explanation,
         ...(topicValue ? { topic: topicValue } : {}),
+        conceptIds: readConceptIds(value.conceptIds),
+        skill: readSkill(value.skill, "recall"),
       };
     })
     .filter((item): item is LessonQuizQuestion => item !== null)
@@ -185,7 +228,9 @@ export function parseLesson(raw: string): ParsedLesson {
       if (!value) return null;
       const question = text(value.question, 500);
       const answer = text(value.answer, 4000);
-      return question && answer ? { question, answer } : null;
+      return question && answer
+        ? { question, answer, conceptIds: readConceptIds(value.conceptIds), skill: readSkill(value.skill, "explain") }
+        : null;
     })
     .filter((item): item is LessonPracticeQuestion => item !== null)
     .slice(0, 20);
@@ -228,6 +273,7 @@ export function parseLesson(raw: string): ParsedLesson {
     topic,
     sourceLanguage,
     summary,
+    concepts,
     flashcards,
     quiz,
     practiceTest,
