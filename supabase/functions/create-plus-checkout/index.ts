@@ -48,6 +48,20 @@ Deno.serve(async (req) => {
   const { data: { user }, error: userError } = await supabase.auth.getUser(token);
   if (userError || !user) return json({ error: "Your session expired. Please sign in again." }, 401);
 
+  const { data: existingSubscription, error: subscriptionLookupError } = await supabase
+    .from("user_subscriptions")
+    .select("status,current_period_end")
+    .eq("user_id", user.id)
+    .maybeSingle();
+  if (subscriptionLookupError) {
+    console.error("Could not check existing subscription", subscriptionLookupError.message);
+    return json({ error: "Could not verify your current subscription. Please try again." }, 503);
+  }
+  if (existingSubscription?.status === "active" &&
+      (!existingSubscription.current_period_end || Date.parse(existingSubscription.current_period_end) > Date.now())) {
+    return json({ error: "You already have an active subscription. Manage or cancel it before starting another plan." }, 409);
+  }
+
   const form = new URLSearchParams();
   form.set("mode", "subscription");
   form.set("line_items[0][price]", priceId);
