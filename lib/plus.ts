@@ -113,7 +113,7 @@ export function hasPlusFeature(entitlement: PlusEntitlement, feature: PlusFeatur
   const activeTrialPreview = entitlement.active && entitlement.source === "trial" && !entitlement.verified && validExpiry;
   if (!verifiedPaidAccess && !activeTrialPreview) return false;
   // Ad-free is reserved for verified paid subscriptions; trial access never removes ads.
-  if (feature === "ad_free" && !verifiedPaidAccess) return false;
+  if ((feature === "ad_free" || feature === "ai_coach") && !verifiedPaidAccess) return false;
   const allowedFeatures = entitlement.plan === "pro"
     ? PRO_PLAN_PREVIEW.features
     : entitlement.plan === "plus"
