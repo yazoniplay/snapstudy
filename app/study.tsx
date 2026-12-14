@@ -33,7 +33,7 @@ export default function Study(){
  useEffect(()=>{AsyncStorage.getItem("snapstudy:motion").then(value=>{if(value==="off")setMotionEnabled(false);}).catch(()=>{});},[]);
  const [plusAccess,setPlusAccess]=useState<PlusEntitlement>(NO_PLUS_ENTITLEMENT);
  const [data,setData]=useState<StudyResult|null>(null),[error,setError]=useState(""),[retryCount,setRetryCount]=useState(0),[progressIndex,setProgressIndex]=useState(0),[mode,setMode]=useState<Mode>(()=>MODES.includes(initialMode as Mode)?initialMode as Mode:"summary");
- const [card,setCard]=useState(0),[showAnswer,setShowAnswer]=useState(false),[quizIndex,setQuizIndex]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState<number|null>(null),[testIndex,setTestIndex]=useState(0),[showTestAnswer,setShowTestAnswer]=useState(false);
+ const [card,setCard]=useState(0),[showAnswer,setShowAnswer]=useState(false),[quizIndex,setQuizIndex]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState<number|null>(null),[quizConfidence,setQuizConfidence]=useState<1|2|3>(2),[testIndex,setTestIndex]=useState(0),[showTestAnswer,setShowTestAnswer]=useState(false);
  const [reviewSchedule,setReviewSchedule]=useState<Record<string,{dueAt:number;intervalDays:number;repetitions:number;lastRating:string}>>({});
  const [dueOnly,setDueOnly]=useState(dueParam==="1");
  const [teachText,setTeachText]=useState("");
@@ -189,7 +189,7 @@ export default function Study(){
  const planSteps=[t("planStep1"),t("planStep2"),t("planStep3"),t("planStep4")];
  const clock=String(Math.floor(focusSeconds/60)).padStart(2,"0")+":"+String(focusSeconds%60).padStart(2,"0");
  useEffect(()=>{if(data){supabase.auth.getUser().then(({data:{user}})=>{if(user)supabase.from("study_activity").insert({user_id:user.id}).then(({error})=>{if(error&&error.code!=="23505")console.warn("Study streak was not saved:",error.message);});});}},[data]);
- async function recordQuizAnswer(q:{question:string;options:string[];answer:number;explanation:string;topic?:string;conceptIds?:string[];skill?:"recall"|"explain"|"apply"|"transfer"},choice:number,fallbackTopic:string){
+ async function recordQuizAnswer(q:{question:string;options:string[];answer:number;explanation:string;topic?:string;conceptIds?:string[];skill?:"recall"|"explain"|"apply"|"transfer"},choice:number,fallbackTopic:string,confidence:1|2|3){
   try{
    const topic=q.topic||fallbackTopic;
    const idKey=topic+"::"+q.question;
@@ -208,7 +208,7 @@ export default function Study(){
       skill:q.skill||"recall",
       outcome:choice===q.answer?"demonstrated":"missed",
       assistance:"none",
-      confidence:2,
+      confidence,
       occurredAt,
      });
     }
@@ -303,7 +303,7 @@ export default function Study(){
           <Text style={s.body}>You ran out of hearts. Try the quiz again to earn them back.</Text>
           <Pressable style={s.primaryBtn} onPress={() => {
             const day = new Date().toISOString().slice(0, 10);
-            setQuizIndex(0); setScore(0); setSelected(null); setHearts(5); setStamina(100);
+            setQuizIndex(0); setScore(0); setSelected(null); setQuizConfidence(2); setHearts(5); setStamina(100);
             AsyncStorage.setItem("snapstudy:energy:v1", JSON.stringify({ day, hearts: 5, stamina: 100 })).catch(() => {});
           }}>
             <Text style={s.primaryText}>Try again</Text>
@@ -327,6 +327,12 @@ export default function Study(){
           <Animated.View style={{ opacity: questionMotion, transform: [{ translateX: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }, { scale: questionMotion.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }}>
             <View style={s.card}>
               <Text style={s.q}>{currentQuiz?.question}</Text>
+              <View style={{marginBottom:10,gap:7}}>
+                <Text style={{color:c.muted,fontSize:10,fontWeight:"800"}}>{language==="sv"?"HUR SÄKER KÄNNER DU DIG?":"HOW CONFIDENT ARE YOU?"}</Text>
+                <View style={{flexDirection:"row",gap:7}}>
+                  {([{value:1,label:language==="sv"?"Gissar":"Guessing"},{value:2,label:language==="sv"?"Ganska säker":"Fairly sure"},{value:3,label:language==="sv"?"Helt säker":"Very sure"}] as const).map(item=><Pressable key={item.value} onPress={()=>setQuizConfidence(item.value)} style={{flex:1,minHeight:38,paddingHorizontal:5,borderRadius:10,alignItems:"center",justifyContent:"center",borderWidth:1,borderColor:quizConfidence===item.value?c.accent:c.border,backgroundColor:quizConfidence===item.value?c.accentSoft:c.surface}}><Text style={{fontSize:10,fontWeight:"800",color:quizConfidence===item.value?c.accent:c.muted}}>{item.label}</Text></Pressable>)}
+                </View>
+              </View>
               {currentQuiz?.options.map((option, index) => {
                 const picked = selected === index;
                 const locked = selected !== null;
@@ -343,7 +349,7 @@ export default function Study(){
                       setStamina(nextStamina);
                       const day = new Date().toISOString().slice(0, 10);
                       AsyncStorage.setItem("snapstudy:energy:v1", JSON.stringify({ day, hearts: nextHearts, stamina: nextStamina })).catch(() => {});
-                      await recordQuizAnswer(currentQuiz, index, data.topic);
+                      await recordQuizAnswer(currentQuiz, index, data.topic, quizConfidence);
                     }}
                     style={[s.optionBtn, picked && s.picked, selected !== null && index === currentQuiz?.answer && s.correctOption, picked && selected !== null && selected !== currentQuiz?.answer && s.wrongOption]}
                   >
@@ -355,7 +361,7 @@ export default function Study(){
                 <Animated.View style={{ opacity: feedbackMotion, transform: [{ translateY: feedbackMotion.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
                   <Text style={s.feedback}>{selected === currentQuiz?.answer ? t("correct") : t("notQuite")}</Text>
                   <MarkdownText style={s.explain}>{currentQuiz?.explanation || ""}</MarkdownText>
-                  <Pressable style={s.primaryBtn} onPress={async () => { if(quizIndex===data.quiz.length-1){const today=new Date().toISOString().slice(0,10);await awardXP("quiz:"+today+":"+data.topic+":"+Date.now(),25,"quiz","Quiz completed",{quizzesCompleted:1,tasksCompleted:1,perfectQuizzes:(score===data.quiz.length?1:0)}).then(value=>setGameXP(value.totalXp)).catch(e=>console.warn("Could not award quiz XP",e));} setQuizIndex(value => value + 1); setSelected(null); }}>
+                  <Pressable style={s.primaryBtn} onPress={async () => { if(quizIndex===data.quiz.length-1){const today=new Date().toISOString().slice(0,10);await awardXP("quiz:"+today+":"+data.topic+":"+Date.now(),25,"quiz","Quiz completed",{quizzesCompleted:1,tasksCompleted:1,perfectQuizzes:(score===data.quiz.length?1:0)}).then(value=>setGameXP(value.totalXp)).catch(e=>console.warn("Could not award quiz XP",e));} setQuizIndex(value => value + 1); setSelected(null); setQuizConfidence(2); }}>
                     <Text style={s.primaryText}>{quizIndex === data.quiz.length - 1 ? t("finish") : t("next")}</Text>
                   </Pressable>
                 </Animated.View>
