@@ -1,7 +1,7 @@
 import type { StudyResult } from "./api";
 
 export type SampleStudySet = { id: string; title: string; description: string; icon: string; tone: string; result: StudyResult };
-const SAMPLE_STUDY_SETS: SampleStudySet[] = [
+export const SAMPLE_STUDY_SETS: SampleStudySet[] = [
   {
     id: "photosynthesis",
     title: "Biology: Photosynthesis",
