@@ -111,10 +111,11 @@ export default function MasteryScreen() {
                     <Text style={[s.statusText, item.result.status === "mastered" && s.statusMasteredText]}>{statusLabel(item.result.status)}</Text>
                   </View>
                 </View>
-                <View style={s.track}><View style={[s.fill, { width: (item.result.score + "%") as `${number}%` }]} /></View>
+                <View style={s.track}><View style={[s.fill, { width: ((item.result.score ?? 0) + "%") as `${number}%` }]} /></View>
                 <View style={s.meta}>
-                  <Text style={s.metaText}>{item.result.skillCoverage.length}/4 {sv ? "förmågor visade" : "skills demonstrated"}</Text>
-                  <Text style={s.metaText}>{item.result.sessionCount} {sv ? "studiepass" : "sessions"}</Text>
+                  <Text style={s.metaText}>{item.result.score === null ? (sv ? "Inte tillräckligt med data" : "Not enough evidence") : (sv ? "Evidenskvalitet · " : "Evidence quality · ") + item.result.score + "%"}</Text>
+                  <Text style={s.metaText}>{item.result.skillCoverage.length}/4 {sv ? "förmågor" : "skills"}</Text>
+                  <Text style={s.metaText}>{item.result.sessionCount} {sv ? "pass" : "sessions"}</Text>
                 </View>
                 {item.result.reviewDue ? <Text style={s.note}>{sv ? "Dags för en kort repetition för att hålla kunskapen färsk." : "A short refresher is due to keep this knowledge fresh."}</Text> : null}
                 {item.result.possibleMisconception ? <Text style={s.note}>{sv ? "Vi har upptäckt ett möjligt missförstånd. En förklarande fråga kan hjälpa till att reda ut det." : "There may be a misconception here. An explanation question can help clarify it."}</Text> : null}
