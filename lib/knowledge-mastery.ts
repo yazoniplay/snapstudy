@@ -28,10 +28,12 @@ export type ConceptMastery = {
   reviewDue: boolean;
   possibleMisconception: boolean;
   lastDemonstratedAt: number | null;
+  reviewIntervalDays: number | null;
+  nextReviewAt: number | null;
+  guidance: string[];
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MASTERY_REVIEW_INTERVAL = 14 * DAY_MS;
 const SKILLS: MasterySkill[] = ["recall", "explain", "apply", "transfer"];
 
 /**
@@ -132,6 +134,19 @@ export function evaluateConceptMastery(
     (latest, item) => latest === null || item.occurredAt > latest ? item.occurredAt : latest,
     null,
   );
+  // Shorter intervals while learning; longer intervals only after broader,\n  // repeated demonstrations. A miss never shortens or resets this schedule.
+  const reviewIntervalDays = lastDemonstratedAt === null ? null : ({ learning: 1, familiar: 3, strong: 7, mastered: 14, unassessed: 1 } as const)[status];
+  const nextReviewAt = lastDemonstratedAt === null || reviewIntervalDays === null
+    ? null
+    : lastDemonstratedAt + reviewIntervalDays * DAY_MS;
+  const guidance: string[] = [];
+  if (unassistedDemonstrations.length < 4) guidance.push("Show the concept correctly in more than one activity.");
+  if (skillCoverage.length < 3) guidance.push("Demonstrate it through at least three different skills.");
+  if (!hasApplication) guidance.push("Apply the idea to a new example or situation.");
+  if (!hasRecallOrExplanation) guidance.push("Recall it from memory or explain it in your own words.");
+  if (sessionCount < 2) guidance.push("Show it again in a separate study session.");
+  if (studyDayCount < 2) guidance.push("Return on another day to check that it has stuck.");
+  if (guidance.length === 0) guidance.push("The concept has broad evidence across skills, sessions, and days.");
 
   return {
     conceptId,
@@ -142,8 +157,11 @@ export function evaluateConceptMastery(
     skillCoverage,
     sessionCount,
     studyDayCount,
-    reviewDue: mastered && lastDemonstratedAt !== null && now - lastDemonstratedAt >= MASTERY_REVIEW_INTERVAL,
+    reviewDue: nextReviewAt !== null && now >= nextReviewAt,
     possibleMisconception,
     lastDemonstratedAt,
+    reviewIntervalDays,
+    nextReviewAt,
+    guidance,
   };
 }
