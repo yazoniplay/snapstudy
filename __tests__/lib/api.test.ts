@@ -6,7 +6,7 @@ jest.mock("../../lib/supabase", () => ({
   },
 }));
 
-import { analyzeNotes, analyzeNotesText, translateStudyResult, type StudyResult } from "../../lib/api";
+import { analyzeNotes, analyzeNotesText, evaluateWrittenAnswer, translateStudyResult, type StudyResult } from "../../lib/api";
 import { supabase } from "../../lib/supabase";
 
 const invoke = jest.spyOn(supabase.functions, "invoke");
@@ -79,5 +79,113 @@ describe("study API request validation", () => {
 
     await expect(analyzeNotesText("These are sufficiently long study notes."))
       .rejects.toThrow("incomplete study session");
+  });
+});
+
+
+describe("written answer evaluation API", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test("sends trimmed student work and parses a fully correct evaluation", async () => {
+    invoke.mockResolvedValue({
+      data: {
+        message: JSON.stringify({
+          score: 3,
+          feedback: "Correct: your wording describes the same process.",
+          strengths: ["Identifies the key process"],
+          missing: [],
+        }),
+      },
+      error: null,
+    });
+
+    const result = await evaluateWrittenAnswer({
+      question: "  Explain photosynthesis. ",
+      referenceAnswer: "Plants use light energy to convert water and carbon dioxide into glucose and oxygen.",
+      studentAnswer: "  Plants use sunlight to turn water and carbon dioxide into sugar, releasing oxygen. ",
+      language: "en",
+    });
+
+    expect(invoke).toHaveBeenCalledWith("study-chat", {
+      body: {
+        feature: "written_evaluation",
+        messages: [{ role: "user", content: "Evaluate this student's response using the supplied question and reference answer." }],
+        context: {
+          question: "Explain photosynthesis.",
+          referenceAnswer: "Plants use light energy to convert water and carbon dioxide into glucose and oxygen.",
+          studentAnswer: "Plants use sunlight to turn water and carbon dioxide into sugar, releasing oxygen.",
+          language: "en",
+        },
+      },
+    });
+    expect(result).toEqual({
+      score: 3,
+      verdict: "correct",
+      feedback: "Correct: your wording describes the same process.",
+      strengths: ["Identifies the key process"],
+      missing: [],
+    });
+  });
+
+  test("preserves partial feedback and normalizes a fenced JSON response", async () => {
+    invoke.mockResolvedValue({
+      data: {
+        message: ' ```json\n{"score":2,"feedback":"Mostly right; add the role of light.","strengths":["Names the inputs"],"missing":["Role of light"]}\n``` ',
+      },
+      error: null,
+    });
+
+    const result = await evaluateWrittenAnswer({
+      question: "Explain photosynthesis",
+      referenceAnswer: "Plants use light energy to make glucose from water and carbon dioxide.",
+      studentAnswer: "Plants use water and carbon dioxide to make glucose.",
+    });
+
+    expect(result.score).toBe(2);
+    expect(result.verdict).toBe("partial");
+    expect(result.missing).toEqual(["Role of light"]);
+  });
+
+  test("rejects empty or oversized answers before invoking the function", async () => {
+    await expect(evaluateWrittenAnswer({
+      question: "Question",
+      referenceAnswer: "Reference answer",
+      studentAnswer: "  ",
+    })).rejects.toThrow("question, reference answer, and response are required");
+
+    await expect(evaluateWrittenAnswer({
+      question: "Question",
+      referenceAnswer: "Reference answer",
+      studentAnswer: "x".repeat(5001),
+    })).rejects.toThrow("under 1,200 characters");
+
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  test("rejects malformed or out-of-range model evaluations", async () => {
+    invoke.mockResolvedValue({ data: { message: '{"score":9,"feedback":"bad","strengths":[],"missing":[]}' }, error: null });
+    await expect(evaluateWrittenAnswer({
+      question: "Question",
+      referenceAnswer: "Reference answer",
+      studentAnswer: "A student response",
+    })).rejects.toThrow("incomplete result");
+
+    invoke.mockResolvedValue({ data: { message: "not json" }, error: null });
+    await expect(evaluateWrittenAnswer({
+      question: "Question",
+      referenceAnswer: "Reference answer",
+      studentAnswer: "A student response",
+    })).rejects.toThrow("invalid result");
+  });
+
+  test("surfaces Supabase function errors without pretending an answer was graded", async () => {
+    invoke.mockResolvedValue({ data: null, error: { message: "AI temporarily unavailable" } });
+    await expect(evaluateWrittenAnswer({
+      question: "Question",
+      referenceAnswer: "Reference answer",
+      studentAnswer: "A student response",
+    })).rejects.toThrow("AI temporarily unavailable");
   });
 });
