@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react";
-import { Animated, Pressable, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, Pressable, StyleSheet, type AccessibilityState, type StyleProp, type ViewStyle } from "react-native";
 import { springTo, useReducedMotion } from "../lib/motion";
 
 type Props = {
@@ -7,8 +7,9 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
   disabled?: boolean;
-  accessibilityRole?: "button";
+  accessibilityRole?: "button" | "switch";
   accessibilityLabel?: string;
+  accessibilityState?: AccessibilityState;
   onHoverIn?: () => void;
   onHoverOut?: () => void;
   /** Raise slightly on pointer hover (web and desktop). */
@@ -22,7 +23,7 @@ type Props = {
  * Layout props are copied to the animated wrapper so flex rows and grids keep working.
  */
 export default function SpringPressable({
-  children, style, onPress, disabled, accessibilityRole, accessibilityLabel,
+  children, style, onPress, disabled, accessibilityRole, accessibilityLabel, accessibilityState,
   onHoverIn, onHoverOut, hoverLift = false, pressScale = 0.96,
 }: Props) {
   const reduced = useReducedMotion();
@@ -47,6 +48,7 @@ export default function SpringPressable({
         disabled={disabled}
         accessibilityRole={accessibilityRole}
         accessibilityLabel={accessibilityLabel}
+        accessibilityState={accessibilityState}
         onPressIn={() => press(true)}
         onPressOut={() => press(false)}
         onHoverIn={() => { hover(true); onHoverIn?.(); }}
