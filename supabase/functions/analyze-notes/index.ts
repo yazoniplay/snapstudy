@@ -94,7 +94,7 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Identify the dominant language carrying the lesson and write every student-facing field in that same language.";
  const sourceText=notesText?"\\n\\nSOURCE NOTES (use only these facts):\\n"+notesText:"";
   {
-   const configuredGeminiFallbacks=env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(x=>x&&!/^gemini-3\\.8/i.test(x));
+   const configuredGeminiFallbacks=env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(x=>x&&!x.startsWith("gemini-3.8"));
    const candidates=["gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite",...configuredGeminiFallbacks].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
   const errors:string[]=[];
   for(const model of candidates){
@@ -136,7 +136,7 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
   const fallbacks=env("GROQ_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(Boolean);
   if(images.length){
    if(images.length>3)throw new Error("Groq vision accepts up to 3 images per request; skipping this provider for larger image sets.");
-   models=["qwen/qwen3.8-27b",...fallbacks.filter(x=>/^qwen\\//i.test(x))].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
+   models=["qwen/qwen3.8-27b",...fallbacks.filter(x=>x.startsWith("qwen/"))].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
   }else{
    models=[p.model,...fallbacks].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
   }
@@ -147,7 +147,7 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
   const attemptStarted=Date.now();
   try{
     const requestBody={model,messages:[{role:"system",content:p.id==="nvidia"?"Return only valid JSON study materials. /no_think":"Return only valid JSON study materials."},{role:"user",content}],temperature:0.2,max_tokens:p.id==="nvidia"?6000:maxTokens,...(p.id==="nvidia"?{reasoning_effort:"low",chat_template_kwargs:{enable_thinking:false}}:{}),...(p.id==="tokenharbor"||p.id==="nvidia"?{stream:true}:{}),...(["groq","openrouter","siliconflow","sambanova","ollama","opencodezen","cloudflare"].includes(p.id)?{response_format:{type:"json_object"}}:{})};
-    const response=await fetchTimed(p.url.replace(/\\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...(p.key?{"Authorization":"Bearer "+p.key}:{})},body:JSON.stringify(requestBody)},Math.max(3000,Math.min(providerTimeout,budgetMs-(Date.now()-runStarted))));
+    const response=await fetchTimed(p.url.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...(p.key?{"Authorization":"Bearer "+p.key}:{})},body:JSON.stringify(requestBody)},Math.max(3000,Math.min(providerTimeout,budgetMs-(Date.now()-runStarted))));
    const raw=await response.text();
    if(!response.ok){let detail=raw;try{const e=JSON.parse(raw);detail=e.error?.message||e.message||raw;}catch{}throw new Error(String(detail).slice(0,500)||"HTTP "+response.status);}
    let data:any;
