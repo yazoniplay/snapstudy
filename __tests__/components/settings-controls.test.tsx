@@ -1,6 +1,6 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react-native";
-import { LinkRow, SettingsGroup, SwitchRow } from "../../components/SettingsControls";
+import { LinkRow, SegmentedControl, SettingsGroup, SwitchRow } from "../../components/SettingsControls";
 import { LanguageProvider } from "../../lib/language";
 
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
@@ -56,5 +56,30 @@ describe("SettingsGroup", () => {
       </SettingsGroup>,
     );
     ["Group title", "One", "Two", "Footer text"].forEach(text => expect(screen.getByText(text)).toBeTruthy());
+  });
+});
+
+describe("SegmentedControl", () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => { jest.useRealTimers(); jest.clearAllMocks(); });
+  const options = [{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }];
+
+  it("marks the current option as selected", () => {
+    wrap(<SegmentedControl options={options} value="dark" onChange={jest.fn()} />);
+    expect(screen.getByRole("radio", { name: "Dark" }).props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByRole("radio", { name: "Light" }).props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it("reports the chosen value, including numbers", () => {
+    const onChange = jest.fn();
+    wrap(<SegmentedControl options={[{ value: 15, label: "15m" }, { value: 30, label: "30m" }]} value={15} onChange={onChange} />);
+    fireEvent.press(screen.getByRole("radio", { name: "30m" }));
+    expect(onChange).toHaveBeenCalledWith(30);
+  });
+
+  it("renders once measured and keeps every option reachable", () => {
+    wrap(<SegmentedControl accessibilityLabel="Theme" options={options} value="light" onChange={jest.fn()} />);
+    fireEvent(screen.getByLabelText("Theme"), "layout", { nativeEvent: { layout: { width: 300, height: 44, x: 0, y: 0 } } });
+    expect(screen.getAllByRole("radio")).toHaveLength(2);
   });
 });

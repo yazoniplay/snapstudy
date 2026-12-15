@@ -1,10 +1,11 @@
 import { Children, useEffect, useRef, type ReactNode } from "react";
-import { Animated, StyleSheet, View } from "react-native";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
 import { springTo, useReducedMotion } from "../lib/motion";
 import { useTheme } from "../lib/theme";
+import { useState } from "react";
 
 const TRACK_WIDTH = 51;
 const TRACK_HEIGHT = 31;
@@ -77,6 +78,56 @@ export function LinkRow({ label, onPress, tone = "default", disabled, chevron }:
   );
 }
 
+type SegmentedProps<T extends string | number> = {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (next: T) => void;
+  accessibilityLabel?: string;
+};
+
+const SEGMENT_PAD = 3;
+
+/** Equal-width options with one thumb that slides under the selected label. Best for 2 to 5 short options. */
+export function SegmentedControl<T extends string | number>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
+  const { colors: c } = useTheme();
+  const reduced = useReducedMotion();
+  const [width, setWidth] = useState(0);
+  const index = Math.max(0, options.findIndex(option => option.value === value));
+  const position = useRef(new Animated.Value(index)).current;
+  useEffect(() => {
+    if (reduced) { position.setValue(index); return; }
+    springTo(position, index, "snappy").start();
+  }, [index, reduced, position]);
+  const segment = width > 0 ? (width - SEGMENT_PAD * 2) / options.length : 0;
+
+  return (
+    <View
+      accessibilityRole="radiogroup"
+      accessibilityLabel={accessibilityLabel}
+      onLayout={event => setWidth(event.nativeEvent.layout.width)}
+      style={[segmentStyle.track, { backgroundColor: c.surfaceAlt, borderColor: c.border }]}
+    >
+      {segment > 0 ? (
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            segmentStyle.thumb,
+            { width: segment, backgroundColor: c.surface, borderColor: c.border, transform: [{ translateX: position.interpolate({ inputRange: options.map((_, i) => i), outputRange: options.map((_, i) => i * segment) }) }] },
+          ]}
+        />
+      ) : null}
+      {options.map(option => {
+        const selected = option.value === value;
+        return (
+          <Pressable key={String(option.value)} onPress={() => onChange(option.value)} accessibilityRole="radio" accessibilityLabel={option.label} accessibilityState={{ selected }} style={segmentStyle.option}>
+            <Text numberOfLines={1} style={[segmentStyle.label, { color: selected ? c.text : c.muted, fontWeight: selected ? "700" : "600" }]}>{option.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 type GroupProps = { title?: string; footer?: string; children: ReactNode };
 
 /** Rows on one rounded surface with hairline dividers, an optional title above and explanation below. */
@@ -103,6 +154,13 @@ const rowStyle = StyleSheet.create({
   description: { fontSize: 12.5, lineHeight: 17, marginTop: 2 },
   track: { width: TRACK_WIDTH, height: TRACK_HEIGHT, borderRadius: TRACK_HEIGHT / 2, overflow: "hidden", justifyContent: "center", paddingHorizontal: THUMB_INSET },
   thumb: { width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: "#FFFFFF", shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+});
+
+const segmentStyle = StyleSheet.create({
+  track: { flexDirection: "row", borderRadius: 12, borderWidth: 1, padding: SEGMENT_PAD, marginTop: 12 },
+  thumb: { position: "absolute", top: SEGMENT_PAD, bottom: SEGMENT_PAD, left: SEGMENT_PAD, borderRadius: 9, borderWidth: StyleSheet.hairlineWidth, shadowColor: "#000", shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  option: { flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  label: { fontSize: 13 },
 });
 
 const groupStyle = StyleSheet.create({

@@ -9,7 +9,7 @@ import { router } from "expo-router";
 import { supabase } from "../lib/supabase";
 import AdBanner from "../components/AdBanner";
 import ConfirmActionModal from "../components/ConfirmActionModal";
-import { LinkRow, SettingsGroup, SwitchRow } from "../components/SettingsControls";
+import { LinkRow, SegmentedControl, SettingsGroup, SwitchRow } from "../components/SettingsControls";
 import SpringPressable from "../components/SpringPressable";
 import { springTo } from "../lib/motion";
 
@@ -280,9 +280,9 @@ export default function Account() {
             {!!profileAbout.trim()&&<Text numberOfLines={2} style={{color:"#FFFFFF",fontSize:12,marginTop:10}}>{profileAbout}</Text>}
           </LinearGradient>
           <Text style={s.cardText}>{language==="sv"?"Profilbanner":"Profile banner"}</Text>
-          <View style={s.choiceRow}>{(["violet","ocean","sunset","forest"] as const).map(value=><Pressable key={value} onPress={()=>{setProfileBanner(value);supabase.auth.updateUser({data:{profile_banner:value}}).catch(()=>{});}} style={[s.choiceChip,profileBanner===value&&s.choiceChipActive]}><Text style={[s.choiceText,profileBanner===value&&s.choiceTextActive]}>{value==="violet"?"Violet":value==="ocean"?"Ocean":value==="sunset"?"Sunset":"Forest"}</Text></Pressable>)}</View>
+          <SegmentedControl accessibilityLabel="Profile banner" value={profileBanner} onChange={value=>{setProfileBanner(value);supabase.auth.updateUser({data:{profile_banner:value}}).catch(()=>{});}} options={[{value:"violet",label:"Violet"},{value:"ocean",label:"Ocean"},{value:"sunset",label:"Sunset"},{value:"forest",label:"Forest"}]}/>
           <Text style={s.cardText}>{language==="sv"?"Avatar-effekt":"Avatar effect"}</Text>
-          <View style={s.choiceRow}>{(["none","glow","aura"] as const).map(value=><Pressable key={value} onPress={()=>{setAvatarEffect(value);supabase.auth.updateUser({data:{avatar_effect:value}}).catch(()=>{});}} style={[s.choiceChip,avatarEffect===value&&s.choiceChipActive]}><Text style={[s.choiceText,avatarEffect===value&&s.choiceTextActive]}>{value==="none"?(language==="sv"?"Ingen":"None"):value==="glow"?(language==="sv"?"Glöd":"Glow"):(language==="sv"?"Aura":"Aura")}</Text></Pressable>)}</View>
+          <SegmentedControl accessibilityLabel="Avatar effect" value={avatarEffect} onChange={value=>{setAvatarEffect(value);supabase.auth.updateUser({data:{avatar_effect:value}}).catch(()=>{});}} options={[{value:"none",label:language==="sv"?"Ingen":"None"},{value:"glow",label:language==="sv"?"Glöd":"Glow"},{value:"aura",label:"Aura"}]}/>
         </View>
         <View style={s.card}>
           <Text style={s.label}>{language==="sv"?"Status":"Status"}</Text><TextInput value={profileStatus} onChangeText={setProfileStatus} maxLength={48} placeholder={language==="sv"?"Redo att plugga":"Ready to study"} placeholderTextColor={c.subtle} style={s.input}/>
@@ -323,11 +323,11 @@ export default function Account() {
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="options-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Study preferences</Text><Text style={s.sectionSub}>Set the pace that works for you</Text></View></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>Daily study goal</Text><Text style={s.cardText}>Choose how many minutes you want to study each day.</Text>
-          <View style={s.choiceRow}>{[15,30,45,60,90].map(value=><Pressable key={value} style={[s.choiceChip,dailyGoal===value&&s.choiceChipActive]} onPress={()=>savePreference("snapstudy:daily-goal",value,setDailyGoal)}><Text style={[s.choiceText,dailyGoal===value&&s.choiceTextActive]}>{value}m</Text></Pressable>)}</View>
+          <SegmentedControl accessibilityLabel="Daily goal" value={dailyGoal} onChange={value=>savePreference("snapstudy:daily-goal",value,setDailyGoal)} options={[15,30,45,60,90].map(value=>({value,label:value+"m"}))}/>
           <View style={s.preferenceDivider}/><Text style={s.cardTitle}>Focus session</Text><Text style={s.cardText}>Length of a single Pomodoro session.</Text>
-          <View style={s.choiceRow}>{[15,20,25,30,45].map(value=><Pressable key={value} style={[s.choiceChip,focusMinutes===value&&s.choiceChipActive]} onPress={()=>savePreference("snapstudy:focus-minutes",value,setFocusMinutes)}><Text style={[s.choiceText,focusMinutes===value&&s.choiceTextActive]}>{value}m</Text></Pressable>)}</View>
+          <SegmentedControl accessibilityLabel="Focus length" value={focusMinutes} onChange={value=>savePreference("snapstudy:focus-minutes",value,setFocusMinutes)} options={[15,20,25,30,45].map(value=>({value,label:value+"m"}))}/>
           <View style={s.preferenceDivider}/><Text style={s.cardTitle}>Short break</Text><Text style={s.cardText}>Take a breather between focus sessions.</Text>
-          <View style={s.choiceRow}>{[5,10,15].map(value=><Pressable key={value} style={[s.choiceChip,breakMinutes===value&&s.choiceChipActive]} onPress={()=>savePreference("snapstudy:break-minutes",value,setBreakMinutes)}><Text style={[s.choiceText,breakMinutes===value&&s.choiceTextActive]}>{value}m</Text></Pressable>)}</View>
+          <SegmentedControl accessibilityLabel="Break length" value={breakMinutes} onChange={value=>savePreference("snapstudy:break-minutes",value,setBreakMinutes)} options={[5,10,15].map(value=>({value,label:value+"m"}))}/>
         </View>
 
         </>)}
@@ -349,10 +349,7 @@ export default function Account() {
           <Text style={s.cardTitle}>{t("appearance")}</Text>
           <Text style={s.cardText}>{t("appearanceSub")}</Text>
           <SwitchRow label="Animations" description={motionEnabled?"Subtle motion and breathing effects are on.":"Motion effects are reduced."} value={motionEnabled} onValueChange={next=>{setMotionEnabled(next);AsyncStorage.setItem("snapstudy:motion",next?"on":"off").catch(()=>{});supabase.auth.updateUser({data:{reduceMotion:!next}}).catch(()=>{});}}/>
-          <View style={s.themeRow}>
-            <Pressable style={[s.themeButton,mode==="light"&&s.themeButtonActive]} onPress={()=>{setMode("light");supabase.auth.updateUser({data:{theme:"light"}}).catch(()=>{});}}><Text style={[s.themeButtonText,mode==="light"&&s.themeButtonTextActive]}>{t("light")}</Text></Pressable>
-            <Pressable style={[s.themeButton,mode==="dark"&&s.themeButtonActive]} onPress={()=>{setMode("dark");supabase.auth.updateUser({data:{theme:"dark"}}).catch(()=>{});}}><Text style={[s.themeButtonText,mode==="dark"&&s.themeButtonTextActive]}>{t("dark")}</Text></Pressable>
-          </View>
+          <SegmentedControl accessibilityLabel="Theme" value={mode} onChange={value=>{setMode(value);supabase.auth.updateUser({data:{theme:value}}).catch(()=>{});}} options={[{value:"light",label:t("light")},{value:"dark",label:t("dark")}]}/>
         </View>
 
         <View style={s.card}>
@@ -379,10 +376,10 @@ export default function Account() {
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="options-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>{language==="sv"?"Anpassning":"Customization"}</Text><Text style={s.sectionSub}>{language==="sv"?"Gör studieupplevelsen personlig":"Tune your study experience"}</Text></View></View>
         <View style={s.card}>
           <Text style={s.cardTitle}>{language==="sv"?"Kortlayout":"Card layout"}</Text><Text style={s.cardText}>{language==="sv"?"Välj hur tätt korten visas på startsidan.":"Choose how compact dashboard cards appear."}</Text>
-          <View style={s.choiceRow}>{(["comfortable","compact"] as const).map(value=><Pressable key={value} style={[s.choiceChip,cardDensity===value&&s.choiceChipActive]} onPress={()=>{setCardDensity(value);AsyncStorage.setItem("snapstudy:card-density",value).catch(()=>{});supabase.auth.updateUser({data:{cardDensity:value}}).catch(()=>{});}}><Text style={[s.choiceText,cardDensity===value&&s.choiceTextActive]}>{value==="comfortable"?(language==="sv"?"Luftig":"Comfortable"):(language==="sv"?"Kompakt":"Compact")}</Text></Pressable>)}</View>
+          <SegmentedControl accessibilityLabel="Card density" value={cardDensity} onChange={value=>{setCardDensity(value);AsyncStorage.setItem("snapstudy:card-density",value).catch(()=>{});supabase.auth.updateUser({data:{cardDensity:value}}).catch(()=>{});}} options={[{value:"comfortable",label:language==="sv"?"Luftig":"Comfortable"},{value:"compact",label:language==="sv"?"Kompakt":"Compact"}]}/>
           <View style={s.preferenceDivider}/>
           <Text style={s.cardTitle}>{language==="sv"?"Textstorlek":"Text size"}</Text><Text style={s.cardText}>{language==="sv"?"Välj en storlek som är lätt att läsa.":"Choose a comfortable reading size."}</Text>
-          <View style={s.choiceRow}>{(["small","normal","large"] as const).map(value=><Pressable key={value} style={[s.choiceChip,fontScale===value&&s.choiceChipActive]} onPress={()=>{setFontScale(value);AsyncStorage.setItem("snapstudy:font-scale",value).catch(()=>{});supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}}><Text style={[s.choiceText,fontScale===value&&s.choiceTextActive]}>{value==="small"?(language==="sv"?"Liten":"Small"):value==="normal"?"Normal":(language==="sv"?"Stor":"Large")}</Text></Pressable>)}</View>
+          <SegmentedControl accessibilityLabel="Text size" value={fontScale} onChange={value=>{setFontScale(value);AsyncStorage.setItem("snapstudy:font-scale",value).catch(()=>{});supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}} options={[{value:"small",label:language==="sv"?"Liten":"Small"},{value:"normal",label:"Normal"},{value:"large",label:language==="sv"?"Stor":"Large"}]}/>
           <View style={s.preferenceDivider}/>
           <Text style={s.cardTitle}>{language==="sv"?"Språk för studiematerial":"Study material language"}</Text><Text style={s.cardText}>{language==="sv"?"Välj om AI ska följa anteckningarnas språk eller använda ett valt språk.":"Choose whether AI follows your notes or uses a preferred language."}</Text>
           <View style={s.choiceRow}>{(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"] as const).map(value=><Pressable key={value} style={[s.choiceChip,contentLanguage===value&&s.choiceChipActive]} onPress={()=>{setContentLanguage(value);AsyncStorage.setItem("snapstudy:content-language",value).catch(()=>{});supabase.auth.updateUser({data:{studyContentLanguage:value}}).catch(()=>{});}}><Text style={[s.choiceText,contentLanguage===value&&s.choiceTextActive]}>{({"auto":language==="sv"?"Automatiskt":"Auto","en":"English","sv":"Svenska","ar":"العربية","es":"Español","fr":"Français","de":"Deutsch","pt":"Português","hi":"हिन्दी","zh":"中文","ja":"日本語","tr":"Türkçe"} as Record<string,string>)[value]}</Text></Pressable>)}</View>
