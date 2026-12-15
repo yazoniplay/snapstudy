@@ -117,7 +117,8 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Inspect the pasted text or OCR-readable image text first, identify the dominant language carrying the lesson, and write every student-facing field in that same language. The UI language is irrelevant and must not override the source. Swedish source material—including a photo of Swedish notes—must produce natural Swedish throughout, with å, ä and ö preserved. Never translate Swedish into English by default. Do not mix languages unless the source itself requires it.";
  if(p.id==="groq"&&notesText.length>26000)throw new Error("Groq skipped for long notes to avoid its request-size limit; another configured provider will process the full source");
  const sourceText=notesText? "\n\nSOURCE NOTES (use only these facts):\n"+notesText : "";
- const textContent=prompt+"\\n"+instruction+sourceText;\n const content=images.length?[{type:"text",text:textContent},...images.map(x=>({type:"image_url",image_url:{url:"data:"+(x.mimeType||"image/jpeg")+";base64,"+x.imageBase64}}))]:textContent;
+ const textContent=prompt+"\n"+instruction+sourceText;
+ const content=images.length?[{type:"text",text:textContent},...images.map(x=>({type:"image_url",image_url:{url:"data:"+(x.mimeType||"image/jpeg")+";base64,"+x.imageBase64}}))]:textContent;
  let models=[p.model];
  if(p.id==="cloudflare"){
   const configured=env("CLOUDFLARE_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(Boolean);
@@ -126,7 +127,8 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  if(p.id==="nvidia"){
   const candidates=[p.model,...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim())];
   models=candidates.filter((x,i,a)=>x&&a.indexOf(x)===i);
-  models=images.length?models.filter(x=>/vl|vision|step-3\\.7-flash/i.test(x)).slice(0,3):models.slice(0,4);\n  if(images.length&&!models.length)throw new Error("No configured NVIDIA vision model is available for image input. Add a supported vision model to NVIDIA_FALLBACK_MODELS.");
+  models=images.length?models.filter(x=>/vl|vision|step-3\.7-flash/i.test(x)).slice(0,3):models.slice(0,4);
+  if(images.length&&!models.length)throw new Error("No configured NVIDIA vision model is available for image input. Add a supported vision model to NVIDIA_FALLBACK_MODELS.");
  }
  const errors:string[]=[];
  if(p.id==="groq"){
