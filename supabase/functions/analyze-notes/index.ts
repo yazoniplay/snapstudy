@@ -125,9 +125,9 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
   models=[p.model,...configured].filter((x,i,a)=>x&&!/@cf\/(?:zai-org\/glm-4\.7-flash|zai-org\/glm-5\.2|deepseek-ai\/deepseek-v4-(?:flash-0731|pro-0813)|qwen\/qwen3-30b-a3b-fp8)/i.test(x)&&a.indexOf(x)===i).slice(0,4);
  }
  if(p.id==="nvidia"){
-  const candidates=[p.model,...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim())];
+  const candidates=[p.model,...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim()),...(images.length?["nvidia/nemotron-3_5-super-vl-120b-a12b","stepfun-ai/step-5-preview"]:["deepseek-ai/deepseek-v4-flash","openai/gpt-oss-120b"])];
   models=candidates.filter((x,i,a)=>x&&a.indexOf(x)===i);
-  models=images.length?models.filter(x=>/vl|vision|step-3\.7-flash/i.test(x)).slice(0,3):models.slice(0,4);
+  models=images.length?models.filter(x=>/vl|vision|step-5-preview/i.test(x)).slice(0,3):models.slice(0,4);
   if(images.length&&!models.length)throw new Error("No configured NVIDIA vision model is available for image input. Add a supported vision model to NVIDIA_FALLBACK_MODELS.");
  }
  const errors:string[]=[];
