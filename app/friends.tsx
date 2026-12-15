@@ -1,3 +1,4 @@
+import { SegmentedControl } from "../components/SettingsControls";
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Alert, ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
@@ -113,9 +114,7 @@ export default function Friends() {
     <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
       <View style={s.topline}><View style={s.titleIcon}><Ionicons name="people" size={23} color={c.accent}/></View><View style={{flex:1}}><Text style={s.eyebrow}>STUDY TOGETHER</Text><Text style={s.title}>Friends</Text></View><View style={s.countPill}><Ionicons name="people-outline" size={15} color={c.accent}/><Text style={s.countText}>{accepted.length}</Text></View></View>
       <Text style={s.subtitle}>Find your people, share notes, and celebrate every win.</Text>
-      <View style={s.tabs}>
-        {([["friends","Friends"],["requests",`Requests${incoming.length ? ` · ${incoming.length}` : ""}`],["find","Find people"]] as const).map(([id,label])=><Pressable key={id} onPress={()=>setTab(id)} style={[s.tab,tab===id&&s.tabActive]}><Text style={[s.tabText,tab===id&&s.tabTextActive]}>{label}</Text></Pressable>)}
-      </View>
+      <SegmentedControl accessibilityLabel="Friends sections" value={tab} onChange={setTab} options={[{value:"friends",label:"Friends"},{value:"requests",label:`Requests${incoming.length ? ` · ${incoming.length}` : ""}`},{value:"find",label:"Find people"}]}/>
       {tab === "friends" && <View style={s.section}>
         <Text style={s.sectionTitle}>Your study circle</Text>
         {loading ? <ActivityIndicator color={c.accent} style={{margin:28}}/> : accepted.length ? accepted.map(row => personCard(row.profile, <View style={s.actions}><Pressable accessibilityLabel="Open chat" style={s.chatButton} onPress={()=>router.push({ pathname:"/chat", params:{ friendshipId:row.id, friendId:row.profile.id, name:displayName(row.profile) } })}><Ionicons name="chatbubble-ellipses" size={17} color={c.onAccent}/><Text style={s.chatButtonText}>Chat</Text></Pressable><Pressable accessibilityLabel="Remove friend" style={s.moreButton} onPress={()=>removeFriend(row)}><Ionicons name="ellipsis-horizontal" size={18} color={c.muted}/></Pressable></View>, row.id)) : <View style={s.empty}><View style={s.emptyIcon}><Ionicons name="people-outline" size={25} color={c.accent}/></View><Text style={s.emptyTitle}>Your circle starts here</Text><Text style={s.emptyText}>Find classmates by username and send your first friend request.</Text><Pressable style={s.primary} onPress={()=>setTab("find")}><Text style={s.primaryText}>Find people</Text><Ionicons name="arrow-forward" size={16} color={c.onAccent}/></Pressable></View>}
