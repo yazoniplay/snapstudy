@@ -94,7 +94,7 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Identify the dominant language carrying the lesson and write every student-facing field in that same language.";
  const sourceText=notesText?"\\n\\nSOURCE NOTES (use only these facts):\\n"+notesText:"";
   {
-  const candidates=[env("GEMINI_MODEL"),...env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
+  const candidates=[env("GEMINI_MODEL")||"gemini-3.5-flash-lite",...env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
   const errors:string[]=[];
   for(const model of candidates){
    if(budgetMs-(Date.now()-runStarted)<4000)break;
