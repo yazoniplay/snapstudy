@@ -325,11 +325,11 @@ export default function Study(){
     ) : (
      <View>
       <Animated.View style={{ opacity: flashMotion, transform: [{ scale: flashMotion.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }, { rotateY: flashMotion.interpolate({ inputRange: [0, 1], outputRange: ["-6deg", "0deg"] }) }] }}>
-       <View style={s.flashcard}>
+       <Pressable accessibilityRole="button" accessibilityLabel={showAnswer ? (language==="sv"?"Visa frågan":"Show question") : (language==="sv"?"Visa svaret":"Reveal answer")} onPress={() => setShowAnswer(value => !value)} style={s.flashcard}>
         <Text style={s.flashLabel}>{showAnswer?t("answer").toLocaleUpperCase():t("question").toLocaleUpperCase()}</Text>
         <MarkdownText style={[s.flashText,{writingDirection:language==="ar"?"rtl":"auto"}]}>{showAnswer?activeCard?.answer||"":activeCard?.question||""}</MarkdownText>
-        {!showAnswer?<Text style={s.tap}>{language==="sv"?"Skriv vad du minns innan du visar svaret.":"Type what you remember before revealing the answer."}</Text>:null}
-       </View>
+        {!showAnswer?<Text style={s.tap}>{language==="sv"?"Tryck på kortet för att visa svaret.":"Tap the card to reveal the answer."}</Text>:<Text style={s.tap}>{language==="sv"?"Tryck på kortet för att visa frågan.":"Tap the card to show the question."}</Text>}
+       </Pressable>
       </Animated.View>
       {!showAnswer&&<View style={{gap:9,marginTop:10}}>
        <TextInput multiline value={flashRecallText} onChangeText={value=>{setFlashRecallText(value);setFlashRecallEvaluation(null);setFlashRecallError("");}} placeholder={language==="sv"?"Skriv svaret ur minnet…":"Recall the answer from memory…"} placeholderTextColor={c.subtle} style={s.teachInput}/>
