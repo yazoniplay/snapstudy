@@ -54,7 +54,7 @@ function providers():P[] {
  // Match the provider defaults already used by study-chat. Explicit per-provider model
  // settings still take precedence, but an API key alone is enough for these providers.
  {id:"groq",key:env("GROQ_API_KEY"),url:env("GROQ_BASE_URL")||"https://api.groq.com/openai/v1",model:env("GROQ_MODEL")||"openai/gpt-oss-120b"},
- {id:"nvidia",key:env("NVIDIA_API_KEY"),url:env("NVIDIA_BASE_URL")||"https://integrate.api.nvidia.com/v1",model:env("NVIDIA_MODEL")||"nvidia/nemotron-3.5-super-120b-a12b"},
+ {id:"nvidia",key:env("NVIDIA_API_KEY"),url:env("NVIDIA_BASE_URL")||"https://integrate.api.nvidia.com/v1",model:env("NVIDIA_MODEL")||"nvidia/nemotron-3.5-super-vl-120b-a12b"},
  {id:"tokenharbor",key:env("TOKEN_HARBOR_KEY")||env("TOKENHARBOR_API_KEY"),url:env("TOKEN_HARBOR_BASE_URL")||env("TOKENHARBOR_BASE_URL")||"https://tokenharbor.ai/v1",model:env("TOKEN_HARBOR_MODEL")||env("TOKENHARBOR_MODEL")||"deepseek-v4.1-flash:free"},
  {id:"huggingface",key:env("HUGGINGFACE_API_KEY")||env("HF_TOKEN"),url:env("HUGGINGFACE_BASE_URL")||"https://router.huggingface.co/v1",model:env("HUGGINGFACE_MODEL")},
  {id:"openrouter",key:env("OPENROUTER_API_KEY"),url:env("OPENROUTER_BASE_URL")||"https://openrouter.ai/api/v1",model:env("OPENROUTER_MODEL")||"openrouter/free"},
@@ -113,7 +113,7 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
 }
 async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxTokens=8000) {
  const runStarted=Date.now();
- const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="groq"?26000:p.id==="tokenharbor"?45000:p.id==="cloudflare"?26000:p.id==="nvidia"?28000:p.id==="opencodezen"?12000:20000));
+ const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="groq"?26000:p.id==="tokenharbor"?45000:p.id==="cloudflare"?26000:p.id==="nvidia"?40000:p.id==="opencodezen"?12000:20000));
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Inspect the pasted text or OCR-readable image text first, identify the dominant language carrying the lesson, and write every student-facing field in that same language. The UI language is irrelevant and must not override the source. Swedish source material—including a photo of Swedish notes—must produce natural Swedish throughout, with å, ä and ö preserved. Never translate Swedish into English by default. Do not mix languages unless the source itself requires it.";
  if(p.id==="groq"&&notesText.length>26000)throw new Error("Groq skipped for long notes to avoid its request-size limit; another configured provider will process the full source");
  const sourceText=notesText? "\n\nSOURCE NOTES (use only these facts):\n"+notesText : "";
@@ -125,9 +125,9 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
   models=[p.model,...configured].filter((x,i,a)=>x&&!/@cf\/(?:zai-org\/glm-4\.7-flash|zai-org\/glm-5\.2|deepseek-ai\/deepseek-v4-(?:flash-0731|pro-0813)|qwen\/qwen3-30b-a3b-fp8)/i.test(x)&&a.indexOf(x)===i).slice(0,4);
  }
  if(p.id==="nvidia"){
-  const candidates=[p.model,...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim()),...(images.length?["nvidia/nemotron-3_5-super-vl-120b-a12b","stepfun-ai/step-5-preview"]:["deepseek-ai/deepseek-v4-flash","openai/gpt-oss-120b"])];
+  const candidates=images.length?["nvidia/nemotron-3.5-super-vl-120b-a12b",...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim()),p.model]:[p.model,...env("NVIDIA_FALLBACK_MODELS").split(",").map(x=>x.trim())];
   models=candidates.filter((x,i,a)=>x&&a.indexOf(x)===i);
-  models=images.length?models.filter(x=>/vl|vision|step-5-preview/i.test(x)).slice(0,3):models.slice(0,4);
+  models=images.length?models.filter(x=>/vl|vision/i.test(x)).slice(0,2):models.slice(0,4);
   if(images.length&&!models.length)throw new Error("No configured NVIDIA vision model is available for image input. Add a supported vision model to NVIDIA_FALLBACK_MODELS.");
  }
  const errors:string[]=[];
@@ -183,8 +183,8 @@ serve(async(req)=>{
   const notesText=typeof body.notesText==="string"?body.notesText.trim():"",src=Array.isArray(body.images)&&body.images.length?body.images:body.imageBase64?[{imageBase64:body.imageBase64,mimeType:body.mimeType}]:[];
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
   const ps=providers();const geminiKey=env("GEMINI_API_KEY");if(!ps.length&&!geminiKey)throw new Error("No supported AI provider API key was found in the Edge Function environment. Add at least one provider API key in Supabase → Edge Functions → Secrets.");
-  const failures=[],deadline=Date.now()+90000;
-  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),45000),usagePlan==="pro"?18000:usagePlan==="plus"?12000:8000);console.log("AI provider success","gemini");const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
+  const failures=[],deadline=Date.now()+120000;
+  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),30000),usagePlan==="pro"?18000:usagePlan==="plus"?12000:8000);console.log("AI provider success","gemini");const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
   for(const p of ps){
    const remaining=deadline-Date.now();if(remaining<4000){failures.push("remaining providers skipped: request time budget reached");break;}
    try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,45000),usagePlan==="pro"?18000:usagePlan==="plus"?12000:8000);console.log("AI provider success",p.id);const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
