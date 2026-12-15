@@ -137,6 +137,7 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  }
  if(p.id==="tokenharbor")models=[...models,...env("TOKEN_HARBOR_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
  for(const model of models){
+  if(p.id==="groq"&&images.length){errors.push(model+": configured Groq model is text-only; skipping image input");continue;}
   if(budgetMs-(Date.now()-runStarted)<4000)break;
   const attemptStarted=Date.now();
   try{
