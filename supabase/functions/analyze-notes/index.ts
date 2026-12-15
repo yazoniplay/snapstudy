@@ -51,11 +51,13 @@ type P = {id:string;key:string;url:string;model:string};
 function providers():P[] {
  // TODO(provider-model-audit): verify GEMINI_MODEL, GROQ_MODEL, NVIDIA_MODEL, TOKEN_HARBOR_MODEL, HUGGINGFACE_MODEL, OPENROUTER_MODEL, AI_GATEWAY_MODEL, ZAI_MODEL, SILICONFLOW_MODEL, ORCAROUTER_MODEL, BAZAARLINK_MODEL, CLOUDFLARE_MODEL, OLLAMA_MODEL, AGENTROUTER_MODEL, ROUTEWAY_MODEL, REQUESTY_MODEL, FASTROUTER_MODEL, OPENCODE_ZEN_MODEL, and SAMBANOVA_MODEL against each provider live model list before launch.
  const list:P[]=[
- {id:"groq",key:env("GROQ_API_KEY"),url:env("GROQ_BASE_URL")||"https://api.groq.com/openai/v1",model:env("GROQ_MODEL")},
- {id:"nvidia",key:env("NVIDIA_API_KEY"),url:env("NVIDIA_BASE_URL")||"https://integrate.api.nvidia.com/v1",model:env("NVIDIA_MODEL")},
- {id:"tokenharbor",key:env("TOKEN_HARBOR_KEY")||env("TOKENHARBOR_API_KEY"),url:env("TOKEN_HARBOR_BASE_URL")||env("TOKENHARBOR_BASE_URL")||"https://tokenharbor.ai/v1",model:env("TOKEN_HARBOR_MODEL")||env("TOKENHARBOR_MODEL")},
+ // Match the provider defaults already used by study-chat. Explicit per-provider model
+ // settings still take precedence, but an API key alone is enough for these providers.
+ {id:"groq",key:env("GROQ_API_KEY"),url:env("GROQ_BASE_URL")||"https://api.groq.com/openai/v1",model:env("GROQ_MODEL")||"openai/gpt-oss-120b"},
+ {id:"nvidia",key:env("NVIDIA_API_KEY"),url:env("NVIDIA_BASE_URL")||"https://integrate.api.nvidia.com/v1",model:env("NVIDIA_MODEL")||"nvidia/nemotron-3.5-super-120b-a12b"},
+ {id:"tokenharbor",key:env("TOKEN_HARBOR_KEY")||env("TOKENHARBOR_API_KEY"),url:env("TOKEN_HARBOR_BASE_URL")||env("TOKENHARBOR_BASE_URL")||"https://tokenharbor.ai/v1",model:env("TOKEN_HARBOR_MODEL")||env("TOKENHARBOR_MODEL")||"deepseek-v4.1-flash:free"},
  {id:"huggingface",key:env("HUGGINGFACE_API_KEY")||env("HF_TOKEN"),url:env("HUGGINGFACE_BASE_URL")||"https://router.huggingface.co/v1",model:env("HUGGINGFACE_MODEL")},
- {id:"openrouter",key:env("OPENROUTER_API_KEY"),url:env("OPENROUTER_BASE_URL")||"https://openrouter.ai/api/v1",model:env("OPENROUTER_MODEL")},
+ {id:"openrouter",key:env("OPENROUTER_API_KEY"),url:env("OPENROUTER_BASE_URL")||"https://openrouter.ai/api/v1",model:env("OPENROUTER_MODEL")||"openrouter/free"},
  {id:"vercel",key:env("AI_GATEWAY_API_KEY")||env("VERCEL_AI_GATEWAY_API_KEY"),url:env("AI_GATEWAY_BASE_URL")||env("VERCEL_AI_GATEWAY_BASE_URL")||"https://ai-gateway.vercel.sh/v1",model:env("AI_GATEWAY_MODEL")||env("VERCEL_AI_GATEWAY_MODEL")},
  {id:"zai",key:env("ZAI_API_KEY")||env("ZHIPU_API_KEY"),url:env("ZAI_BASE_URL")||"https://api.z.ai/api/paas/v4",model:env("ZAI_MODEL")},
  {id:"siliconflow",key:env("SILICONFLOW_API_KEY"),url:env("SILICONFLOW_BASE_URL")||"https://api.siliconflow.com/v1",model:env("SILICONFLOW_MODEL")},
@@ -177,7 +179,7 @@ serve(async(req)=>{
   }
   const notesText=typeof body.notesText==="string"?body.notesText.trim():"",src=Array.isArray(body.images)&&body.images.length?body.images:body.imageBase64?[{imageBase64:body.imageBase64,mimeType:body.mimeType}]:[];
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
-  const ps=providers();const geminiKey=env("GEMINI_API_KEY")&&(env("GEMINI_MODEL")||env("GEMINI_FALLBACK_MODELS"))?env("GEMINI_API_KEY"):"";if(!ps.length&&!geminiKey)throw new Error("Configure at least one AI provider secret in Supabase.");
+  const ps=providers();const geminiKey=env("GEMINI_API_KEY");if(!ps.length&&!geminiKey)throw new Error("No supported AI provider API key was found in the Edge Function environment. Add at least one provider API key in Supabase → Edge Functions → Secrets.");
   const failures=[],deadline=Date.now()+90000;
   if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),45000),usagePlan==="pro"?18000:usagePlan==="plus"?12000:8000);console.log("AI provider success","gemini");const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
   for(const p of ps){
