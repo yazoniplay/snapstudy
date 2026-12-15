@@ -94,7 +94,8 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Identify the dominant language carrying the lesson and write every student-facing field in that same language.";
  const sourceText=notesText?"\\n\\nSOURCE NOTES (use only these facts):\\n"+notesText:"";
   {
-  const candidates=[env("GEMINI_MODEL")||"gemini-3.8-flash",...env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim()),"gemini-3.8-flash","gemini-3.5-flash-lite","gemini-3.5-flash","gemini-3.1-flash-lite"].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
+   const configuredGeminiFallbacks=env("GEMINI_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(x=>x&&!/^gemini-3\\.8/i.test(x));
+   const candidates=["gemini-3.5-flash","gemini-3.5-flash-lite","gemini-3.1-flash-lite",...configuredGeminiFallbacks].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
   const errors:string[]=[];
   for(const model of candidates){
    if(budgetMs-(Date.now()-runStarted)<4000)break;
@@ -113,7 +114,7 @@ async function runGemini(images:any[],lang:string,notesText:string,budgetMs=2000
 }
 async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxTokens=8000) {
  const runStarted=Date.now();
- const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="groq"?26000:p.id==="tokenharbor"?45000:p.id==="cloudflare"?26000:p.id==="nvidia"?40000:p.id==="opencodezen"?12000:20000));
+ const providerTimeout=Math.max(3000,Math.min(budgetMs,p.id==="groq"?20000:p.id==="tokenharbor"?25000:p.id==="cloudflare"?20000:p.id==="nvidia"?25000:p.id==="opencodezen"?12000:18000));
  const instruction=lang&&lang!=="auto"?`EXPLICIT OUTPUT LANGUAGE: ${lang}. Write every student-facing field in this language, naturally and consistently. This explicit output language is the only reason to translate away from the source language.`:"AUTOMATIC SOURCE-LANGUAGE MODE (MANDATORY): Inspect the pasted text or OCR-readable image text first, identify the dominant language carrying the lesson, and write every student-facing field in that same language. The UI language is irrelevant and must not override the source. Swedish source material—including a photo of Swedish notes—must produce natural Swedish throughout, with å, ä and ö preserved. Never translate Swedish into English by default. Do not mix languages unless the source itself requires it.";
  if(p.id==="groq"&&notesText.length>26000)throw new Error("Groq skipped for long notes to avoid its request-size limit; another configured provider will process the full source");
  const sourceText=notesText? "\n\nSOURCE NOTES (use only these facts):\n"+notesText : "";
@@ -133,15 +134,20 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  const errors:string[]=[];
  if(p.id==="groq"){
   const fallbacks=env("GROQ_FALLBACK_MODELS").split(",").map(x=>x.trim()).filter(Boolean);
-  models=[...models,...fallbacks].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
+  if(images.length){
+   if(images.length>3)throw new Error("Groq vision accepts up to 3 images per request; skipping this provider for larger image sets.");
+   models=["qwen/qwen3.8-27b",...fallbacks.filter(x=>/^qwen\\//i.test(x))].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
+  }else{
+   models=[p.model,...fallbacks].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5);
+  }
  }
  if(p.id==="tokenharbor")models=[...models,...env("TOKEN_HARBOR_FALLBACK_MODELS").split(",").map(x=>x.trim())].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,3);
  for(const model of models){
-  if(p.id==="groq"&&images.length){errors.push(model+": configured Groq model is text-only; skipping image input");continue;}
   if(budgetMs-(Date.now()-runStarted)<4000)break;
   const attemptStarted=Date.now();
   try{
-   const response=await fetchTimed(p.url.replace(/\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...(p.key?{"Authorization":"Bearer "+p.key}:{})},body:JSON.stringify({model,messages:[{role:"system",content:"Return only valid JSON study materials."},{role:"user",content}],temperature:0.2,max_tokens:maxTokens,...(["groq","openrouter","siliconflow","sambanova","ollama","opencodezen","cloudflare"].includes(p.id)?{response_format:{type:"json_object"}}:{})})},Math.max(3000,Math.min(providerTimeout,budgetMs-(Date.now()-runStarted))));
+    const requestBody={model,messages:[{role:"system",content:p.id==="nvidia"?"Return only valid JSON study materials. /no_think":"Return only valid JSON study materials."},{role:"user",content}],temperature:0.2,max_tokens:p.id==="nvidia"?6000:maxTokens,...(p.id==="nvidia"?{reasoning_effort:"low",chat_template_kwargs:{enable_thinking:false}}:{}),...(p.id==="tokenharbor"||p.id==="nvidia"?{stream:true}:{}),...(["groq","openrouter","siliconflow","sambanova","ollama","opencodezen","cloudflare"].includes(p.id)?{response_format:{type:"json_object"}}:{})};
+    const response=await fetchTimed(p.url.replace(/\\/$/,"")+"/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",...(p.key?{"Authorization":"Bearer "+p.key}:{})},body:JSON.stringify(requestBody)},Math.max(3000,Math.min(providerTimeout,budgetMs-(Date.now()-runStarted))));
    const raw=await response.text();
    if(!response.ok){let detail=raw;try{const e=JSON.parse(raw);detail=e.error?.message||e.message||raw;}catch{}throw new Error(String(detail).slice(0,500)||"HTTP "+response.status);}
    let data:any;
@@ -183,11 +189,11 @@ serve(async(req)=>{
   const notesText=typeof body.notesText==="string"?body.notesText.trim():"",src=Array.isArray(body.images)&&body.images.length?body.images:body.imageBase64?[{imageBase64:body.imageBase64,mimeType:body.mimeType}]:[];
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
   const ps=providers();const geminiKey=env("GEMINI_API_KEY");if(!ps.length&&!geminiKey)throw new Error("No supported AI provider API key was found in the Edge Function environment. Add at least one provider API key in Supabase → Edge Functions → Secrets.");
-  const failures=[],deadline=Date.now()+120000;
-  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),30000),usagePlan==="pro"?18000:usagePlan==="plus"?12000:8000);console.log("AI provider success","gemini");const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
+  const failures=[],deadline=Date.now()+110000;
+  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),25000),usagePlan==="pro"?10000:usagePlan==="plus"?8000:6000);console.log("AI provider success","gemini");const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
   for(const p of ps){
    const remaining=deadline-Date.now();if(remaining<4000){failures.push("remaining providers skipped: request time budget reached");break;}
-   try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,45000),usagePlan==="pro"?18000:usagePlan==="plus"?12000:8000);console.log("AI provider success",p.id);const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
+    try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,p.id==="tokenharbor"?25000:p.id==="nvidia"?25000:p.id==="groq"?20000:18000),usagePlan==="pro"?10000:usagePlan==="plus"?8000:6000);console.log("AI provider success",p.id);const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
    catch(e){const m=e instanceof Error?e.message:String(e);failures.push(p.id+": "+m.slice(0,160));console.warn("AI fallback",p.id,m.slice(0,220));}
   }
   throw new Error("Every configured AI provider failed: "+failures.join(" | ").slice(0,1400));
