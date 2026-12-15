@@ -9,6 +9,7 @@ import { router } from "expo-router";
 import { supabase } from "../lib/supabase";
 import AdBanner from "../components/AdBanner";
 import ConfirmActionModal from "../components/ConfirmActionModal";
+import { LinkRow, SettingsGroup, SwitchRow } from "../components/SettingsControls";
 import SpringPressable from "../components/SpringPressable";
 import { springTo } from "../lib/motion";
 
@@ -240,9 +241,9 @@ export default function Account() {
           })}
           <Pressable onPress={() => router.replace("/")} style={s.sidebarBack}><Ionicons name="arrow-back-outline" size={17} color={c.muted}/><Text style={s.sidebarBackText}>{t("back")}</Text></Pressable>
         </View>}
-        <Animated.ScrollView style={{ flex: 1, opacity: sectionMotion, transform: [{ translateY: sectionMotion.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }} contentContainerStyle={[s.container, wideSettings && s.desktopContent]}>
+        <Animated.ScrollView style={{ flex: 1, opacity: sectionMotion, transform: [{ translateY: sectionMotion.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }} contentContainerStyle={[s.container, wideSettings ? s.desktopContent : s.phoneContent]}>
           {!wideSettings && <SpringPressable onPress={() => (openSection ? setOpenSection(null) : router.replace("/"))} style={s.backLink} accessibilityRole="button"><Text style={s.back}>{openSection ? "‹ " + (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings") : t("back")}</Text></SpringPressable>}
-          <Text style={s.eyebrow}>{t("accountEyebrow")}</Text>
+          {wideSettings?<Text style={s.eyebrow}>{t("accountEyebrow")}</Text>:null}
           <Text style={s.title}>{wideSettings ? categoryLabel(selectedSettings) : openSection ? categoryLabel(openSection) : (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings")}</Text>
           <Text style={s.sub}>{wideSettings ? categorySubtitle(settingsCategories.find(item => item.title === selectedSettings)?.subtitle || "") : openSection ? categorySubtitle(settingsCategories.find(item => item.title === openSection)?.subtitle || "") : (language==="sv"?"Anpassa din studieplats och ditt konto.":language==="ar"?"خصّص مساحة الدراسة وحسابك.":"Personalize your study space and account.")}</Text>
 
@@ -298,18 +299,17 @@ export default function Account() {
 
         </>)}
         {show("Study activity") && (<>
-        <View style={s.card}>
-          <View style={{flexDirection:"row",alignItems:"center",gap:8}}><Ionicons name="trophy-outline" size={18} color={c.accent}/><Text style={s.cardTitle}>Weekly leaderboard privacy</Text></View>
-          <Text style={s.cardText}>If enabled, other opted-in students in your league can see your leaderboard entry using the visibility settings below.</Text>
-          <Pressable onPress={()=>updateLeaderboardConsent(!leaderboardOptIn)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show me on the weekly leaderboard</Text><Ionicons name={leaderboardOptIn?"toggle":"toggle-outline"} size={25} color={leaderboardOptIn?c.accent:c.muted}/></Pressable>
-          {(birthYear===null||new Date().getFullYear()-birthYear<17)&&!guardianConsentAt?<Text style={s.cardText}>A parent or guardian must approve participation before this account can appear. You can still view opted-in students in your league.</Text>:null}
-          <Text style={s.cardText}>Choose what other opted-in students can see when you participate.</Text>
-          <Pressable onPress={()=>saveLeaderboardVisibility(!showNameAvatar,showStreakXp)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my display name and avatar</Text><Ionicons name={showNameAvatar?"toggle":"toggle-outline"} size={25} color={showNameAvatar?c.accent:c.muted}/></Pressable>
-          <Text style={s.cardText}>{leaderboardOptIn?"Your streak and weekly XP are visible only when this option is enabled.":"These visibility choices are saved privately and do not appear on the leaderboard unless you join."}</Text>
-          <Pressable onPress={()=>saveLeaderboardVisibility(showNameAvatar,!showStreakXp)} style={[s.secondary,{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}]}><Text style={s.secondaryText}>Show my streak and XP</Text><Ionicons name={showStreakXp?"toggle":"toggle-outline"} size={25} color={showStreakXp?c.accent:c.muted}/></Pressable>
-          <Pressable disabled={!leaderboardOptIn} style={[s.secondary,{opacity:leaderboardOptIn?1:.45}]} onPress={()=>updateLeaderboardConsent(false,false,false)}><Text style={s.secondaryText}>Leave the leaderboard</Text></Pressable>
-          <Pressable style={s.secondary} onPress={()=>router.push("/leaderboard")}><Text style={s.secondaryText}>{t("viewLeaderboard")}</Text></Pressable>
-        </View>
+        <SettingsGroup title="Weekly leaderboard privacy" footer={"If enabled, other opted-in students in your league can see your leaderboard entry using the visibility settings below."+(((birthYear===null||new Date().getFullYear()-birthYear<17)&&!guardianConsentAt)?"\n\nA parent or guardian must approve participation before this account can appear. You can still view opted-in students in your league.":"")}>
+          <SwitchRow label="Show me on the weekly leaderboard" value={leaderboardOptIn} onValueChange={next=>updateLeaderboardConsent(next)}/>
+        </SettingsGroup>
+        <SettingsGroup title="Choose what other opted-in students can see when you participate." footer={leaderboardOptIn?"Your streak and weekly XP are visible only when this option is enabled.":"These visibility choices are saved privately and do not appear on the leaderboard unless you join."}>
+          <SwitchRow label="Show my display name and avatar" value={showNameAvatar} onValueChange={next=>saveLeaderboardVisibility(next,showStreakXp)}/>
+          <SwitchRow label="Show my streak and XP" value={showStreakXp} onValueChange={next=>saveLeaderboardVisibility(showNameAvatar,next)}/>
+        </SettingsGroup>
+        <SettingsGroup>
+          <LinkRow label={t("viewLeaderboard")} chevron onPress={()=>router.push("/leaderboard")}/>
+          <LinkRow label="Leave the leaderboard" tone="danger" disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(false,false,false)}/>
+        </SettingsGroup>
 
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("studyStreak")}</Text>
@@ -348,7 +348,7 @@ export default function Account() {
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("appearance")}</Text>
           <Text style={s.cardText}>{t("appearanceSub")}</Text>
-          <Pressable style={s.motionRow} onPress={()=>{const next=!motionEnabled;setMotionEnabled(next);AsyncStorage.setItem("snapstudy:motion",next?"on":"off").catch(()=>{});supabase.auth.updateUser({data:{reduceMotion:!next}}).catch(()=>{});}}><View style={s.motionCopy}><Text style={s.cardTitle}>Animations</Text><Text style={s.cardText}>{motionEnabled?"Subtle motion and breathing effects are on.":"Motion effects are reduced."}</Text></View><View style={[s.motionSwitch,motionEnabled&&s.motionSwitchOn]}><View style={[s.motionKnob,motionEnabled&&s.motionKnobOn]}/></View></Pressable>
+          <SwitchRow label="Animations" description={motionEnabled?"Subtle motion and breathing effects are on.":"Motion effects are reduced."} value={motionEnabled} onValueChange={next=>{setMotionEnabled(next);AsyncStorage.setItem("snapstudy:motion",next?"on":"off").catch(()=>{});supabase.auth.updateUser({data:{reduceMotion:!next}}).catch(()=>{});}}/>
           <View style={s.themeRow}>
             <Pressable style={[s.themeButton,mode==="light"&&s.themeButtonActive]} onPress={()=>{setMode("light");supabase.auth.updateUser({data:{theme:"light"}}).catch(()=>{});}}><Text style={[s.themeButtonText,mode==="light"&&s.themeButtonTextActive]}>{t("light")}</Text></Pressable>
             <Pressable style={[s.themeButton,mode==="dark"&&s.themeButtonActive]} onPress={()=>{setMode("dark");supabase.auth.updateUser({data:{theme:"dark"}}).catch(()=>{});}}><Text style={[s.themeButtonText,mode==="dark"&&s.themeButtonTextActive]}>{t("dark")}</Text></Pressable>
@@ -436,9 +436,11 @@ const makeStyles = (c: ThemeColors, scale=1) => StyleSheet.create({
   sidebarBackText:{color:c.muted,fontSize:12*scale,fontWeight:"800"},
   desktopContent:{paddingHorizontal:34,paddingTop:30,paddingBottom:44,maxWidth:1050,flexGrow:1},
 
-  motionRow:{flexDirection:"row",alignItems:"center",gap:12,paddingVertical:12,marginTop:6},motionCopy:{flex:1},motionSwitch:{width:46,height:27,borderRadius:99,backgroundColor:c.border,padding:3,justifyContent:"center"},motionSwitchOn:{backgroundColor:c.accent},motionKnob:{width:21,height:21,borderRadius:11,backgroundColor:"#FFFFFF",alignSelf:"flex-start"},motionKnobOn:{alignSelf:"flex-end"},
+  
   sectionHeading:{flexDirection:"row",alignItems:"center",gap:10,marginTop:25,marginBottom:9,paddingHorizontal:3},sectionIcon:{width:29,height:29,borderRadius:9,backgroundColor:c.accentSoft,alignItems:"center",justifyContent:"center"},sectionCopy:{flex:1},sectionTitle:{color:c.text,fontSize:14*scale,fontWeight:"800",letterSpacing:-.2},sectionSub:{color:c.muted,fontSize:11*scale,marginTop:2},choiceRow:{flexDirection:"row",flexWrap:"wrap",gap:8,marginTop:12},choiceChip:{minWidth:47,paddingHorizontal:12,paddingVertical:10,borderRadius:10,borderWidth:1,borderColor:c.border,backgroundColor:c.surfaceAlt,alignItems:"center"},choiceChipActive:{backgroundColor:c.accentSoft,borderColor:c.accent},choiceText:{color:c.muted,fontSize:12*scale,fontWeight:"800"},choiceTextActive:{color:c.accent},preferenceDivider:{height:1,backgroundColor:c.border,marginVertical:16},
   container:{paddingHorizontal:22,paddingTop:22,paddingBottom:34,width:"100%",maxWidth:760,alignSelf:"center"},
+  // The floating Home button sits over the bottom-right corner, so leave room to scroll past it.
+  phoneContent:{paddingBottom:112},
   center:{flex:1,alignItems:"center",justifyContent:"center"},
   backLink:{alignSelf:"flex-start"},
   profileCard:{flexDirection:"row",alignItems:"center",gap:14,padding:16,borderRadius:20,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,marginTop:18,marginBottom:22},
@@ -453,7 +455,7 @@ const makeStyles = (c: ThemeColors, scale=1) => StyleSheet.create({
   settingsRowSub:{color:c.muted,fontSize:12*scale,marginTop:2},
   back:{color:c.muted,fontSize:13*scale,fontWeight:"700",marginBottom:25},
   eyebrow:{color:c.muted,fontSize:10*scale,fontWeight:"900",letterSpacing:2},
-  title:{color:c.text,fontSize:32*scale,fontWeight:"900",letterSpacing:-1,marginTop:7},
+  title:{color:c.text,fontSize:30*scale,fontWeight:"800",letterSpacing:-.8,marginTop:7},
   sub:{color:c.muted,fontSize:13*scale,marginTop:6,marginBottom:22},
   avatarWrap:{alignItems:"flex-start",marginBottom:18},avatar:{width:86,height:86,borderRadius:28,backgroundColor:c.accent,alignItems:"center",justifyContent:"center",marginBottom:7,overflow:"hidden"},avatarImage:{width:"100%",height:"100%"},avatarEdit:{color:c.accent,fontSize:12*scale,fontWeight:"900"},
   avatarText:{color:c.onAccent,fontSize:27*scale,fontWeight:"900"},
