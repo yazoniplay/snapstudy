@@ -5,16 +5,16 @@ import { router } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
 import { applyStreakFreeze, getActivityDays, getStreak, loadGamification, localDate, type GamificationState } from "../lib/gamification";
-import { spring, springTo, useReducedMotion } from "../lib/motion";
-import { canUseFreeze, flameTier, msUntilMidnight, nextMilestone, timeLeftLabel, weekStrip, type DayStatus } from "../lib/streak-view";
+import { springTo, useReducedMotion } from "../lib/motion";
+import { canUseFreeze, msUntilMidnight, nextMilestone, timeLeftLabel, weekStrip, type DayStatus } from "../lib/streak-view";
 import { useTheme } from "../lib/theme";
 
-/** Flame colour by tier: ember, orange, red, then a deep red for long streaks. */
-const FLAME = ["#9CA3AF", "#F59E0B", "#F97316", "#EF4444", "#DC2626"] as const;
+const ORANGE = "#FF9600";
+const ORANGE_LIGHT = "#FFC83D";
+const BLUE = "#1CB0F6";
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 type Props = {
-  /** Provide a state to render without loading (tests, previews). */
   state?: GamificationState;
   onChange?: (state: GamificationState) => void;
 };
@@ -40,44 +40,28 @@ export default function StreakCard({ state: provided, onChange }: Props) {
   }, []);
 
   const today = localDate(now);
-  const streak = useMemo(() => (state ? getStreak(state) : null), [state]);
-  const days = useMemo(() => {
-    if (!state) return [];
-    return weekStrip(getActivityDays(state), state.streakFreezeDates || [], today);
-  }, [state, today]);
-
+  const streak = useMemo(() => state ? getStreak(state) : null, [state]);
+  const days = useMemo(() => state ? weekStrip(getActivityDays(state), state.streakFreezeDates || [], today) : [], [state, today]);
   const current = streak?.current ?? 0;
-  const tier = flameTier(current);
   const doneToday = !!streak?.activeToday;
   const milestone = nextMilestone(current);
-  const color = FLAME[tier];
   const freezeReady = !!state && canUseFreeze(state, today);
 
-  // Flame breathes and flickers while the streak is alive; it stays still for reduced motion.
-  const breathe = useRef(new Animated.Value(0)).current;
-  const pop = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const flameScale = useRef(new Animated.Value(reduced ? 1 : 0.78)).current;
+  const flameGlow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (reduced || tier === 0) { breathe.setValue(0); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(breathe, { toValue: 1, duration: 1100 - tier * 90, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(breathe, { toValue: 0, duration: 1100 - tier * 90, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [breathe, reduced, tier]);
-  useEffect(() => {
-    if (reduced) { pop.setValue(1); return; }
-    pop.setValue(0);
-    springTo(pop, 1, "bouncy").start();
-  }, [pop, reduced, current]);
-
-  // The milestone bar fills with a spring when the data arrives.
-  const fill = useRef(new Animated.Value(0)).current;
-  const progress = milestone?.progress ?? 1;
-  useEffect(() => {
-    if (reduced) { fill.setValue(progress); return; }
-    Animated.spring(fill, { toValue: progress, useNativeDriver: false, ...spring.smooth }).start();
-  }, [fill, progress, reduced]);
+    if (reduced) { flameScale.setValue(1); flameGlow.setValue(0); return; }
+    const pop = Animated.spring(flameScale, { toValue: 1, useNativeDriver: true, ...{ damping: 9, stiffness: 150, mass: 0.7 } });
+    pop.start();
+    if (current > 0) {
+      const loop = Animated.loop(Animated.sequence([
+        Animated.timing(flameGlow, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(flameGlow, { toValue: 0, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]));
+      loop.start();
+      return () => loop.stop();
+    }
+  }, [current, flameGlow, flameScale, reduced]);
 
   const protectYesterday = useCallback(async () => {
     const result = await applyStreakFreeze();
@@ -85,77 +69,80 @@ export default function StreakCard({ state: provided, onChange }: Props) {
     if (result.used) { setLoaded(result.state); onChange?.(result.state); }
   }, [onChange]);
 
-  const flameScale = Animated.multiply(pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }), breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.07] }));
-  const glowOpacity = breathe.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.34] });
-  const flameTilt = breathe.interpolate({ inputRange: [0, 1], outputRange: ["-2deg", "2deg"] });
-
   if (!state || !streak) {
-    return <View style={[s.card, { backgroundColor: c.surface, borderColor: c.border, minHeight: 220 }]} accessibilityLabel="Loading streak" />;
+    return <View style={[s.card, { backgroundColor: c.surface, borderColor: c.border, minHeight: 250 }]} accessibilityLabel="Loading streak" />;
   }
 
   const headline = current === 0
-    ? "Start a streak today"
-    : doneToday ? "Streak safe for today" : `Study today to keep your ${current}-day streak`;
+    ? "Start your streak today!"
+    : doneToday ? "You're on a roll!" : "Keep your streak alive!";
   const detail = current === 0
-    ? "Finish one flashcard, quiz or focus session to begin."
-    : doneToday ? "Come back tomorrow to make it " + (current + 1) + "." : timeLeftLabel(msUntilMidnight(now)) + " left today.";
+    ? "Complete a study session to light your first flame."
+    : doneToday ? "You've practised today. Come back tomorrow!" : timeLeftLabel(msUntilMidnight(now)) + " left to keep your streak.";
 
   return (
     <View style={[s.card, { backgroundColor: c.surface, borderColor: c.border }]} accessibilityLabel={`Study streak, ${current} days`}>
-      <View style={s.top}>
-        <View style={s.flameWrap}>
-          <Animated.View style={[s.glow, { backgroundColor: color, opacity: tier === 0 ? 0.08 : glowOpacity }]} />
-          <Animated.View style={{ transform: [{ scale: flameScale }, { rotate: flameTilt }] }}>
-            <Ionicons name={tier === 0 ? "flame-outline" : "flame"} size={64} color={color} />
-          </Animated.View>
-        </View>
-        <View style={s.count}>
-          <Text style={[s.number, { color: c.text }]}>{current}</Text>
-          <Text style={[s.unit, { color: c.muted }]}>day streak</Text>
-        </View>
-        <View style={[s.best, { backgroundColor: c.accentSoft }]}>
-          <Ionicons name="trophy-outline" size={13} color={c.accent} />
-          <Text style={[s.bestText, { color: c.text }]}>Best {Math.max(streak.best, current)}</Text>
+      <View style={s.hero}>
+        <Animated.View style={[s.flameHalo, { opacity: flameGlow.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.28] }), transform: [{ scale: flameGlow.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.12] }) }] }]} />
+        <Animated.View style={{ transform: [{ scale: flameScale }] }}>
+          <Ionicons name={current > 0 ? "flame" : "flame-outline"} size={72} color={current > 0 ? "#FFFFFF" : "#FFE2A6"} />
+        </Animated.View>
+        <Text style={s.streakNumber}>{current}</Text>
+        <Text style={s.streakLabel}>{current === 1 ? "DAY STREAK!" : "DAY STREAK!"}</Text>
+        <Text style={s.heroCaption}>{doneToday ? "You're building a great habit." : current > 0 ? "Practice every day to keep it going!" : "One small session is all it takes."}</Text>
+        <View style={s.bestBadge}>
+          <Ionicons name="trophy" size={13} color="#7A3D00" />
+          <Text style={s.bestText}>BEST: {Math.max(streak.best, current)} DAYS</Text>
         </View>
       </View>
 
-      <View style={s.week}>
-        {days.map((day, index) => <DayDot key={day.date} status={day.status} label={WEEKDAYS[index]} color={color} reduced={reduced} index={index} />)}
+      <View style={s.calendar}>
+        <View style={s.calendarHeader}>
+          <Text style={[s.calendarTitle, { color: c.text }]}>YOUR WEEK</Text>
+          <Text style={[s.calendarSub, { color: c.muted }]}>Keep showing up</Text>
+        </View>
+        <View style={s.week}>
+          {days.map((day, index) => <DayDot key={day.date} status={day.status} label={WEEKDAYS[index]} reduced={reduced} />)}
+        </View>
       </View>
 
-      <View style={[s.nudge, { backgroundColor: doneToday ? c.accentSoft : current > 0 ? "#F973161F" : c.input, borderColor: c.border }]}>
-        <View style={s.nudgeCopy}>
-          <Text style={[s.nudgeTitle, { color: c.text }]}>{headline}</Text>
-          <Text style={[s.nudgeDetail, { color: c.muted }]}>{detail}</Text>
+      <View style={s.encouragement}>
+        <View style={s.encouragementCopy}>
+          <Text style={[s.encouragementTitle, { color: c.text }]}>{headline}</Text>
+          <Text style={[s.encouragementDetail, { color: c.muted }]}>{detail}</Text>
         </View>
-        {!doneToday && (
-          <SpringPressable accessibilityRole="button" accessibilityLabel="Start studying" onPress={() => router.push("/")} style={[s.cta, { backgroundColor: c.accent }]}>
-            <Text style={[s.ctaText, { color: c.onAccent }]}>Study now</Text>
-          </SpringPressable>
-        )}
       </View>
+      {!doneToday && (
+        <SpringPressable accessibilityRole="button" accessibilityLabel="Start studying" onPress={() => router.push("/")} style={s.studyButton}>
+          <Text style={s.studyButtonText}>LET'S STUDY</Text>
+          <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
+        </SpringPressable>
+      )}
 
       {milestone && (
-        <View style={s.milestone}>
-          <View style={s.milestoneRow}>
-            <Text style={[s.milestoneTitle, { color: c.text }]}>{milestone.title}</Text>
-            <Text style={[s.milestoneMeta, { color: c.muted }]}>{milestone.remaining} {milestone.remaining === 1 ? "day" : "days"} to go</Text>
+        <View style={[s.challenge, { backgroundColor: c.input, borderColor: c.border }]}>
+          <View style={s.challengeTop}>
+            <View style={s.challengeLabel}>
+              <Ionicons name="trophy-outline" size={16} color={ORANGE} />
+              <Text style={[s.challengeTitle, { color: c.text }]}>{milestone.title}</Text>
+            </View>
+            <Text style={[s.challengeRemaining, { color: c.muted }]}>{milestone.remaining} to go</Text>
           </View>
-          <View style={[s.track, { backgroundColor: c.input }]}>
-            <Animated.View style={[s.fill, { backgroundColor: color === FLAME[0] ? c.accent : color, width: fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }]} />
+          <View style={[s.track, { backgroundColor: c.border }]}>
+            <View style={[s.trackFill, { width: `${Math.round((milestone.progress ?? 0) * 100)}%` }]} />
           </View>
         </View>
       )}
 
-      <View style={[s.freeze, { borderColor: c.border }]}>
-        <Ionicons name="snow-outline" size={18} color={c.accent} />
+      <View style={[s.freezeRow, { borderTopColor: c.border }]}>
+        <View style={s.freezeIcon}><Ionicons name="snow" size={19} color={BLUE} /></View>
         <View style={s.freezeCopy}>
-          <Text style={[s.freezeTitle, { color: c.text }]}>{state.streakFreezes} streak {state.streakFreezes === 1 ? "freeze" : "freezes"}</Text>
-          <Text style={[s.nudgeDetail, { color: c.muted }]}>{notice || (freezeReady ? "Yesterday was missed. Use a freeze to keep your streak." : "A freeze covers one missed day.")}</Text>
+          <Text style={[s.freezeTitle, { color: c.text }]}>{state.streakFreezes} STREAK {state.streakFreezes === 1 ? "FREEZE" : "FREEZES"}</Text>
+          <Text style={[s.freezeDetail, { color: c.muted }]}>{notice || (freezeReady ? "Use one to protect your streak." : "A freeze protects one missed day.")}</Text>
         </View>
         {freezeReady && (
-          <SpringPressable accessibilityRole="button" accessibilityLabel="Protect yesterday with a streak freeze" onPress={protectYesterday} style={[s.cta, { backgroundColor: c.accentSoft }]}>
-            <Text style={[s.ctaText, { color: c.text }]}>Protect yesterday</Text>
+          <SpringPressable accessibilityRole="button" accessibilityLabel="Use streak freeze" onPress={protectYesterday} style={s.freezeButton}>
+            <Text style={s.freezeButtonText}>USE</Text>
           </SpringPressable>
         )}
       </View>
@@ -163,73 +150,70 @@ export default function StreakCard({ state: provided, onChange }: Props) {
   );
 }
 
-function DayDot({ status, label, color, reduced, index }: { status: DayStatus; label: string; color: string; reduced: boolean; index: number }) {
+function DayDot({ status, label, reduced }: { status: DayStatus; label: string; reduced: boolean }) {
   const { colors: c } = useTheme();
-  const scale = useRef(new Animated.Value(reduced ? 1 : 0)).current;
-  const pulse = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(reduced ? 1 : 0.82)).current;
   useEffect(() => {
     if (reduced) { scale.setValue(1); return; }
-    const timer = setTimeout(() => springTo(scale, 1, "bouncy").start(), 60 * index);
-    return () => clearTimeout(timer);
-  }, [scale, reduced, index]);
-  useEffect(() => {
-    if (status !== "today" || reduced) { pulse.setValue(0); return; }
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [pulse, reduced, status]);
+    springTo(scale, 1, "bouncy").start();
+  }, [scale, reduced, status]);
 
   const done = status === "done";
   const frozen = status === "frozen";
   const spoken = { done: "studied", frozen: "protected by a freeze", today: "not studied yet", missed: "missed", upcoming: "upcoming" }[status];
   return (
     <View style={s.dayCol} accessible accessibilityLabel={`${label}, ${spoken}`}>
-      <Animated.View
-        style={[
-          s.dot,
-          { backgroundColor: done ? color : frozen ? "#38BDF8" : "transparent", borderColor: done ? color : frozen ? "#38BDF8" : status === "today" ? color : c.border, borderStyle: status === "upcoming" ? "dashed" : "solid" },
-          { transform: [{ scale: Animated.multiply(scale, pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] })) }] },
-        ]}
-      >
-        {done && <Ionicons name="checkmark" size={16} color="#fff" />}
-        {frozen && <Ionicons name="snow" size={15} color="#fff" />}
+      <Animated.View style={[s.dayCircle, {
+        backgroundColor: done ? ORANGE : frozen ? BLUE : status === "today" ? "#FFF0D5" : c.input,
+        borderColor: done ? ORANGE : frozen ? BLUE : status === "today" ? ORANGE : c.border,
+        transform: [{ scale }],
+      }]}>
+        {done && <Ionicons name="checkmark" size={17} color="#FFFFFF" />}
+        {frozen && <Ionicons name="snow" size={15} color="#FFFFFF" />}
+        {status === "today" && <View style={s.todayDot} />}
         {status === "missed" && <Ionicons name="close" size={14} color={c.subtle} />}
       </Animated.View>
-      <Text style={[s.dayLabel, { color: status === "today" ? c.text : c.muted, fontWeight: status === "today" ? "800" : "600" }]}>{label}</Text>
+      <Text style={[s.dayLabel, { color: status === "today" ? c.text : c.muted }]}>{label}</Text>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  card: { borderRadius: 22, borderWidth: 1, padding: 18, gap: 16 },
-  top: { flexDirection: "row", alignItems: "center", gap: 14 },
-  flameWrap: { width: 78, height: 78, alignItems: "center", justifyContent: "center" },
-  glow: { position: "absolute", width: 78, height: 78, borderRadius: 39 },
-  count: { flex: 1 },
-  number: { fontSize: 46, lineHeight: 50, fontWeight: "800", letterSpacing: -1 },
-  unit: { fontSize: 14, fontWeight: "600" },
-  best: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12 },
-  bestText: { fontSize: 12, fontWeight: "700" },
+  card: { borderRadius: 22, borderWidth: 1, overflow: "hidden", gap: 0 },
+  hero: { alignItems: "center", justifyContent: "center", backgroundColor: ORANGE, paddingTop: 21, paddingBottom: 19, paddingHorizontal: 18 },
+  flameHalo: { position: "absolute", top: 28, width: 100, height: 100, borderRadius: 50, backgroundColor: ORANGE_LIGHT },
+  streakNumber: { color: "#FFFFFF", fontSize: 56, lineHeight: 62, fontWeight: "900", letterSpacing: -1.5, marginTop: 1 },
+  streakLabel: { color: "#FFFFFF", fontSize: 19, lineHeight: 24, fontWeight: "900", letterSpacing: 0.6 },
+  heroCaption: { color: "#FFF7E8", fontSize: 12, fontWeight: "700", marginTop: 7, textAlign: "center" },
+  bestBadge: { marginTop: 12, flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "#FFD36A" },
+  bestText: { color: "#7A3D00", fontSize: 10, fontWeight: "900", letterSpacing: 0.45 },
+  calendar: { paddingHorizontal: 18, paddingTop: 17, paddingBottom: 14, gap: 13 },
+  calendarHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  calendarTitle: { fontSize: 12, fontWeight: "900", letterSpacing: 0.8 },
+  calendarSub: { fontSize: 11, fontWeight: "600" },
   week: { flexDirection: "row", justifyContent: "space-between" },
-  dayCol: { alignItems: "center", gap: 6, flex: 1 },
-  dot: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  dayLabel: { fontSize: 12 },
-  nudge: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, borderWidth: 1 },
-  nudgeCopy: { flex: 1, gap: 2 },
-  nudgeTitle: { fontSize: 15, fontWeight: "700" },
-  nudgeDetail: { fontSize: 13, lineHeight: 18 },
-  cta: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 12 },
-  ctaText: { fontSize: 13, fontWeight: "700" },
-  milestone: { gap: 8 },
-  milestoneRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
-  milestoneTitle: { fontSize: 14, fontWeight: "700" },
-  milestoneMeta: { fontSize: 12, fontWeight: "600" },
-  track: { height: 8, borderRadius: 4, overflow: "hidden" },
-  fill: { height: 8, borderRadius: 4 },
-  freeze: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  dayCol: { flex: 1, alignItems: "center", gap: 7 },
+  dayCircle: { width: 34, height: 34, borderRadius: 17, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  todayDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: ORANGE },
+  dayLabel: { fontSize: 11, fontWeight: "800" },
+  encouragement: { paddingHorizontal: 18, paddingTop: 1, paddingBottom: 12 },
+  encouragementCopy: { gap: 3 },
+  encouragementTitle: { fontSize: 15, fontWeight: "900" },
+  encouragementDetail: { fontSize: 12, lineHeight: 17, fontWeight: "600" },
+  studyButton: { marginHorizontal: 18, marginBottom: 15, minHeight: 48, borderRadius: 14, backgroundColor: BLUE, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, borderBottomWidth: 4, borderBottomColor: "#1487C2" },
+  studyButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "900", letterSpacing: 0.6 },
+  challenge: { marginHorizontal: 18, marginBottom: 14, borderRadius: 13, borderWidth: 1, padding: 11, gap: 8 },
+  challengeTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  challengeLabel: { flexDirection: "row", alignItems: "center", gap: 7 },
+  challengeTitle: { fontSize: 12, fontWeight: "800" },
+  challengeRemaining: { fontSize: 11, fontWeight: "700" },
+  track: { height: 6, borderRadius: 4, overflow: "hidden" },
+  trackFill: { height: 6, borderRadius: 4, backgroundColor: ORANGE },
+  freezeRow: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: 18, paddingVertical: 13, flexDirection: "row", alignItems: "center", gap: 10 },
+  freezeIcon: { width: 34, height: 34, borderRadius: 11, backgroundColor: "#E4F6FF", alignItems: "center", justifyContent: "center" },
   freezeCopy: { flex: 1, gap: 2 },
-  freezeTitle: { fontSize: 14, fontWeight: "700" },
+  freezeTitle: { fontSize: 11, fontWeight: "900", letterSpacing: 0.25 },
+  freezeDetail: { fontSize: 10, lineHeight: 14, fontWeight: "600" },
+  freezeButton: { backgroundColor: "#DDF3FF", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
+  freezeButtonText: { color: "#0876A8", fontSize: 11, fontWeight: "900" },
 });
