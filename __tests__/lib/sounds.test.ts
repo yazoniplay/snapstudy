@@ -15,8 +15,8 @@ describe("sounds", () => {
   beforeEach(async () => { jest.clearAllMocks(); resetSoundsForTests(); await AsyncStorage.clear(); });
 
   it("plays an effect and loads each file once", async () => {
-    await playSound("flip");
-    await playSound("flip");
+    await playSound("pageForward");
+    await playSound("pageForward");
     expect(mockCreate).toHaveBeenCalledTimes(1);
     expect(mockReplay).toHaveBeenCalledTimes(2);
   });
@@ -24,7 +24,7 @@ describe("sounds", () => {
   it("stays silent when turned off and remembers the choice", async () => {
     await setSoundEnabled(false);
     expect(await AsyncStorage.getItem(SOUND_STORAGE_KEY)).toBe("off");
-    await playSound("correct");
+    await playSound("clickError");
     expect(mockReplay).not.toHaveBeenCalled();
   });
 
@@ -35,6 +35,6 @@ describe("sounds", () => {
 
   it("does not throw when audio fails", async () => {
     mockCreate.mockRejectedValueOnce(new Error("no audio") as never);
-    await expect(playSound("wrong")).resolves.toBeUndefined();
+    await expect(playSound("complete")).resolves.toBeUndefined();
   });
 });
