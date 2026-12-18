@@ -108,7 +108,7 @@ export default function StreakCard({ state: provided, onChange }: Props) {
       <View style={s.hero}>
         <Animated.View style={[s.flameHalo, { opacity: flameGlow.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.28] }), transform: [{ scale: flameGlow.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.12] }) }] }]} />
         <Animated.View style={{ transform: [{ scale: flameScale }] }}>
-          <AnimatedFlame />
+          <AnimatedFlame reduced={reduced} />
         </Animated.View>
         <Animated.View style={{ opacity: numberReveal, transform: [{ scale: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), translateY: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
           <Text style={s.streakNumber}>{current}</Text>
@@ -180,12 +180,13 @@ export default function StreakCard({ state: provided, onChange }: Props) {
 }
 
 
-function AnimatedFlame() {
+function AnimatedFlame({ reduced }: { reduced: boolean }) {
   const flicker = useRef(new Animated.Value(0)).current;
   const sway = useRef(new Animated.Value(0)).current;
   const emberA = useRef(new Animated.Value(0)).current;
   const emberB = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (reduced) { flicker.setValue(0); sway.setValue(0); emberA.setValue(0); emberB.setValue(0); return; }
     const flickerLoop = Animated.loop(Animated.sequence([
       Animated.timing(flicker, { toValue: 1, duration: 360, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       Animated.timing(flicker, { toValue: 0, duration: 420, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -206,7 +207,7 @@ function AnimatedFlame() {
     ]));
     flickerLoop.start(); swayLoop.start(); emberLoopA.start(); emberLoopB.start();
     return () => { flickerLoop.stop(); swayLoop.stop(); emberLoopA.stop(); emberLoopB.stop(); };
-  }, [flicker, sway, emberA, emberB]);
+  }, [flicker, sway, emberA, emberB, reduced]);
   const flameScale = flicker.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1.07] });
   const flameRotate = sway.interpolate({ inputRange: [-1, 0, 1], outputRange: ["-5deg", "0deg", "4deg"] });
   return (
