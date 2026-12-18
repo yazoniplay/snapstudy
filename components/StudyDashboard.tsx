@@ -1,9 +1,9 @@
 import { LocalizedText as Text } from "./LocalizedText";
+import { useStudyStreak } from "../lib/use-study-streak";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import GlassSurface from "./GlassSurface";
@@ -14,23 +14,18 @@ export default function StudyDashboard() {
   const { language } = useLanguage();
   const s = makeStyles(c);
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [streak, setStreak] = useState(0);
+  const streak = useStudyStreak();
   const [goal, setGoal] = useState(2);
   useEffect(() => {
     let active = true;
     (async () => {
-      const [raw, savedGoal, auth] = await Promise.all([
+      const [raw, savedGoal] = await Promise.all([
         AsyncStorage.getItem("snapstudy:sessions"),
         AsyncStorage.getItem("snapstudy:dailyGoal"),
-        supabase.auth.getUser()
       ]);
       if (!active) return;
       if (raw) { try { setSessions(JSON.parse(raw)); } catch {} }
       if (savedGoal) setGoal(Math.max(1, Math.min(5, Number(savedGoal) || 2)));
-      if (auth.data.user) {
-        const { data } = await supabase.from("profiles").select("current_streak").eq("id", auth.data.user.id).maybeSingle();
-        if (active && data) setStreak(data.current_streak || 0);
-      }
     })().catch(() => {});
     return () => { active = false; };
   }, []);

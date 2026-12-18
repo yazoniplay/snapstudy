@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
 import MotionPressable from "./SpringPressable";
 import MobileHome from "./MobileHome";
+import { useStudyStreak } from "../lib/use-study-streak";
 import { springTo } from "../lib/motion";
 import { router, useFocusEffect } from "expo-router";
 
@@ -44,7 +45,7 @@ export default function SnapStudyHomeDashboard({
   const compact = width < 900;
   const s = useMemo(() => styles(c, compact, mode === "dark", width), [c, compact, mode, width]);
   const [sessions, setSessions] = useState<Session[]>([]);
-  const [streak, setStreak] = useState(0);
+  const streak = useStudyStreak();
   const [dailyGoal, setDailyGoal] = useState(2);
   const [plusEntitlement, setPlusEntitlement] = useState<PlusEntitlement | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -95,19 +96,16 @@ export default function SnapStudyHomeDashboard({
 
       const published = announcementResult.data || [];
       if (user.data.user) {
-        const [readResult, profileResult] = await Promise.all([
+        const [readResult] = await Promise.all([
           published.length
             ? supabase.from("announcement_reads").select("announcement_id").eq("user_id", user.data.user.id).in("announcement_id", published.map((item: any) => item.id))
             : Promise.resolve({ data: [] as { announcement_id: string }[] }),
-          supabase.from("profiles").select("current_streak").eq("id", user.data.user.id).maybeSingle(),
         ]);
         if (!active) return;
         const readIds = new Set((readResult.data || []).map((row: any) => row.announcement_id));
         setAnnouncements(published.map((item: any) => ({ ...item, is_read: readIds.has(item.id) })));
-        setStreak(profileResult.data?.current_streak || 0);
       } else {
         setAnnouncements(published.map((item: any) => ({ ...item, is_read: false })));
-        setStreak(0);
       }
     })().catch(() => {});
     return () => { active = false; };
