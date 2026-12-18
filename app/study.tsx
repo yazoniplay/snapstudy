@@ -165,7 +165,7 @@ export default function Study(){
  const cardKey=(question:string)=>String(data?.topic||"topic")+"::"+question;
  const matchTiles=useMemo(()=>{if(!data)return [];const pairs=data.flashcards.slice(0,Math.min(8,data.flashcards.length));return pairs.flatMap((item,index)=>[{id:index*2,pair:index,text:item.question,side:"q" as const},{id:index*2+1,pair:index,text:item.answer,side:"a" as const}]).sort(()=>Math.random()-0.5);},[data?.topic]);
  useEffect(()=>{setMatchSelected(null);setMatchFirst(null);setMatchSolved([]);setMatchWrong([]);matchAwarded.current=false;},[data?.topic]);
- useEffect(()=>{if(matchSelected===null)return;const tile=matchTiles.find(x=>x.id===matchSelected);if(!tile)return;if(matchFirst===null){setMatchFirst(matchSelected);setMatchSelected(null);return;}if(matchFirst===matchSelected){setMatchSelected(null);setMatchFirst(null);return;}const first=matchTiles.find(x=>x.id===matchFirst);if(first&&first.pair===tile.pair&&first.side!==tile.side){setMatchSolved(old=>old.includes(tile.pair)?old:[...old,tile.pair]);setMatchWrong([]);}else{setMatchWrong([matchFirst,matchSelected]);}const timer=setTimeout(()=>{setMatchSelected(null);setMatchFirst(null);setMatchWrong([]);},650);return()=>clearTimeout(timer);},[matchSelected,matchFirst,matchTiles]);
+ useEffect(()=>{if(matchSelected===null)return;const tile=matchTiles.find(x=>x.id===matchSelected);if(!tile)return;if(matchFirst===null){setMatchFirst(matchSelected);setMatchSelected(null);return;}if(matchFirst===matchSelected){setMatchSelected(null);setMatchFirst(null);return;}const first=matchTiles.find(x=>x.id===matchFirst);if(first&&first.pair===tile.pair&&first.side!==tile.side){setMatchSolved(old=>old.includes(tile.pair)?old:[...old,tile.pair]);setMatchWrong([]);}else{void playSound("clickError");setMatchWrong([matchFirst,matchSelected]);}const timer=setTimeout(()=>{setMatchSelected(null);setMatchFirst(null);setMatchWrong([]);},650);return()=>clearTimeout(timer);},[matchSelected,matchFirst,matchTiles]);
  useEffect(()=>{if(!matchTiles.length||matchSolved.length!==matchTiles.length/2||matchAwarded.current)return;matchAwarded.current=true;const today=new Date().toISOString().slice(0,10);awardXP("match:"+today+":"+data?.topic,20,"matching","Matching game completed",{tasksCompleted:1}).then(value=>setGameXP(value.totalXp)).catch(()=>{});},[matchSolved,matchTiles,data?.topic]);
 
  const visibleCardIndices=useMemo(()=>{if(!data)return [];const all=data.flashcards.map((_,i)=>i);return dueOnly?all.filter(i=>{const entry=reviewSchedule[cardKey(data.flashcards[i].question)];return !entry||entry.dueAt<=Date.now()}):all;},[data,dueOnly,reviewSchedule]);
@@ -173,7 +173,7 @@ export default function Study(){
  const activeCard=data?.flashcards[activeCardIndex];
  useEffect(()=>{if(!data)return;let active=true;loadStudyData<typeof reviewSchedule>("reviewSchedule",{}).then(value=>{if(active)setReviewSchedule(value||{});}).catch(()=>{});loadGamification().then(value=>{if(active)setGameXP(value.totalXp);}).catch(()=>{});return()=>{active=false};},[data?.topic]);
  async function rateCard(rating:"again"|"hard"|"good"|"easy"){
-  void playSound(rating==="good"||rating==="easy"?"correct":"tap");
+  void playSound("tap");
   if(!activeCard)return;
   const key=cardKey(activeCard.question),old=reviewSchedule[key];
   const intervals={again:0,hard:old?Math.max(1,Math.floor(old.intervalDays*1.2)):1,good:old?(old.repetitions===0?1:old.repetitions===1?3:old.repetitions===2?7:14):1,easy:old?(old.repetitions===0?4:old.repetitions===1?7:old.repetitions===2?14:30):4};
@@ -347,7 +347,7 @@ export default function Study(){
        <FlipCard
         resetKey={card}
         flipped={showAnswer}
-        onPress={() => { void playSound("flip"); setShowAnswer(value => !value); }}
+        onPress={() => { void playSound(showAnswer ? "pageBack" : "pageForward"); setShowAnswer(value => !value); }}
         accessibilityLabel={showAnswer ? (language==="sv"?"Visa frågan":"Show question") : (language==="sv"?"Visa svaret":"Reveal answer")}
         faceStyle={s.flashcardFace}
         front={<>
@@ -436,7 +436,7 @@ export default function Study(){
                     accessibilityLabel={String.fromCharCode(65 + index) + ". " + option}
                     state={optionState}
                     onPress={async () => {
-                      void playSound(index === currentQuiz.answer ? "correct" : "wrong");
+                      
                       setSelected(index);
                       const nextHearts = index === currentQuiz.answer ? hearts : Math.max(0, hearts - 1);
                       const nextStamina = Math.max(0, stamina - 10);
