@@ -3,13 +3,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Audio, InterruptionModeAndroid, InterruptionModeIOS } from "expo-av";
 
 const SOURCES = {
-  tap: require("../assets/sounds/tap.wav"),
-  flip: require("../assets/sounds/flip.wav"),
-  correct: require("../assets/sounds/correct.wav"),
-  wrong: require("../assets/sounds/wrong.wav"),
-  complete: require("../assets/sounds/complete.wav"),
-  streak: require("../assets/sounds/streak.wav"),
-  levelup: require("../assets/sounds/levelup.wav"),
+  tap: require("../assets/sounds/mixkit-select-click-1109.wav"),
+  pageForward: require("../assets/sounds/mixkit-page-forward-single-chime-1107.wav"),
+  pageBack: require("../assets/sounds/mixkit-page-back-chime-1108.wav"),
+  clickError: require("../assets/sounds/mixkit-click-error-1110.wav"),
+  complete: require("../assets/sounds/soundreality-ui-complete-243461.mp3"),
 } as const;
 
 export type SoundName = keyof typeof SOURCES;
