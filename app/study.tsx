@@ -18,6 +18,7 @@ import { awardXP, getLevel, loadGamification } from "../lib/gamification";
 import AdBanner from "../components/AdBanner";
 import StudyBuildScreen from "../components/StudyBuildScreen";
 import MarkdownText from "../components/MarkdownText";
+import SessionComplete from "../components/SessionComplete";
 import AnimatedBar from "../components/AnimatedBar";
 import FlipCard from "../components/FlipCard";
 import QuizOption, { type OptionState } from "../components/QuizOption";
@@ -39,7 +40,7 @@ export default function Study(){
  useEffect(()=>{AsyncStorage.getItem("snapstudy:motion").then(value=>{if(value==="off")setMotionEnabled(false);}).catch(()=>{});},[]);
  const [plusAccess,setPlusAccess]=useState<PlusEntitlement>(NO_PLUS_ENTITLEMENT);
  const [data,setData]=useState<StudyResult|null>(null),[error,setError]=useState(""),[retryCount,setRetryCount]=useState(0),[progressIndex,setProgressIndex]=useState(0),[mode,setMode]=useState<Mode>(()=>MODES.includes(initialMode as Mode)?initialMode as Mode:"summary");
- const [card,setCard]=useState(0),[showAnswer,setShowAnswer]=useState(false),[quizIndex,setQuizIndex]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState<number|null>(null),[quizConfidence,setQuizConfidence]=useState<1|2|3>(2),[testIndex,setTestIndex]=useState(0),[showTestAnswer,setShowTestAnswer]=useState(false);
+ const [flashDone,setFlashDone]=useState(false),[card,setCard]=useState(0),[showAnswer,setShowAnswer]=useState(false),[quizIndex,setQuizIndex]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState<number|null>(null),[quizConfidence,setQuizConfidence]=useState<1|2|3>(2),[testIndex,setTestIndex]=useState(0),[showTestAnswer,setShowTestAnswer]=useState(false);
  const [reviewSchedule,setReviewSchedule]=useState<Record<string,{dueAt:number;intervalDays:number;repetitions:number;lastRating:string}>>({});
  const [dueOnly,setDueOnly]=useState(dueParam==="1");
  const [teachText,setTeachText]=useState("");
@@ -183,8 +184,11 @@ export default function Study(){
   await saveStudyData("reviewSchedule",next).catch(()=>{});
   const today=new Date().toISOString().slice(0,10);
   await awardXP("card:"+today+":"+key,5,"card","Flashcard reviewed",{cardsReviewed:1}).then(value=>setGameXP(value.totalXp)).catch(e=>console.warn("Could not award flashcard XP",e));
+  if(card>=visibleCardIndices.length-1){void playSound("complete");setFlashDone(true);setShowAnswer(false);return;}
   if(visibleCardIndices.length>1){setCard((card+1)%visibleCardIndices.length);setShowAnswer(false);setFlashRecallText("");setFlashRecallEvaluation(null);setFlashRecallError("");}else if(dueOnly){setShowAnswer(false);}
  }
+ useEffect(()=>{if(mode!=="flashcards")setFlashDone(false);},[mode]);
+ function leaveStudy(){if(router.canGoBack())router.back();else router.replace("/");}
  const dueCount=data?data.flashcards.filter(x=>{const entry=reviewSchedule[cardKey(x.question)];return !entry||entry.dueAt<=Date.now()}).length:0;
  async function exportStudyPack(){
   const entitlement=await loadPlusEntitlement();
@@ -312,11 +316,20 @@ export default function Study(){
   {mode==="plan"&&<View style={s.sectionStack}><Text style={s.heading}>{t("studyPlan")}</Text><Text style={s.mutedLeft}>{language==="sv"?"Ett enkelt upplägg för att repetera det viktigaste.":language==="ar"?"خطة بسيطة لمراجعة أهم المعلومات.":"A simple sequence to review the most important material."}</Text>{planSteps.map((step,i)=><View style={s.planRow} key={step}><View style={s.planNumber}><Text style={s.planNumberText}>{i+1}</Text></View><Text style={s.planText}>{step}</Text></View>)}<Pressable style={s.primaryBtn} onPress={()=>router.push("/focus")}><Text style={s.primaryText}>{t("startFocus")}</Text></Pressable></View>}
   {mode==="teach"&&<View style={s.sectionStack}><Text style={s.heading}>{t("teachBack")}</Text><Text style={s.mutedLeft}>{t("teachBackTip")}</Text><TextInput multiline value={teachText} onChangeText={setTeachText} placeholder={t("writeExplanation")} placeholderTextColor={c.subtle} style={s.teachInput}/><Text style={s.mutedLeft}>{language==="sv"?"Jämför din förklaring med sammanfattningen när du är klar.":language==="ar"?"قارن شرحك بالملخص عند الانتهاء.":"When you're done, compare your explanation with the summary."}</Text><Pressable style={s.secondaryBtn} onPress={()=>setMode("summary")}><Text style={s.btnText}>{language==="sv"?"Visa sammanfattningen":language==="ar"?"عرض الملخص":"Review summary"}</Text></Pressable></View>}
   {mode==="focus"&&<View style={s.sectionStack}><Text style={s.heading}>{t("focusTimer")}</Text><Text style={s.mutedLeft}>{t("focusReady")}</Text><View style={s.timerCard}><Text style={s.clock}>{clock}</Text><Text style={s.timerCaption}>{focusSeconds===0?t("focusDone"):t("minutes")}</Text><View style={s.row}><Pressable style={s.secondaryBtn} onPress={()=>setFocusRunning(v=>!v)}><Text style={s.btnText}>{focusRunning?t("pause"):focusSeconds===0?t("resume"):t("startFocus")}</Text></Pressable><Pressable style={s.primaryBtn} onPress={()=>{setFocusRunning(false);setFocusSeconds(1500);focusAwarded.current=false;focusRunId.current="focus-"+Date.now();}}><Text style={s.primaryText}>{t("reset")}</Text></Pressable></View></View></View>}
-  {mode === "flashcards" && (
+  {mode === "flashcards" && flashDone && (
+   <SessionComplete
+    title={language==="sv"?"Kortleken klar":"Deck complete"}
+    summary={(language==="sv"?"Du gick igenom ":"You reviewed ")+visibleCardIndices.length+(language==="sv"?" kort.":" cards.")}
+    onDone={leaveStudy}
+    againLabel={language==="sv"?"Gå igenom igen":"Review again"}
+    onAgain={()=>{setFlashDone(false);setCard(0);setShowAnswer(false);}}
+   />
+  )}
+  {mode === "flashcards" && !flashDone && (
    <View>
     <View style={s.reviewHeader}>
      <Text style={s.progress}>{dueOnly ? t("dueCards") + " · " + visibleCardIndices.length : t("card") + " " + Math.min(card + 1, data.flashcards.length) + " " + t("of") + " " + data.flashcards.length}</Text>
-     <Pressable style={[s.dueToggle, dueOnly && s.dueToggleActive]} onPress={() => { setDueOnly(value => !value); setCard(0); setShowAnswer(false); setFlashRecallText(""); setFlashRecallEvaluation(null); setFlashRecallError(""); }}>
+     <Pressable style={[s.dueToggle, dueOnly && s.dueToggleActive]} onPress={() => { setDueOnly(value => !value); setFlashDone(false); setCard(0); setShowAnswer(false); setFlashRecallText(""); setFlashRecallEvaluation(null); setFlashRecallError(""); }}>
       <Text style={[s.dueToggleText, dueOnly && s.dueToggleTextActive]}>{dueOnly ? t("showAllCards") : t("reviewDue") + " · " + dueCount}</Text>
      </Pressable>
     </View>
@@ -390,14 +403,15 @@ export default function Study(){
           </Pressable>
         </View>
       ) : quizDone ? (
-        <View style={s.hero}>
-          <Text style={s.heading}>{t("quizComplete")}</Text>
-          <Text style={s.bigScore}>{score}/{data.quiz.length}</Text>
-          <Text style={s.body}>{t("score")}: {Math.round(score / Math.max(1, data.quiz.length) * 100)}%</Text>
-          <Pressable style={s.primaryBtn} onPress={() => { const day = new Date().toISOString().slice(0, 10); setQuizIndex(0); setScore(0); setSelected(null); setQuizConfidence(2); setHearts(5); AsyncStorage.setItem("snapstudy:energy:v1", JSON.stringify({ day, hearts: 5, stamina })).catch(() => {}); }}>
-            <Text style={s.primaryText}>{t("retakeQuiz")}</Text>
-          </Pressable>
-        </View>
+        <SessionComplete
+          title={t("quizComplete")}
+          result={score + "/" + data.quiz.length}
+          summary={t("score") + ": " + Math.round(score / Math.max(1, data.quiz.length) * 100) + "%"}
+          xp={25}
+          onDone={leaveStudy}
+          againLabel={t("retakeQuiz")}
+          onAgain={() => { const day = new Date().toISOString().slice(0, 10); setQuizIndex(0); setScore(0); setSelected(null); setQuizConfidence(2); setHearts(5); AsyncStorage.setItem("snapstudy:energy:v1", JSON.stringify({ day, hearts: 5, stamina })).catch(() => {}); }}
+        />
       ) : (
         <>
           <Text style={s.progress}>{t("questionProgress")} {quizIndex + 1} {t("of")} {data.quiz.length}</Text>
