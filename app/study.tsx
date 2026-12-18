@@ -436,7 +436,7 @@ export default function Study(){
                     accessibilityLabel={String.fromCharCode(65 + index) + ". " + option}
                     state={optionState}
                     onPress={async () => {
-                      
+                      if (index !== currentQuiz.answer) void playSound("clickError");
                       setSelected(index);
                       const nextHearts = index === currentQuiz.answer ? hearts : Math.max(0, hearts - 1);
                       const nextStamina = Math.max(0, stamina - 10);
