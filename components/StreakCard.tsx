@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import { ResizeMode, Video } from "expo-av";
 import { router } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
@@ -108,7 +109,16 @@ export default function StreakCard({ state: provided, onChange }: Props) {
       <View style={s.hero}>
         <Animated.View style={[s.flameHalo, { opacity: flameGlow.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.28] }), transform: [{ scale: flameGlow.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1.12] }) }] }]} />
         <Animated.View style={{ transform: [{ scale: flameScale }] }}>
-          <Ionicons name={current > 0 ? "flame" : "flame-outline"} size={72} color={current > 0 ? "#FFFFFF" : "#FFE2A6"} />
+          <Video
+            source={require("../assets/animations/streak-flame.mp4")}
+            style={s.flameVideo}
+            resizeMode={ResizeMode.CONTAIN}
+            shouldPlay
+            isLooping
+            isMuted
+            useNativeControls={false}
+            accessibilityLabel="Animated streak flame"
+          />
         </Animated.View>
         <Animated.View style={{ opacity: numberReveal, transform: [{ scale: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), translateY: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
           <Text style={s.streakNumber}>{current}</Text>
@@ -216,6 +226,7 @@ const s = StyleSheet.create({
   card: { borderRadius: 22, borderWidth: 1, overflow: "hidden", gap: 0 },
   hero: { alignItems: "center", justifyContent: "center", backgroundColor: ORANGE, paddingTop: 21, paddingBottom: 19, paddingHorizontal: 18 },
   flameHalo: { position: "absolute", top: 28, width: 100, height: 100, borderRadius: 50, backgroundColor: ORANGE_LIGHT },
+  flameVideo: { width: 104, height: 104, backgroundColor: "transparent" },
   streakNumber: { color: "#FFFFFF", fontSize: 56, lineHeight: 62, fontWeight: "900", letterSpacing: -1.5, marginTop: 1 },
   streakLabel: { color: "#FFFFFF", fontSize: 19, lineHeight: 24, fontWeight: "900", letterSpacing: 0.6 },
   heroCaption: { color: "#FFF7E8", fontSize: 12, fontWeight: "700", marginTop: 7, textAlign: "center" },
