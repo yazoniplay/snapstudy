@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { playSound } from "../lib/sounds";
 import { Animated, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
@@ -19,6 +20,7 @@ export default function XPRewardSplash() {
     const unsubscribe = subscribeXPRewards((next) => {
       if (timer.current) clearTimeout(timer.current);
       setNotice(next);
+      if (next.leveledUp) void playSound("levelup");
       motion.stopAnimation();
       motion.setValue(0);
       Animated.spring(motion, { toValue: 1, useNativeDriver: true, damping: 14, stiffness: 170, mass: 0.8 }).start();
