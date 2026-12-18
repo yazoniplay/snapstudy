@@ -47,21 +47,44 @@ export default function StreakCard({ state: provided, onChange }: Props) {
   const milestone = nextMilestone(current);
   const freezeReady = !!state && canUseFreeze(state, today);
 
-  const flameScale = useRef(new Animated.Value(reduced ? 1 : 0.78)).current;
+  const flameScale = useRef(new Animated.Value(reduced ? 1 : 0.72)).current;
   const flameGlow = useRef(new Animated.Value(0)).current;
+  const numberReveal = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const labelReveal = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const buttonReveal = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   useEffect(() => {
-    if (reduced) { flameScale.setValue(1); flameGlow.setValue(0); return; }
-    const pop = Animated.spring(flameScale, { toValue: 1, useNativeDriver: true, ...{ damping: 9, stiffness: 150, mass: 0.7 } });
-    pop.start();
-    if (current > 0) {
-      const loop = Animated.loop(Animated.sequence([
-        Animated.timing(flameGlow, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-        Animated.timing(flameGlow, { toValue: 0, duration: 1000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      ]));
-      loop.start();
-      return () => loop.stop();
+    if (reduced) {
+      flameScale.setValue(1); flameGlow.setValue(0);
+      numberReveal.setValue(1); labelReveal.setValue(1); buttonReveal.setValue(1);
+      return;
     }
-  }, [current, flameGlow, flameScale, reduced]);
+    flameScale.setValue(0.72);
+    numberReveal.setValue(0); labelReveal.setValue(0); buttonReveal.setValue(0);
+    const entrance = Animated.sequence([
+      Animated.delay(180),
+      Animated.spring(flameScale, { toValue: 1, useNativeDriver: true, damping: 8, stiffness: 145, mass: 0.65 }),
+      Animated.delay(180),
+      Animated.parallel([
+        Animated.spring(numberReveal, { toValue: 1, useNativeDriver: true, damping: 10, stiffness: 125, mass: 0.8 }),
+        Animated.timing(flameGlow, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      ]),
+      Animated.delay(140),
+      Animated.timing(labelReveal, { toValue: 1, duration: 240, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.delay(380),
+      Animated.timing(buttonReveal, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]);
+    entrance.start();
+    const idle = Animated.loop(Animated.sequence([
+      Animated.timing(flameScale, { toValue: 1.035, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(flameScale, { toValue: 1, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    const glow = Animated.loop(Animated.sequence([
+      Animated.timing(flameGlow, { toValue: 0.35, duration: 1050, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(flameGlow, { toValue: 0.08, duration: 1050, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+    ]));
+    const startIdle = setTimeout(() => { idle.start(); glow.start(); }, 1450);
+    return () => { clearTimeout(startIdle); entrance.stop(); idle.stop(); glow.stop(); };
+  }, [current, flameGlow, flameScale, numberReveal, labelReveal, buttonReveal, reduced]);
 
   const protectYesterday = useCallback(async () => {
     const result = await applyStreakFreeze();
@@ -87,8 +110,12 @@ export default function StreakCard({ state: provided, onChange }: Props) {
         <Animated.View style={{ transform: [{ scale: flameScale }] }}>
           <Ionicons name={current > 0 ? "flame" : "flame-outline"} size={72} color={current > 0 ? "#FFFFFF" : "#FFE2A6"} />
         </Animated.View>
-        <Text style={s.streakNumber}>{current}</Text>
-        <Text style={s.streakLabel}>{current === 1 ? "DAY STREAK!" : "DAY STREAK!"}</Text>
+        <Animated.View style={{ opacity: numberReveal, transform: [{ scale: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), translateY: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
+          <Text style={s.streakNumber}>{current}</Text>
+        </Animated.View>
+        <Animated.View style={{ opacity: labelReveal, transform: [{ translateY: labelReveal.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
+          <Text style={s.streakLabel}>DAY STREAK!</Text>
+        </Animated.View>
         <Text style={s.heroCaption}>{doneToday ? "You're building a great habit." : current > 0 ? "Practice every day to keep it going!" : "One small session is all it takes."}</Text>
         <View style={s.bestBadge}>
           <Ionicons name="trophy" size={13} color="#7A3D00" />
@@ -102,7 +129,7 @@ export default function StreakCard({ state: provided, onChange }: Props) {
           <Text style={[s.calendarSub, { color: c.muted }]}>Keep showing up</Text>
         </View>
         <View style={s.week}>
-          {days.map((day, index) => <DayDot key={day.date} status={day.status} label={WEEKDAYS[index]} reduced={reduced} />)}
+          {days.map((day, index) => <DayDot key={day.date} status={day.status} label={WEEKDAYS[index]} reduced={reduced} delay={index * 105} />)}
         </View>
       </View>
 
@@ -113,10 +140,12 @@ export default function StreakCard({ state: provided, onChange }: Props) {
         </View>
       </View>
       {!doneToday && (
+        <Animated.View style={{ opacity: buttonReveal, transform: [{ translateY: buttonReveal.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
         <SpringPressable accessibilityRole="button" accessibilityLabel="Start studying" onPress={() => router.push("/")} style={s.studyButton}>
           <Text style={s.studyButtonText}>LET'S STUDY</Text>
           <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </SpringPressable>
+        </Animated.View>
       )}
 
       {milestone && (
@@ -150,13 +179,18 @@ export default function StreakCard({ state: provided, onChange }: Props) {
   );
 }
 
-function DayDot({ status, label, reduced }: { status: DayStatus; label: string; reduced: boolean }) {
+function DayDot({ status, label, reduced, delay }: { status: DayStatus; label: string; reduced: boolean; delay: number }) {
   const { colors: c } = useTheme();
   const scale = useRef(new Animated.Value(reduced ? 1 : 0.82)).current;
   useEffect(() => {
     if (reduced) { scale.setValue(1); return; }
-    springTo(scale, 1, "bouncy").start();
-  }, [scale, reduced, status]);
+    const entrance = Animated.sequence([
+      Animated.delay(1120 + delay),
+      Animated.spring(scale, { toValue: 1, useNativeDriver: true, damping: 8, stiffness: 150, mass: 0.65 }),
+    ]);
+    entrance.start();
+    return () => entrance.stop();
+  }, [scale, reduced, status, delay]);
 
   const done = status === "done";
   const frozen = status === "frozen";
