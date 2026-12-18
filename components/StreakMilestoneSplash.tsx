@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { playSound } from "../lib/sounds";
 import { Animated, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
@@ -31,7 +30,6 @@ export default function StreakMilestoneSplash() {
     const unsubscribe = subscribeStreakMilestones((next) => {
       if (timer.current) clearTimeout(timer.current);
       setNotice(next);
-      void playSound("streak");
       motion.stopAnimation();
       burst.stopAnimation();
       ring.stopAnimation();
