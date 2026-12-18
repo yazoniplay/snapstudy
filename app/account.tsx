@@ -13,6 +13,7 @@ import { LinkRow, SegmentedControl, SettingsGroup, SwitchRow } from "../componen
 import SpringPressable from "../components/SpringPressable";
 import StreakCard from "../components/StreakCard";
 import { springTo } from "../lib/motion";
+import { useSoundEnabled } from "../lib/sounds";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage, type AppLanguage } from "../lib/language";
@@ -42,6 +43,7 @@ export default function Account() {
   const [profileBanner,setProfileBanner]=useState("violet");
   const [avatarEffect,setAvatarEffect]=useState("glow");
   const [handle, setHandle] = useState("");
+  const [soundOn, setSoundOn] = useSoundEnabled();
   const [leaderboardOptIn,setLeaderboardOptIn]=useState(false);
   const [showNameAvatar,setShowNameAvatar]=useState(false);
   const [showStreakXp,setShowStreakXp]=useState(false);
@@ -302,6 +304,9 @@ export default function Account() {
         <SettingsGroup title="Choose what other opted-in students can see when you participate." footer={leaderboardOptIn?"Your streak and weekly XP are visible only when this option is enabled.":"These visibility choices are saved privately and do not appear on the leaderboard unless you join."}>
           <SwitchRow label="Show my display name and avatar" value={showNameAvatar} onValueChange={next=>saveLeaderboardVisibility(next,showStreakXp)}/>
           <SwitchRow label="Show my streak and XP" value={showStreakXp} onValueChange={next=>saveLeaderboardVisibility(showNameAvatar,next)}/>
+        </SettingsGroup>
+        <SettingsGroup title="Feedback" footer="Short sounds for flashcards, quizzes and streaks. They follow your phone's silent switch.">
+          <SwitchRow label="Sound effects" value={soundOn} onValueChange={setSoundOn}/>
         </SettingsGroup>
         <SettingsGroup>
           <LinkRow label={t("viewLeaderboard")} chevron onPress={()=>router.push("/leaderboard")}/>
