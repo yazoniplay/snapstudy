@@ -11,6 +11,7 @@ import AdBanner from "../components/AdBanner";
 import ConfirmActionModal from "../components/ConfirmActionModal";
 import { LinkRow, SegmentedControl, SettingsGroup, SwitchRow } from "../components/SettingsControls";
 import SpringPressable from "../components/SpringPressable";
+import StreakCard from "../components/StreakCard";
 import { springTo } from "../lib/motion";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
@@ -41,8 +42,6 @@ export default function Account() {
   const [profileBanner,setProfileBanner]=useState("violet");
   const [avatarEffect,setAvatarEffect]=useState("glow");
   const [handle, setHandle] = useState("");
-  const [currentStreak, setCurrentStreak] = useState(0);
-  const [longestStreak, setLongestStreak] = useState(0);
   const [leaderboardOptIn,setLeaderboardOptIn]=useState(false);
   const [showNameAvatar,setShowNameAvatar]=useState(false);
   const [showStreakXp,setShowStreakXp]=useState(false);
@@ -79,8 +78,6 @@ export default function Account() {
         setHandle(profile.username||"");
         if(profile.display_name)setName(profile.display_name);
         setAvatarUrl(profile.avatar_url||null);
-        setCurrentStreak(profile.current_streak||0);
-        setLongestStreak(profile.longest_streak||0);
         setProfileAbout(profile.profile_about||"");
         setProfileStatus(profile.profile_status||"Ready to study");
         setLeaderboardOptIn(profile.leaderboard_opt_in===true&&!!profile.consent_set_at);
@@ -311,11 +308,7 @@ export default function Account() {
           <LinkRow label="Leave the leaderboard" tone="danger" disabled={!leaderboardOptIn} onPress={()=>updateLeaderboardConsent(false,false,false)}/>
         </SettingsGroup>
 
-        <View style={s.card}>
-          <Text style={s.cardTitle}>{t("studyStreak")}</Text>
-          <View style={s.streakStats}><View style={s.streakTile}><Text style={s.streakNumber}>{currentStreak}</Text><Text style={s.cardText}>{t("currentDays")}</Text></View><View style={s.streakTile}><Text style={s.streakNumber}>{longestStreak}</Text><Text style={s.cardText}>{t("personalBest")}</Text></View></View>
-          <Text style={s.cardText}>{t("streakHelp")}</Text>
-        </View>
+        <StreakCard/>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="person-circle-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Study activity</Text><Text style={s.sectionSub}>Your streaks and community progress</Text></View></View>
 
         </>)}
@@ -463,7 +456,7 @@ const makeStyles = (c: ThemeColors, scale=1) => StyleSheet.create({
   primary:{height:48,borderRadius:13,backgroundColor:c.accent,alignItems:"center",justifyContent:"center"},
   primaryText:{color:c.onAccent,fontWeight:"900"},
   swatchGrid:{flexDirection:"row",flexWrap:"wrap",gap:10,marginTop:15,marginBottom:12},swatch:{width:30,height:30,borderRadius:11,borderWidth:2,borderColor:"transparent"},swatchSelected:{borderColor:c.text,transform:[{scale:1.1}]},colorInputRow:{flexDirection:"row",alignItems:"center",gap:10,marginBottom:12},colorPreview:{width:32,height:32,borderRadius:11,borderWidth:1,borderColor:c.border},colorInput:{flex:1,height:44,borderRadius:12,borderWidth:1,borderColor:c.border,backgroundColor:c.input,paddingHorizontal:12,color:c.text,fontSize:13*scale,fontWeight:"800"},resetColor:{alignItems:"center",paddingVertical:10,marginTop:4},themeRow:{flexDirection:"row",gap:9,marginTop:13},themeButton:{flex:1,paddingVertical:12,borderRadius:12,borderWidth:1,borderColor:c.border,alignItems:"center",backgroundColor:c.input},themeButtonActive:{backgroundColor:c.accentSoft,borderColor:c.accent},themeButtonText:{color:c.muted,fontWeight:"900",fontSize:12*scale},themeButtonTextActive:{color:c.text},
-  streakStats:{flexDirection:"row",gap:10,marginTop:12,marginBottom:6},streakTile:{flex:1,padding:13,borderRadius:14,backgroundColor:c.surfaceAlt,borderWidth:1,borderColor:c.border},streakNumber:{color:c.accent,fontSize:28*scale,fontWeight:"900"},
+  
   secondary:{marginTop:13,borderRadius:12,borderWidth:1,borderColor:c.border,paddingVertical:12,alignItems:"center"},secondaryText:{color:c.accent,fontSize:12*scale,fontWeight:"900"},
   cardTitle:{color:c.text,fontSize:14*scale,fontWeight:"900"},
   cardText:{color:c.muted,fontSize:12*scale,lineHeight:18,marginTop:5},
