@@ -1,5 +1,5 @@
 export const MAX_PROFILE_BIO_WORDS = 5000;
-export const MAX_PROFILE_BIO_LENGTH = 40000;
+export const MAX_PROFILE_BIO_LENGTH = 100000;
 export const MAX_USERNAME_GRAPHEMES = 24;
 
 export function normalizeEmail(value: string): string {
