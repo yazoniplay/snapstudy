@@ -22,29 +22,29 @@ const wrap = (state: GamificationState) => render(<LanguageProvider><StreakCard 
 describe("StreakCard", () => {
   it("invites a new student to start", () => {
     wrap(make([]));
-    expect(screen.getByText("Start a streak today")).toBeTruthy();
+    expect(screen.getByText("Start your streak today!")).toBeTruthy();
   });
 
   it("shows the streak and the study nudge when today is not done", () => {
     wrap(make([1, 2, 3]));
     expect(screen.getByLabelText("Study streak, 3 days")).toBeTruthy();
-    expect(screen.getByText("Study today to keep your 3-day streak")).toBeTruthy();
+    expect(screen.getByText("Keep your streak alive!")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Start studying" })).toBeTruthy();
   });
 
   it("confirms the streak is safe once today is done", () => {
     wrap(make([0, 1, 2]));
-    expect(screen.getByText("Streak safe for today")).toBeTruthy();
+    expect(screen.getByText("You're on a roll!")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Start studying" })).toBeNull();
   });
 
   it("offers a freeze only when yesterday was missed after studying today", () => {
     wrap(make([0, 2, 3], 1));
-    expect(screen.getByRole("button", { name: "Protect yesterday with a streak freeze" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Use streak freeze" })).toBeTruthy();
   });
 
   it("hides the freeze action when there is nothing to protect", () => {
     wrap(make([0, 1], 1));
-    expect(screen.queryByRole("button", { name: "Protect yesterday with a streak freeze" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Use streak freeze" })).toBeNull();
   });
 });
