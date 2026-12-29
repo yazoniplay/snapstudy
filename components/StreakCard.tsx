@@ -142,7 +142,7 @@ export default function StreakCard({ state: provided, onChange }: Props) {
       {!doneToday && (
         <Animated.View style={{ opacity: buttonReveal, transform: [{ translateY: buttonReveal.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
         <SpringPressable accessibilityRole="button" accessibilityLabel="Start studying" onPress={() => router.push("/")} style={s.studyButton}>
-          <Text style={s.studyButtonText}>LET'S STUDY</Text>
+          <Text style={s.studyButtonText}>LET&apos;S STUDY</Text>
           <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </SpringPressable>
         </Animated.View>
