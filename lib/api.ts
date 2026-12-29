@@ -8,6 +8,9 @@ type OutputLanguage = StudyLanguage | "auto";
 type StudyImage={base64:string;mimeType:string};
 
 async function postStudy(body:Record<string,unknown>):Promise<StudyResult>{
+ if (typeof navigator !== "undefined" && navigator.onLine === false) {
+  throw new Error("You are offline. Your selected notes are still on this screen. Reconnect and tap Retry.");
+ }
  // Use Supabase's function client so it attaches the project's apikey and the
  // signed-in user's access token. A raw fetch here was being rejected by the
  // Edge Function gateway with UNAUTHORIZED_NO_AUTH_HEADER.
@@ -21,6 +24,9 @@ async function postStudy(body:Record<string,unknown>):Promise<StudyResult>{
     if(typeof details?.error==="string")message=details.error;
     else if(typeof details?.message==="string")message=details.message;
    }catch{/* Keep the original Functions error message. */}
+  }
+  if (/fetch failed|failed to fetch|failed to send a request|network request failed|networkerror|network error|load failed/i.test(message)) {
+   message = "Connection lost while SnapStudy was analyzing your notes. Your notes are still on this screen. Reconnect and tap Retry.";
   }
   throw new Error(message);
  }
