@@ -19,7 +19,7 @@ import KeyboardLift from "../components/KeyboardLift";
 import ConnectivityNotice from "../components/ConnectivityNotice";
 
 function AppStack() {
-  const { mode, colors, setMode, setAccentColor, setFontScale } = useTheme();
+  const { mode, colors, setMode, setAccentColor, setFontScale, preferencesReady } = useTheme();
   const { language, setLanguage } = useLanguage();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -37,6 +37,7 @@ function AppStack() {
   useEffect(() => subscribeHomeLoading(setHomeLoading), []);
   useEffect(() => subscribeMobileSidebarOpen(() => setMobileSidebarOpen(true)), []);
   useEffect(() => {
+    if (!preferencesReady) return;
     let disposed = false;
     let presenceGeneration = 0;
     let activeUserId: string | null | undefined;
@@ -120,7 +121,7 @@ function AppStack() {
       if (presenceRef.current) void supabase.removeChannel(presenceRef.current);
       presenceRef.current = null;
     };
-  }, []);
+  }, [preferencesReady]);
 
   return (
     <View style={{ flex: 1, flexDirection: "row", direction: language === "ar" ? "rtl" : "ltr", backgroundColor: colors.bg }}>
