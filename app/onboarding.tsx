@@ -12,7 +12,49 @@ const goals = [{value:"10",title:"10 minutes",sub:"A quick daily session"},{valu
 
 export default function Onboarding() {
  const {colors:c,mode,setMode}=useTheme(); const s=makeStyles(c);
- useEffect(()=>{let active=true;supabase.auth.getUser().then(({data,error})=>{if(!active)return;if(error||!data.user)router.replace("/auth");else if(data.user.user_metadata?.onboarding_completed)router.replace("/");}).catch(()=>{if(active)router.replace("/auth");});return()=>{active=false};},[]);
+ const [draftUserId,setDraftUserId]=useState("");
+ const [draftReady,setDraftReady]=useState(false);
+ useEffect(()=>{
+  let active=true;
+  async function restoreDraft(){
+   try{
+    const {data,error}=await supabase.auth.getUser();
+    if(!active)return;
+    if(error||!data.user){router.replace("/auth");return;}
+    if(data.user.user_metadata?.onboarding_completed){router.replace("/");return;}
+    const userId=data.user.id;
+    setDraftUserId(userId);
+    try{
+     const raw=await AsyncStorage.getItem("snapstudy:onboarding:"+userId);
+     if(raw){
+      const draft=JSON.parse(raw);
+      if(Number.isInteger(draft.step)&&draft.step>=0&&draft.step<=4)setStep(draft.step);
+      if(Array.isArray(draft.selected))setSelected(draft.selected.filter((item:string)=>subjects.includes(item)));
+      if(["10","20","30"].includes(draft.goal))setGoal(draft.goal);
+      if(typeof draft.birthYearInput==="string")setBirthYearInput(draft.birthYearInput);
+      if(typeof draft.leaderboardChoice==="boolean")setLeaderboardChoice(draft.leaderboardChoice);
+     }
+    }catch{/* Ignore a damaged local draft and keep the safe defaults. */}
+    if(active)setDraftReady(true);
+   }catch{
+    if(active)router.replace("/auth");
+   }
+  }
+  void restoreDraft();
+  return()=>{active=false;};
+ },[]);
+ useEffect(()=>{
+  if(!draftReady||!draftUserId)return;
+  const draft={step,selected,goal,birthYearInput,leaderboardChoice};
+  AsyncStorage.setItem("snapstudy:onboarding:"+draftUserId,JSON.stringify(draft)).catch(()=>{});
+ },[draftReady,draftUserId,step,selected,goal,birthYearInput,leaderboardChoice]);
+ async function saveAndExit(){
+  if(draftUserId){
+   await AsyncStorage.setItem("snapstudy:onboarding:"+draftUserId,JSON.stringify({step,selected,goal,birthYearInput,leaderboardChoice})).catch(()=>{});
+  }
+  await supabase.auth.signOut({scope:"local"}).catch(()=>{});
+  router.replace("/auth");
+ }
  const [step,setStep]=useState(0); const progressMotion=useRef(new Animated.Value(0)).current;
  useEffect(()=>{Animated.spring(progressMotion,{toValue:step,friction:9,tension:55,useNativeDriver:false}).start();},[step,progressMotion]); const [selected,setSelected]=useState<string[]>(["Maths","Science"]); const [goal,setGoal]=useState("20"); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [birthYearInput,setBirthYearInput]=useState(""); const [birthYearPickerOpen,setBirthYearPickerOpen]=useState(false); const [leaderboardChoice,setLeaderboardChoice]=useState(false);
  function toggle(subject:string){setSelected(old=>old.includes(subject)?old.filter(x=>x!==subject):[...old,subject]);}
@@ -31,12 +73,13 @@ export default function Onboarding() {
    const {error:updateError}=await supabase.auth.updateUser({data:prefs});
    if(updateError) throw updateError;
    await AsyncStorage.setItem("snapstudy:preferences",JSON.stringify(prefs));
+   await AsyncStorage.removeItem("snapstudy:onboarding:"+user.id).catch(()=>{});
    router.replace("/");
   }catch(e:any){setError(e?.message||"Couldn't save your setup. Try again.");}
   finally{setBusy(false);}
  }
  return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.wrap}>
-  <View style={s.top}><View style={s.brandLockup}><View style={s.brandMark}><Text style={s.brandMarkText}>✦</Text></View><View><Text style={s.brandName}>SNAPSTUDY</Text><Text style={s.eyebrow}>YOUR STUDY SPACE</Text></View></View><View style={s.stepPill}><Text style={s.step}>0{step+1}<Text style={s.stepTotal}> / 05</Text></Text></View></View>
+  <View style={s.top}><View style={s.brandLockup}><View style={s.brandMark}><Text style={s.brandMarkText}>✦</Text></View><View><Text style={s.brandName}>SNAPSTUDY</Text><Text style={s.eyebrow}>YOUR STUDY SPACE</Text></View></View><View style={s.headerActions}><Pressable onPress={saveAndExit} accessibilityRole="button" accessibilityLabel="Save setup and exit" style={s.exitButton}><Ionicons name="close" size={18} color={c.muted}/></Pressable><View style={s.stepPill}><Text style={s.step}>0{step+1}<Text style={s.stepTotal}> / 05</Text></Text></View></View></View>
   <Text style={s.stepCaption}>{["YOUR SUBJECTS","DAILY ROUTINE","PRIVACY SETTINGS","HOW IT WORKS","CHOOSE YOUR PLAN"][step]}</Text>
   <View style={s.progressTrack}><Animated.View style={[s.progressFill,{width:progressMotion.interpolate({inputRange:[0,1,2,3,4],outputRange:["20%","40%","60%","80%","100%"]})}]}/></View>
   {step===0?<>
@@ -97,7 +140,7 @@ export default function Onboarding() {
 
 const makeStyles=(c:ThemeColors)=>StyleSheet.create({
  safe:{flex:1,backgroundColor:c.bg},wrap:{padding:22,paddingTop:30,paddingBottom:36,maxWidth:620,width:"100%",alignSelf:"center",flexGrow:1},
- top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},brandLockup:{flexDirection:"row",alignItems:"center",gap:10},brandMark:{width:38,height:38,borderRadius:13,backgroundColor:c.accentSoft,borderWidth:1,borderColor:c.border,alignItems:"center",justifyContent:"center"},brandMarkText:{color:c.accent,fontSize:21,fontWeight:"900"},brandName:{color:c.text,fontSize:12,fontWeight:"900",letterSpacing:1.3},eyebrow:{color:c.muted,fontSize:9,fontWeight:"900",letterSpacing:1.5,marginTop:3},stepPill:{paddingHorizontal:11,paddingVertical:8,borderRadius:11,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},step:{color:c.text,fontSize:12,fontWeight:"900"},stepTotal:{color:c.subtle,fontWeight:"700"},stepCaption:{color:c.accent,fontSize:9,fontWeight:"900",letterSpacing:1.4,marginBottom:8},
+ top:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},headerActions:{flexDirection:"row",alignItems:"center",gap:9},exitButton:{width:36,height:36,borderRadius:12,backgroundColor:c.surface,borderWidth:1,borderColor:c.border,alignItems:"center",justifyContent:"center"},brandLockup:{flexDirection:"row",alignItems:"center",gap:10},brandMark:{width:38,height:38,borderRadius:13,backgroundColor:c.accentSoft,borderWidth:1,borderColor:c.border,alignItems:"center",justifyContent:"center"},brandMarkText:{color:c.accent,fontSize:21,fontWeight:"900"},brandName:{color:c.text,fontSize:12,fontWeight:"900",letterSpacing:1.3},eyebrow:{color:c.muted,fontSize:9,fontWeight:"900",letterSpacing:1.5,marginTop:3},stepPill:{paddingHorizontal:11,paddingVertical:8,borderRadius:11,backgroundColor:c.surface,borderWidth:1,borderColor:c.border},step:{color:c.text,fontSize:12,fontWeight:"900"},stepTotal:{color:c.subtle,fontWeight:"700"},stepCaption:{color:c.accent,fontSize:9,fontWeight:"900",letterSpacing:1.4,marginBottom:8},
  progressTrack:{height:5,borderRadius:9,backgroundColor:c.border,marginTop:15,marginBottom:30,overflow:"hidden"},progressFill:{height:5,borderRadius:9,backgroundColor:c.accent},
  birthInputButton:{minHeight:52,borderWidth:1,borderColor:c.border,backgroundColor:c.surface,borderRadius:14,paddingHorizontal:14,flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginTop:8,marginBottom:10},
  birthInputText:{color:c.text,fontSize:15,fontWeight:"800"},
