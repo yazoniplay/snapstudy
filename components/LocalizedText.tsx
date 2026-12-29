@@ -22,8 +22,8 @@ function fontScaleMultiplier(scale: "small" | "normal" | "large" | "extra-large"
 }
 function scaledTextStyle(style:TextProps["style"]|TextInputProps["style"], multiplier:number, rtl:boolean) {
  const fontSize=StyleSheet.flatten(style)?.fontSize;
- const scaledFontSize=typeof fontSize==="number"?fontSize*multiplier:14*multiplier;
- return [style,rtl?{writingDirection:"rtl" as const}:null,{fontSize:scaledFontSize}];
+ const sizeOverride=typeof fontSize==="number"?{fontSize:fontSize*multiplier}:null;
+ return [style,rtl?{writingDirection:"rtl" as const}:null,sizeOverride];
 }
 export function LocalizedText(props:TextProps){
  const {language}=useLanguage();
