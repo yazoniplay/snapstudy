@@ -224,7 +224,7 @@ export default function Account() {
   }
   async function signOut() {
     setSigningOut(true);
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     setSigningOut(false);
     if (error) Alert.alert("Sign out failed", error.message);
     else {setConfirmSignOut(false);router.replace("/auth");}
