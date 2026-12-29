@@ -19,7 +19,7 @@ import KeyboardLift from "../components/KeyboardLift";
 import ConnectivityNotice from "../components/ConnectivityNotice";
 
 function AppStack() {
-  const { mode, colors, setMode, setAccentColor } = useTheme();
+  const { mode, colors, setMode, setAccentColor, setFontScale } = useTheme();
   const { language, setLanguage } = useLanguage();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
@@ -71,12 +71,14 @@ function AppStack() {
       if (typeof metadata.accent_color === "string" && /^#[0-9A-Fa-f]{6}$/.test(metadata.accent_color)) {
         setAccentColor(metadata.accent_color);
       }
+      if (["small","normal","large","extra-large"].includes(metadata.fontScale)) {
+        setFontScale(metadata.fontScale);
+      }
       const savedLanguage = metadata.app_language || metadata.language;
       if (["en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"].includes(savedLanguage)) {
         setLanguage(savedLanguage);
       }
       const localPreferences: Array<[string, unknown]> = [
-        ["snapstudy:font-scale", metadata.fontScale],
         ["snapstudy:card-density", metadata.cardDensity],
         ["snapstudy:daily-goal", metadata.dailyGoal],
         ["snapstudy:focus-minutes", metadata.focusMinutes],
