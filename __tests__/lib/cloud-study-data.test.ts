@@ -4,25 +4,28 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
     getItem: jest.fn(),
     setItem: jest.fn(),
     removeItem: jest.fn(),
+    getAllKeys: jest.fn().mockResolvedValue([]),
   },
 }));
 
 jest.mock("../../lib/supabase", () => ({
   supabase: {
-    auth: { getUser: jest.fn() },
+    auth: { getUser: jest.fn(), getSession: jest.fn() },
     from: jest.fn(),
   },
 }));
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { User } from "@supabase/supabase-js";
-import { deleteStudySession, loadStudyData, saveStudyData } from "../../lib/cloud-study-data";
+import { deleteStudySession, loadStudyData, saveStudyData, syncPendingStudyData } from "../../lib/cloud-study-data";
 import { supabase } from "../../lib/supabase";
 
 const getItem = jest.mocked(AsyncStorage.getItem);
 const setItem = jest.mocked(AsyncStorage.setItem);
 const removeItem = jest.mocked(AsyncStorage.removeItem);
+const getAllKeys = jest.mocked(AsyncStorage.getAllKeys);
 const getUser = jest.mocked(supabase.auth.getUser);
+const getSession = jest.mocked(supabase.auth.getSession);
 const from = jest.mocked(supabase.from);
 
 const query = {
@@ -40,6 +43,8 @@ describe("cloud study data persistence", () => {
     jest.clearAllMocks();
     from.mockReturnValue(query as never);
     getUser.mockResolvedValue({ data: { user }, error: null });
+    getSession.mockResolvedValue({ data: { session: { user } }, error: null } as never);
+    getAllKeys.mockResolvedValue([]);
     query.maybeSingle.mockResolvedValue({ data: null, error: null });
     query.upsert.mockResolvedValue({ error: null });
     setItem.mockResolvedValue(undefined);
@@ -110,6 +115,67 @@ describe("cloud study data persistence", () => {
       }),
       { onConflict: "user_id,data_key" },
     );
+  });
+
+  test("uploads pending local edits before an older cloud snapshot replaces them", async () => {
+    const localValue = { completed: true, source: "offline" };
+    const pending = {
+      userId: "user-1",
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    };
+    getItem.mockImplementation(async key => {
+      if (key === "snapstudy:planner") return JSON.stringify(localValue);
+      if (key === "snapstudy:owner:planner") return "user-1";
+      if (key === "snapstudy:pending-cloud-sync:planner") return JSON.stringify(pending);
+      return null;
+    });
+    query.maybeSingle.mockResolvedValue({
+      data: { data_value: { completed: false, source: "stale-cloud" }, updated_at: "2026-12-29T11:00:00.000Z" },
+      error: null,
+    });
+
+    await expect(loadStudyData("planner", { completed: false })).resolves.toEqual(localValue);
+    expect(query.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: "user-1", data_key: "planner", data_value: localValue, updated_at: pending.updatedAt }),
+      { onConflict: "user_id,data_key" },
+    );
+    expect(removeItem).toHaveBeenCalledWith("snapstudy:pending-cloud-sync:planner");
+  });
+
+  test("replays queued offline study edits when connectivity returns", async () => {
+    const localValue = { completed: true, source: "offline" };
+    const pending = {
+      userId: "user-1",
+      updatedAt: "2026-12-29T12:00:00.000Z",
+    };
+    getAllKeys.mockResolvedValue(["snapstudy:pending-cloud-sync:planner"]);
+    getItem.mockImplementation(async key => {
+      if (key === "snapstudy:planner") return JSON.stringify(localValue);
+      if (key === "snapstudy:owner:planner") return "user-1";
+      if (key === "snapstudy:pending-cloud-sync:planner") return JSON.stringify(pending);
+      return null;
+    });
+    query.maybeSingle.mockResolvedValue({
+      data: { data_value: { completed: false, source: "older-cloud" }, updated_at: "2026-12-29T11:00:00.000Z" },
+      error: null,
+    });
+
+    await expect(syncPendingStudyData()).resolves.toBe(1);
+    expect(query.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: "user-1", data_key: "planner", data_value: localValue, updated_at: pending.updatedAt }),
+      { onConflict: "user_id,data_key" },
+    );
+    expect(removeItem).toHaveBeenCalledWith("snapstudy:pending-cloud-sync:planner");
+  });
+
+  test("does not upload pending edits belonging to another signed-in account", async () => {
+    getAllKeys.mockResolvedValue(["snapstudy:pending-cloud-sync:planner"]);
+    getItem.mockImplementation(async key => key === "snapstudy:pending-cloud-sync:planner"
+      ? JSON.stringify({ userId: "other-user", updatedAt: "2026-12-29T12:00:00.000Z" })
+      : null);
+
+    await expect(syncPendingStudyData()).resolves.toBe(0);
+    expect(query.upsert).not.toHaveBeenCalled();
   });
 
   test("migrates saved session payloads and their language with the session list", async () => {
