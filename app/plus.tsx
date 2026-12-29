@@ -1,5 +1,6 @@
 import { LocalizedText as Text } from "../components/LocalizedText";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { clearCheckoutAttemptId, getCheckoutAttemptId } from "../lib/checkout-idempotency";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
 import { Alert, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
@@ -16,6 +17,7 @@ export default function Plus() {
   const s = makeStyles(c);
   const [entitlement,setEntitlement] = useState<PlusEntitlement>(NO_PLUS_ENTITLEMENT);
   const [checkoutBusy,setCheckoutBusy] = useState(false);
+  const checkoutLock = useRef(false);
   const [selectedPlan,setSelectedPlan] = useState<"plus"|"pro">(() => {
     if (params.plan === "pro") return "pro";
     if (params.plan === "plus") return "plus";
@@ -35,6 +37,11 @@ export default function Plus() {
     }
   }, [selectedPlan]);
   const [checkoutError,setCheckoutError] = useState("");
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined" && params.plus === "success" && (params.plan === "plus" || params.plan === "pro")) {
+      clearCheckoutAttemptId(params.plan, window.sessionStorage);
+    }
+  }, [params.plus, params.plan]);
   const [trialStatus,setTrialStatus] = useState<PlusTrialStatus>({used:false,active:false,startedAt:null,expiresAt:null});
   const [trialBusy,setTrialBusy] = useState(false);
   const plusActive = hasPlusFeature(entitlement,"extra_scans");
@@ -67,7 +74,19 @@ export default function Plus() {
     }
   }
 
+  function createCheckoutId(): string {
+    const cryptoApi = window.crypto as Crypto & { randomUUID?: () => string };
+    if (typeof cryptoApi.randomUUID === "function") return cryptoApi.randomUUID();
+    const bytes = new Uint8Array(16);
+    cryptoApi.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+  }
   async function startCheckout() {
+    if (checkoutLock.current) return;
+    checkoutLock.current = true;
     setCheckoutError("");
     if (Platform.OS !== "web") {
       Alert.alert("In-app purchases aren't ready yet", "Website payments are being connected first. Apple App Store and Google Play billing need their own setup.");
@@ -80,7 +99,10 @@ export default function Plus() {
         setCheckoutError("Sign in to SnapStudy before subscribing.");
         return;
       }
-      const { data, error } = await supabase.functions.invoke("create-plus-checkout", { body: { plan: selectedPlan } });
+      const idempotencyKey = getCheckoutAttemptId(selectedPlan, window.sessionStorage, createCheckoutId);
+      const { data, error } = await supabase.functions.invoke("create-plus-checkout", {
+        body: { plan: selectedPlan, idempotencyKey },
+      });
       if (error || !data?.url) {
         setCheckoutError(data?.error || error?.message || "Checkout couldn't start. Payments may not be configured yet.");
         return;
@@ -89,6 +111,7 @@ export default function Plus() {
     } catch {
       setCheckoutError("Checkout couldn't start. Please try again.");
     } finally {
+      checkoutLock.current = false;
       setCheckoutBusy(false);
     }
   }
