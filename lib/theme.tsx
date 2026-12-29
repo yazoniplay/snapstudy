@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "./supabase";
 
 export type ThemeMode = "dark" | "light";
 export type ThemeColors = {
@@ -34,19 +35,41 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [accentColor, setAccentColorState] = useState("#20BFC0");
   const [fontScale, setFontScaleState] = useState<AppFontScale>("normal");
   useEffect(() => {
-    AsyncStorage.multiGet(["snapstudy:theme", "snapstudy:accent", "snapstudy:font-scale"]).then(values => {
-      const savedMode = values[0]?.[1];
-      const savedAccent = values[1]?.[1];
-      const savedFontScale = values[2]?.[1];
-      if (savedMode === "light" || savedMode === "dark") setModeState(savedMode);
-      if (savedFontScale === "small" || savedFontScale === "normal" || savedFontScale === "large" || savedFontScale === "extra-large") setFontScaleState(savedFontScale);
-      if (savedAccent && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) {
-        const normalized = savedAccent.toUpperCase();
-        const migrated = normalized === "#8B5CF6" ? "#20BFC0" : normalized;
-        setAccentColorState(migrated);
-        if (migrated !== normalized) AsyncStorage.setItem("snapstudy:accent", migrated).catch(() => {});
+    let active = true;
+    async function restorePreferences() {
+      try {
+        const values = await AsyncStorage.multiGet(["snapstudy:theme", "snapstudy:accent", "snapstudy:font-scale"]);
+        if (!active) return;
+        const savedMode = values[0]?.[1];
+        const savedAccent = values[1]?.[1];
+        const savedFontScale = values[2]?.[1];
+        if (savedMode === "light" || savedMode === "dark") setModeState(savedMode);
+        if (savedFontScale === "small" || savedFontScale === "normal" || savedFontScale === "large" || savedFontScale === "extra-large") setFontScaleState(savedFontScale);
+        if (savedAccent && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) {
+          const normalized = savedAccent.toUpperCase();
+          const migrated = normalized === "#8B5CF6" ? "#20BFC0" : normalized;
+          setAccentColorState(migrated);
+          if (migrated !== normalized) AsyncStorage.setItem("snapstudy:accent", migrated).catch(() => {});
+        }
+
+        // A signed-in account wins over an older preference cache from this device.
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!active) return;
+        const metadata = sessionData.session?.user.user_metadata || {};
+        if (metadata.theme === "light" || metadata.theme === "dark") setModeState(metadata.theme);
+        if (typeof metadata.accent_color === "string" && /^#[0-9A-Fa-f]{6}$/.test(metadata.accent_color)) {
+          const accent = metadata.accent_color.toUpperCase();
+          setAccentColorState(accent === "#8B5CF6" ? "#20BFC0" : accent);
+        }
+        if (metadata.fontScale === "small" || metadata.fontScale === "normal" || metadata.fontScale === "large" || metadata.fontScale === "extra-large") {
+          setFontScaleState(metadata.fontScale);
+        }
+      } catch {
+        // Keep the locally cached appearance when session or storage is unavailable.
       }
-    }).catch(() => {});
+    }
+    void restorePreferences();
+    return () => { active = false; };
   }, []);
   const setMode = (next: ThemeMode) => {
     setModeState(next);
