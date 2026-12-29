@@ -14,6 +14,15 @@ export default function Onboarding() {
  const {colors:c,mode,setMode}=useTheme(); const s=makeStyles(c);
  const [draftUserId,setDraftUserId]=useState("");
  const [draftReady,setDraftReady]=useState(false);
+ const [step,setStep]=useState(0);
+ const progressMotion=useRef(new Animated.Value(0)).current;
+ const [selected,setSelected]=useState<string[]>(["Maths","Science"]);
+ const [goal,setGoal]=useState("20");
+ const [busy,setBusy]=useState(false);
+ const [error,setError]=useState("");
+ const [birthYearInput,setBirthYearInput]=useState("");
+ const [birthYearPickerOpen,setBirthYearPickerOpen]=useState(false);
+ const [leaderboardChoice,setLeaderboardChoice]=useState(false);
  useEffect(()=>{
   let active=true;
   async function restoreDraft(){
@@ -55,8 +64,7 @@ export default function Onboarding() {
   await supabase.auth.signOut({scope:"local"}).catch(()=>{});
   router.replace("/auth");
  }
- const [step,setStep]=useState(0); const progressMotion=useRef(new Animated.Value(0)).current;
- useEffect(()=>{Animated.spring(progressMotion,{toValue:step,friction:9,tension:55,useNativeDriver:false}).start();},[step,progressMotion]); const [selected,setSelected]=useState<string[]>(["Maths","Science"]); const [goal,setGoal]=useState("20"); const [busy,setBusy]=useState(false); const [error,setError]=useState(""); const [birthYearInput,setBirthYearInput]=useState(""); const [birthYearPickerOpen,setBirthYearPickerOpen]=useState(false); const [leaderboardChoice,setLeaderboardChoice]=useState(false);
+ useEffect(()=>{Animated.spring(progressMotion,{toValue:step,friction:9,tension:55,useNativeDriver:false}).start();},[step,progressMotion]);
  function toggle(subject:string){setSelected(old=>old.includes(subject)?old.filter(x=>x!==subject):[...old,subject]);}
  async function finish(){
   if(!selected.length){setError("Pick at least one subject.");return;}
