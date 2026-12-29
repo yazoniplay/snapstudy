@@ -20,6 +20,13 @@ serve(async(req:Request)=>{
   const userId=auth.user.id;
   const admin=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
 
+  // Remove account-owned study payloads explicitly before deleting the auth user.
+  // This protects privacy even if one of these tables is missing an ON DELETE CASCADE.
+  const {error:studyDataError}=await admin.from("user_study_data").delete().eq("user_id",userId);
+  if(studyDataError)throw studyDataError;
+  const {error:studySessionsError}=await admin.from("study_sessions").delete().eq("user_id",userId);
+  if(studySessionsError&&studySessionsError.code!=="42P01")throw studySessionsError;
+
   const {data:friendships,error:friendError}=await admin.from("friendships").select("id").or("user_a.eq."+userId+",user_b.eq."+userId);
   if(friendError)throw friendError;
   for(const friendship of friendships||[]){
