@@ -39,7 +39,10 @@ export default function Plus() {
   const [checkoutError,setCheckoutError] = useState("");
   useEffect(() => {
     if (Platform.OS === "web" && typeof window !== "undefined" && params.plus === "success" && (params.plan === "plus" || params.plan === "pro")) {
-      clearCheckoutAttemptId(params.plan, window.sessionStorage);
+      // Keep the same key until the webhook-backed subscription is visible.
+      void loadPlusEntitlement().then(value => {
+        if (value.verified) clearCheckoutAttemptId(params.plan as "plus" | "pro", window.sessionStorage);
+      }).catch(() => {});
     }
   }, [params.plus, params.plan]);
   const [trialStatus,setTrialStatus] = useState<PlusTrialStatus>({used:false,active:false,startedAt:null,expiresAt:null});
