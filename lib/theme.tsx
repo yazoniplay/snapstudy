@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { supabase } from "./supabase";
 
 export type ThemeMode = "dark" | "light";
 export type ThemeColors = {
@@ -25,12 +24,13 @@ const palettes: Record<ThemeMode, ThemeColors> = {
 };
 
 export type AppFontScale = "small" | "normal" | "large" | "extra-large";
-type ThemeContextValue = { mode: ThemeMode; colors: ThemeColors; setMode: (mode: ThemeMode) => void; accentColor: string; setAccentColor: (color: string) => void; fontScale: AppFontScale; setFontScale: (scale: AppFontScale) => void };
+type ThemeContextValue = { preferencesReady: boolean; mode: ThemeMode; colors: ThemeColors; setMode: (mode: ThemeMode) => void; accentColor: string; setAccentColor: (color: string) => void; fontScale: AppFontScale; setFontScale: (scale: AppFontScale) => void };
 const ThemeContext = createContext<ThemeContextValue>({
-  mode: "dark", colors: palettes.dark, setMode: () => {}, accentColor: "#20BFC0", setAccentColor: () => {}, fontScale: "normal", setFontScale: () => {},
+  preferencesReady: false, mode: "dark", colors: palettes.dark, setMode: () => {}, accentColor: "#20BFC0", setAccentColor: () => {}, fontScale: "normal", setFontScale: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [preferencesReady, setPreferencesReady] = useState(false);
   const [mode, setModeState] = useState<ThemeMode>("dark");
   const [accentColor, setAccentColorState] = useState("#20BFC0");
   const [fontScale, setFontScaleState] = useState<AppFontScale>("normal");
@@ -52,20 +52,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           if (migrated !== normalized) AsyncStorage.setItem("snapstudy:accent", migrated).catch(() => {});
         }
 
-        // A signed-in account wins over an older preference cache from this device.
-        const { data: sessionData } = await supabase.auth.getSession();
-        if (!active) return;
-        const metadata = sessionData.session?.user.user_metadata || {};
-        if (metadata.theme === "light" || metadata.theme === "dark") setModeState(metadata.theme);
-        if (typeof metadata.accent_color === "string" && /^#[0-9A-Fa-f]{6}$/.test(metadata.accent_color)) {
-          const accent = metadata.accent_color.toUpperCase();
-          setAccentColorState(accent === "#8B5CF6" ? "#20BFC0" : accent);
-        }
-        if (metadata.fontScale === "small" || metadata.fontScale === "normal" || metadata.fontScale === "large" || metadata.fontScale === "extra-large") {
-          setFontScaleState(metadata.fontScale);
-        }
       } catch {
-        // Keep the locally cached appearance when session or storage is unavailable.
+        // Keep the locally cached appearance when storage is unavailable.
+      } finally {
+        if (active) setPreferencesReady(true);
       }
     }
     void restorePreferences();
@@ -96,7 +86,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     accent: accentColor,
     accentSoft: mix(accentColor, mode === "dark" ? palettes.dark.bg : "#FFFFFF", mode === "dark" ? 0.78 : 0.88),
   }), [mode, accentColor]);
-  const value = useMemo(() => ({ mode, colors, setMode, accentColor, setAccentColor, fontScale, setFontScale }), [mode, colors, accentColor, fontScale]);
+  const value = useMemo(() => ({ preferencesReady, mode, colors, setMode, accentColor, setAccentColor, fontScale, setFontScale }), [preferencesReady, mode, colors, accentColor, fontScale]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
