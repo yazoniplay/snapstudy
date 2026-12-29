@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useLanguage } from "../lib/language";
 import { useTheme } from "../lib/theme";
+import { syncPendingStudyData } from "../lib/cloud-study-data";
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || "https://thqxjxrtcvcrnqnnmjzi.supabase.co";
 type ConnectionState = "online" | "slow" | "offline";
@@ -28,6 +29,7 @@ export default function ConnectivityNotice() {
       });
       if (!response.ok && response.status !== 401) throw new Error("Network check failed");
       if (mounted.current) setStatus(Date.now() - startedAt > 2500 ? "slow" : "online");
+      void syncPendingStudyData().catch(error => console.warn("Pending offline study sync failed:", error));
     } catch {
       if (mounted.current) setStatus("offline");
     } finally {
