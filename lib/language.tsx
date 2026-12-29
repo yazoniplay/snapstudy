@@ -112,7 +112,7 @@ export function LanguageProvider({children}:{children:React.ReactNode}) {
   void restoreLanguage();
   return()=>{active=false;};
  },[]);
- const setLanguage=(next:AppLanguage)=>{setLanguageState(next);AsyncStorage.setItem("snapstudy:language",next).catch(()=>{});};
+ const setLanguage=(next:AppLanguage)=>{setLanguageState(next);AsyncStorage.setItem("snapstudy:language",next).catch(()=>{});supabase.auth.updateUser({data:{app_language:next}}).catch(()=>{});};
  const value=useMemo(()=>({language,setLanguage,t:(key:TranslationKey)=>((dictionaries as any)[language]?.[key]||(extraDictionaries[language] as any)?.[key]||dictionaries.en[key])}),[language]);
  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
