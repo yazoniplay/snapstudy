@@ -33,6 +33,10 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const requestedPlan = body?.plan === "pro" ? "pro" : body?.plan === "plus" ? "plus" : null;
   if (!requestedPlan) return json({ error: "Choose a valid subscription plan." }, 400);
+  const clientAttemptId = typeof body?.idempotencyKey === "string" ? body.idempotencyKey : "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(clientAttemptId)) {
+    return json({ error: "Invalid checkout attempt. Refresh the page and try again." }, 400);
+  }
   const priceId = requestedPlan === "pro"
     ? Deno.env.get("STRIPE_PRO_PRICE_ID")
     : Deno.env.get("STRIPE_PLUS_PRICE_ID");
@@ -83,6 +87,7 @@ Deno.serve(async (req) => {
     headers: {
       "Authorization": `Bearer ${stripeSecret}`,
       "Content-Type": "application/x-www-form-urlencoded",
+      "Idempotency-Key": "snapstudy:" + user.id + ":" + requestedPlan + ":" + clientAttemptId,
     },
     body: form,
   });
