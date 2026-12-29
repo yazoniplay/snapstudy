@@ -54,7 +54,7 @@ describe("cloud study data persistence", () => {
 
   test("uses the local cache when authentication is unavailable", async () => {
     const cached = { completed: true };
-    getItem.mockResolvedValue(JSON.stringify(cached));
+    getItem.mockImplementation(async key => key === "snapstudy:planner" ? JSON.stringify(cached) : null);
     getUser.mockRejectedValue(new Error("No session"));
 
     await expect(loadStudyData("planner", { completed: false })).resolves.toEqual(cached);
@@ -77,7 +77,7 @@ describe("cloud study data persistence", () => {
 
   test("migrates an existing local value when no cloud row exists", async () => {
     const cached = { completed: true };
-    getItem.mockResolvedValue(JSON.stringify(cached));
+    getItem.mockImplementation(async key => key === "snapstudy:planner" ? JSON.stringify(cached) : null);
 
     await expect(loadStudyData("planner", { completed: false })).resolves.toEqual(cached);
 
@@ -93,7 +93,7 @@ describe("cloud study data persistence", () => {
 
   test("falls back to cached data when the cloud query fails", async () => {
     const cached = { completed: true };
-    getItem.mockResolvedValue(JSON.stringify(cached));
+    getItem.mockImplementation(async key => key === "snapstudy:planner" ? JSON.stringify(cached) : null);
     query.maybeSingle.mockResolvedValue({
       data: null,
       error: new Error("Cloud unavailable"),
