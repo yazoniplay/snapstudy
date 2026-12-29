@@ -1,7 +1,8 @@
 import React from "react";
-import { Text as NativeText, TextInput as NativeTextInput } from "react-native";
+import { StyleSheet, Text as NativeText, TextInput as NativeTextInput } from "react-native";
 import type { TextProps, TextInputProps } from "react-native";
 import { translateUiText, useLanguage } from "../lib/language";
+import { useTheme } from "../lib/theme";
 
 function localize(value:string,language:Parameters<typeof translateUiText>[1]){
  return translateUiText(value,language);
@@ -16,13 +17,23 @@ function translateChildren(children:React.ReactNode,language:Parameters<typeof t
  }
  return children;
 }
+function fontScaleMultiplier(scale: "small" | "normal" | "large" | "extra-large") {
+ return scale === "small" ? 0.92 : scale === "large" ? 1.12 : scale === "extra-large" ? 1.35 : 1;
+}
+function scaledTextStyle(style:TextProps["style"]|TextInputProps["style"], multiplier:number, rtl:boolean) {
+ const fontSize=StyleSheet.flatten(style)?.fontSize;
+ const scaledFontSize=typeof fontSize==="number"?fontSize*multiplier:14*multiplier;
+ return [style,rtl?{writingDirection:"rtl" as const}:null,{fontSize:scaledFontSize}];
+}
 export function LocalizedText(props:TextProps){
  const {language}=useLanguage();
- return <NativeText {...props} allowFontScaling={props.allowFontScaling ?? true} style={[props.style, language === "ar" ? { writingDirection: "rtl" } : null]}>{translateChildren(props.children,language)}</NativeText>;
+ const {fontScale}=useTheme();
+ return <NativeText {...props} allowFontScaling={props.allowFontScaling ?? true} style={scaledTextStyle(props.style,fontScaleMultiplier(fontScale),language==="ar")}>{translateChildren(props.children,language)}</NativeText>;
 }
 export function LocalizedTextInput(props:TextInputProps){
  const {language}=useLanguage();
  const placeholder=props.placeholder?localize(props.placeholder,language):props.placeholder;
  const accessibilityLabel=props.accessibilityLabel?localize(props.accessibilityLabel,language):props.accessibilityLabel;
- return <NativeTextInput {...props} style={[props.style, language === "ar" ? { writingDirection: "rtl" } : null]} textAlign={props.textAlign || (language === "ar" ? "right" : undefined)} placeholder={placeholder} accessibilityLabel={accessibilityLabel} allowFontScaling={props.allowFontScaling ?? true}/>;
+ const {fontScale}=useTheme();
+ return <NativeTextInput {...props} style={scaledTextStyle(props.style,fontScaleMultiplier(fontScale),language==="ar")} textAlign={props.textAlign || (language === "ar" ? "right" : undefined)} placeholder={placeholder} accessibilityLabel={accessibilityLabel} allowFontScaling={props.allowFontScaling ?? true}/>;
 }
