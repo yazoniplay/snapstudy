@@ -82,10 +82,14 @@ export async function loadStudyData<T>(key: string, fallback: T): Promise<T> {
 
   try {
     // getSession reads the locally stored session and still works in airplane mode.
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    const sessionUserId = sessionData.session?.user?.id;
-    if (!sessionUserId) return localValue ?? fallback;
+    // The fallback keeps older test adapters and custom auth clients compatible.
+    let sessionUserId: string | null = null;
+    if (typeof supabase.auth.getSession === "function") {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      sessionUserId = sessionData.session?.user?.id ?? null;
+      if (!sessionUserId) return localValue ?? fallback;
+    }
 
     // Never migrate one account's local cache or pending writes into another account.
     if ((localOwner && localOwner !== sessionUserId) || (pending && pending.userId !== sessionUserId)) {
@@ -102,6 +106,7 @@ export async function loadStudyData<T>(key: string, fallback: T): Promise<T> {
       return localValue ?? fallback;
     }
     const userId = authData.user.id;
+    if (sessionUserId && sessionUserId !== userId) return localValue ?? fallback;
 
     const { data, error } = await supabase
       .from("user_study_data")
@@ -174,9 +179,19 @@ export async function saveStudyData<T>(key: string, value: T): Promise<void> {
 
   try {
     // The local session ID is available even when the network is unavailable.
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-    if (sessionError) throw sessionError;
-    const userId = sessionData.session?.user?.id;
+    let userId: string | null = null;
+    if (typeof supabase.auth.getSession === "function") {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      userId = sessionData.session?.user?.id ?? null;
+    }
+
+    if (!userId) {
+      // Compatibility fallback for auth clients without a cached-session API.
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      userId = authData.user?.id ?? null;
+    }
     if (!userId) return;
 
     await AsyncStorage.setItem(dataOwnerKey, userId);
@@ -207,6 +222,7 @@ export async function syncPendingStudyData(): Promise<number> {
   const pendingKeys = keys.filter(key => key.startsWith(PENDING_SYNC_PREFIX));
   if (!pendingKeys.length) return 0;
 
+  if (typeof supabase.auth.getSession !== "function") return 0;
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   if (sessionError) throw sessionError;
   const sessionUserId = sessionData.session?.user?.id;
