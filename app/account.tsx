@@ -215,6 +215,9 @@ export default function Account() {
       await supabase.auth.signOut({ scope: "local" });
       const localKeys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith("snapstudy:"));
       if (localKeys.length) await AsyncStorage.multiRemove(localKeys);
+      setMode("dark");
+      setAccentColor("#20BFC0");
+      setLanguage("en");
       setConfirmDeleteData(false);
       router.replace("/auth");
     }catch(error:any){Alert.alert("Deletion failed",error?.message||"Your data could not be fully deleted. Contact support before trying again.");}
