@@ -21,9 +21,13 @@ function fontScaleMultiplier(scale: "small" | "normal" | "large" | "extra-large"
  return scale === "small" ? 0.92 : scale === "large" ? 1.12 : scale === "extra-large" ? 1.35 : 1;
 }
 function scaledTextStyle(style:TextProps["style"]|TextInputProps["style"], multiplier:number, rtl:boolean) {
- const fontSize=StyleSheet.flatten(style)?.fontSize;
- const sizeOverride=typeof fontSize==="number"?{fontSize:fontSize*multiplier}:null;
- return [style,rtl?{writingDirection:"rtl" as const}:null,sizeOverride];
+ const flatStyle=StyleSheet.flatten(style);
+ const fontSize=flatStyle?.fontSize;
+ const lineHeight=flatStyle?.lineHeight;
+ const sizeOverride: {fontSize?:number;lineHeight?:number} = {};
+ if(typeof fontSize==="number")sizeOverride.fontSize=fontSize*multiplier;
+ if(typeof lineHeight==="number")sizeOverride.lineHeight=lineHeight*multiplier;
+ return [style,rtl?{writingDirection:"rtl" as const}:null,Object.keys(sizeOverride).length?sizeOverride:null];
 }
 export function LocalizedText(props:TextProps){
  const {language}=useLanguage();
