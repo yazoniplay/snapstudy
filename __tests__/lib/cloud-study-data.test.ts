@@ -41,14 +41,15 @@ const user = { id: "user-1" } as User;
 describe("cloud study data persistence", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    from.mockReturnValue(query as never);
-    getUser.mockResolvedValue({ data: { user }, error: null });
-    getSession.mockResolvedValue({ data: { session: { user } }, error: null } as never);
-    getAllKeys.mockResolvedValue([]);
-    query.maybeSingle.mockResolvedValue({ data: null, error: null });
-    query.upsert.mockResolvedValue({ error: null });
-    setItem.mockResolvedValue(undefined);
-    removeItem.mockResolvedValue(undefined);
+    getItem.mockReset().mockResolvedValue(null);
+    getAllKeys.mockReset().mockResolvedValue([]);
+    getUser.mockReset().mockResolvedValue({ data: { user }, error: null });
+    getSession.mockReset().mockResolvedValue({ data: { session: { user } }, error: null } as never);
+    from.mockReset().mockReturnValue(query as never);
+    query.maybeSingle.mockReset().mockResolvedValue({ data: null, error: null });
+    query.upsert.mockReset().mockResolvedValue({ error: null });
+    setItem.mockReset().mockResolvedValue(undefined);
+    removeItem.mockReset().mockResolvedValue(undefined);
   });
 
   test("uses the local cache when authentication is unavailable", async () => {
