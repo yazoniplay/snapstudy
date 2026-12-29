@@ -5,6 +5,7 @@ jest.mock("../../lib/cloud-study-data", () => ({
 
 import {
   EMPTY_GAMIFICATION,
+  localDate,
   getActivityDays,
   getLevel,
   getRank,
@@ -44,6 +45,20 @@ describe("gamification calculations", () => {
       next: "Rising Scholar",
       icon: "📖",
     });
+  });
+
+
+  test("uses the current device timezone when calculating the local study date", () => {
+    const previousTimezone = process.env.TZ;
+    try {
+      process.env.TZ = "Pacific/Kiritimati";
+      expect(localDate(new Date("2026-12-29T11:30:00.000Z"))).toBe("2026-12-30");
+      process.env.TZ = "Europe/Stockholm";
+      expect(localDate(new Date("2026-12-29T11:30:00.000Z"))).toBe("2026-12-29");
+    } finally {
+      if (previousTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimezone;
+    }
   });
 
   test("activity days exclude achievements and quest bonuses", () => {
