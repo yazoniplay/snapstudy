@@ -23,19 +23,23 @@ const palettes: Record<ThemeMode, ThemeColors> = {
   },
 };
 
-type ThemeContextValue = { mode: ThemeMode; colors: ThemeColors; setMode: (mode: ThemeMode) => void; accentColor: string; setAccentColor: (color: string) => void };
+export type AppFontScale = "small" | "normal" | "large" | "extra-large";
+type ThemeContextValue = { mode: ThemeMode; colors: ThemeColors; setMode: (mode: ThemeMode) => void; accentColor: string; setAccentColor: (color: string) => void; fontScale: AppFontScale; setFontScale: (scale: AppFontScale) => void };
 const ThemeContext = createContext<ThemeContextValue>({
-  mode: "dark", colors: palettes.dark, setMode: () => {}, accentColor: "#20BFC0", setAccentColor: () => {},
+  mode: "dark", colors: palettes.dark, setMode: () => {}, accentColor: "#20BFC0", setAccentColor: () => {}, fontScale: "normal", setFontScale: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<ThemeMode>("dark");
   const [accentColor, setAccentColorState] = useState("#20BFC0");
+  const [fontScale, setFontScaleState] = useState<AppFontScale>("normal");
   useEffect(() => {
-    AsyncStorage.multiGet(["snapstudy:theme", "snapstudy:accent"]).then(values => {
+    AsyncStorage.multiGet(["snapstudy:theme", "snapstudy:accent", "snapstudy:font-scale"]).then(values => {
       const savedMode = values[0]?.[1];
       const savedAccent = values[1]?.[1];
+      const savedFontScale = values[2]?.[1];
       if (savedMode === "light" || savedMode === "dark") setModeState(savedMode);
+      if (savedFontScale === "small" || savedFontScale === "normal" || savedFontScale === "large" || savedFontScale === "extra-large") setFontScaleState(savedFontScale);
       if (savedAccent && /^#[0-9A-Fa-f]{6}$/.test(savedAccent)) {
         const normalized = savedAccent.toUpperCase();
         const migrated = normalized === "#8B5CF6" ? "#20BFC0" : normalized;
@@ -47,6 +51,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const setMode = (next: ThemeMode) => {
     setModeState(next);
     AsyncStorage.setItem("snapstudy:theme", next).catch(() => {});
+  };
+  const setFontScale = (scale: AppFontScale) => {
+    setFontScaleState(scale);
+    AsyncStorage.setItem("snapstudy:font-scale", scale).catch(() => {});
   };
   const setAccentColor = (color: string) => {
     if (!/^#[0-9A-Fa-f]{6}$/.test(color)) return;
@@ -65,7 +73,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     accent: accentColor,
     accentSoft: mix(accentColor, mode === "dark" ? palettes.dark.bg : "#FFFFFF", mode === "dark" ? 0.78 : 0.88),
   }), [mode, accentColor]);
-  const value = useMemo(() => ({ mode, colors, setMode, accentColor, setAccentColor }), [mode, colors, accentColor]);
+  const value = useMemo(() => ({ mode, colors, setMode, accentColor, setAccentColor, fontScale, setFontScale }), [mode, colors, accentColor, fontScale]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
