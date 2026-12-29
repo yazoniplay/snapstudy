@@ -54,7 +54,7 @@ export default function Auth() {
         if (data.session) {
           router.replace("/onboarding");
         } else if (data.user?.identities?.length === 0) {
-          setMessage("An account with this email already exists. Switch to Log in instead.");
+          setMessage("Check your inbox for a confirmation link. If you already have an account, switch to Log in instead.");
         } else {
           setMessage("Check your inbox for the confirmation link, then return here to log in.");
         }
@@ -71,7 +71,7 @@ export default function Auth() {
     } catch (e: any) {
       const errorText = String(e?.message || "");
       if (/already registered|already exists|user exists/i.test(errorText)) {
-        setMessage("An account with this email already exists. Switch to Log in instead.");
+        setMessage("Check your inbox for a confirmation link. If you already have an account, switch to Log in instead.");
       } else {
         setMessage(errorText || "Couldn't connect. Check your connection and try again.");
       }
