@@ -14,7 +14,7 @@ import type {StudyLanguage, StudyResult} from "../lib/api";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { supabase } from "../lib/supabase";
-import { awardXP, getLevel, loadGamification } from "../lib/gamification";
+import { awardXP, getLevel, loadGamification, localDate } from "../lib/gamification";
 import AdBanner from "../components/AdBanner";
 import StudyBuildScreen from "../components/StudyBuildScreen";
 import MarkdownText from "../components/MarkdownText";
@@ -66,10 +66,10 @@ export default function Study(){
  useEffect(()=>{feedbackMotion.setValue(motionEnabled?0:1);if(motionEnabled&&selected!==null)Animated.spring(feedbackMotion,{toValue:1,friction:7,tension:120,useNativeDriver:true}).start();},[selected,feedbackMotion,motionEnabled]);
  useEffect(()=>{revealMotion.setValue(motionEnabled?0:1);if(motionEnabled&&showTestAnswer)Animated.spring(revealMotion,{toValue:1,friction:7,tension:115,useNativeDriver:true}).start();},[showTestAnswer,revealMotion,motionEnabled]);
  useEffect(()=>{let active=true;loadPlusEntitlement().then(value=>{if(active)setPlusAccess(value)}).catch(()=>{});return()=>{active=false};},[]);
- useEffect(()=>{let active=true;const day=new Date().toISOString().slice(0,10);AsyncStorage.getItem("snapstudy:energy:v1").then(raw=>{if(!active)return;const saved=raw?JSON.parse(raw):null;if(saved?.day===day){setHearts(typeof saved.hearts==="number"?saved.hearts:5);setStamina(typeof saved.stamina==="number"?saved.stamina:100);}}).catch(()=>{});return()=>{active=false};},[]);
+ useEffect(()=>{let active=true;const day=localDate();AsyncStorage.getItem("snapstudy:energy:v1").then(raw=>{if(!active)return;const saved=raw?JSON.parse(raw):null;if(saved?.day===day){setHearts(typeof saved.hearts==="number"?saved.hearts:5);setStamina(typeof saved.stamina==="number"?saved.stamina:100);}}).catch(()=>{});return()=>{active=false};},[]);
  useEffect(()=>{if(!focusRunning)return;const timer=setInterval(()=>setFocusSeconds(v=>Math.max(0,v-1)),1000);return()=>clearInterval(timer);},[focusRunning]);
  useEffect(()=>{if(mode!=="speed"||!speedRunning)return;const timer=setInterval(()=>setSpeedSeconds(v=>{if(v<=1){setSpeedRunning(false);return 0;}return v-1;}),1000);return()=>clearInterval(timer);},[mode,speedRunning]);
- useEffect(()=>{if(mode!=="speed"||speedSeconds!==0||speedAwarded.current)return;speedAwarded.current=true;const today=new Date().toISOString().slice(0,10);awardXP("speed:"+today+":"+data?.topic,Math.min(30,speedScore),"speed","Speed round completed",{quizzesCompleted:1,tasksCompleted:1}).then(value=>setGameXP(value.totalXp)).catch(()=>{});},[mode,speedSeconds,speedScore,data?.topic]);
+ useEffect(()=>{if(mode!=="speed"||speedSeconds!==0||speedAwarded.current)return;speedAwarded.current=true;const today=localDate();awardXP("speed:"+today+":"+data?.topic,Math.min(30,speedScore),"speed","Speed round completed",{quizzesCompleted:1,tasksCompleted:1}).then(value=>setGameXP(value.totalXp)).catch(()=>{});},[mode,speedSeconds,speedScore,data?.topic]);
 
  useEffect(()=>{if(focusSeconds===0){setFocusRunning(false);if(!focusAwarded.current){focusAwarded.current=true;awardXP(focusRunId.current,40,"focus","25-minute focus session",{focusSessions:1,focusMinutes:25}).then(next=>setGameXP(next.totalXp)).catch(e=>console.warn("Could not award focus XP",e));}}},[focusSeconds]);
  const isGenerating=!id&&weakParam!=="1"&&(images.some(item=>item.base64)||notesParam==="1")&&!data&&!error;
@@ -166,7 +166,7 @@ export default function Study(){
  const matchTiles=useMemo(()=>{if(!data)return [];const pairs=data.flashcards.slice(0,Math.min(8,data.flashcards.length));return pairs.flatMap((item,index)=>[{id:index*2,pair:index,text:item.question,side:"q" as const},{id:index*2+1,pair:index,text:item.answer,side:"a" as const}]).sort(()=>Math.random()-0.5);},[data?.topic]);
  useEffect(()=>{setMatchSelected(null);setMatchFirst(null);setMatchSolved([]);setMatchWrong([]);matchAwarded.current=false;},[data?.topic]);
  useEffect(()=>{if(matchSelected===null)return;const tile=matchTiles.find(x=>x.id===matchSelected);if(!tile)return;if(matchFirst===null){setMatchFirst(matchSelected);setMatchSelected(null);return;}if(matchFirst===matchSelected){setMatchSelected(null);setMatchFirst(null);return;}const first=matchTiles.find(x=>x.id===matchFirst);if(first&&first.pair===tile.pair&&first.side!==tile.side){setMatchSolved(old=>old.includes(tile.pair)?old:[...old,tile.pair]);setMatchWrong([]);}else{void playSound("clickError");setMatchWrong([matchFirst,matchSelected]);}const timer=setTimeout(()=>{setMatchSelected(null);setMatchFirst(null);setMatchWrong([]);},650);return()=>clearTimeout(timer);},[matchSelected,matchFirst,matchTiles]);
- useEffect(()=>{if(!matchTiles.length||matchSolved.length!==matchTiles.length/2||matchAwarded.current)return;matchAwarded.current=true;const today=new Date().toISOString().slice(0,10);awardXP("match:"+today+":"+data?.topic,20,"matching","Matching game completed",{tasksCompleted:1}).then(value=>setGameXP(value.totalXp)).catch(()=>{});},[matchSolved,matchTiles,data?.topic]);
+ useEffect(()=>{if(!matchTiles.length||matchSolved.length!==matchTiles.length/2||matchAwarded.current)return;matchAwarded.current=true;const today=localDate();awardXP("match:"+today+":"+data?.topic,20,"matching","Matching game completed",{tasksCompleted:1}).then(value=>setGameXP(value.totalXp)).catch(()=>{});},[matchSolved,matchTiles,data?.topic]);
 
  const visibleCardIndices=useMemo(()=>{if(!data)return [];const all=data.flashcards.map((_,i)=>i);return dueOnly?all.filter(i=>{const entry=reviewSchedule[cardKey(data.flashcards[i].question)];return !entry||entry.dueAt<=Date.now()}):all;},[data,dueOnly,reviewSchedule]);
  const activeCardIndex=visibleCardIndices.length?visibleCardIndices[Math.min(card,visibleCardIndices.length-1)]:0;
@@ -182,7 +182,7 @@ export default function Study(){
   const next={...reviewSchedule,[key]:{dueAt,intervalDays,repetitions:rating==="again"?0:(old?.repetitions||0)+1,lastRating:rating}};
   setReviewSchedule(next);
   await saveStudyData("reviewSchedule",next).catch(()=>{});
-  const today=new Date().toISOString().slice(0,10);
+  const today=localDate();
   await awardXP("card:"+today+":"+key,5,"card","Flashcard reviewed",{cardsReviewed:1}).then(value=>setGameXP(value.totalXp)).catch(e=>console.warn("Could not award flashcard XP",e));
   if(card>=visibleCardIndices.length-1){void playSound("complete");setFlashDone(true);setShowAnswer(false);return;}
   if(visibleCardIndices.length>1){setCard((card+1)%visibleCardIndices.length);setShowAnswer(false);setFlashRecallText("");setFlashRecallEvaluation(null);setFlashRecallError("");}else if(dueOnly){setShowAnswer(false);}
@@ -457,7 +457,7 @@ export default function Study(){
                 <Animated.View style={{ opacity: feedbackMotion, transform: [{ translateY: feedbackMotion.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
                   <Text style={s.feedback}>{selected === currentQuiz?.answer ? t("correct") : t("notQuite")}</Text>
                   <MarkdownText style={s.explain}>{currentQuiz?.explanation || ""}</MarkdownText>
-                  <Pressable style={s.primaryBtn} onPress={async () => { if(quizIndex===data.quiz.length-1){void playSound("complete");const today=new Date().toISOString().slice(0,10);await awardXP("quiz:"+today+":"+data.topic+":"+Date.now(),25,"quiz","Quiz completed",{quizzesCompleted:1,tasksCompleted:1,perfectQuizzes:(score===data.quiz.length?1:0)}).then(value=>setGameXP(value.totalXp)).catch(e=>console.warn("Could not award quiz XP",e));} setQuizIndex(value => value + 1); setSelected(null); setQuizConfidence(2); }}>
+                  <Pressable style={s.primaryBtn} onPress={async () => { if(quizIndex===data.quiz.length-1){void playSound("complete");const today=localDate();await awardXP("quiz:"+today+":"+data.topic+":"+Date.now(),25,"quiz","Quiz completed",{quizzesCompleted:1,tasksCompleted:1,perfectQuizzes:(score===data.quiz.length?1:0)}).then(value=>setGameXP(value.totalXp)).catch(e=>console.warn("Could not award quiz XP",e));} setQuizIndex(value => value + 1); setSelected(null); setQuizConfidence(2); }}>
                     <Text style={s.primaryText}>{quizIndex === data.quiz.length - 1 ? t("finish") : t("next")}</Text>
                   </Pressable>
                 </Animated.View>
