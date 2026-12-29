@@ -19,7 +19,7 @@ import { useTheme, type ThemeColors } from "../lib/theme";
 import { countWords, countUsernameCharacters, MAX_PROFILE_BIO_LENGTH, MAX_PROFILE_BIO_WORDS, MAX_USERNAME_GRAPHEMES, normalizeUsername } from "../lib/input-validation";
 import { useLanguage, type AppLanguage } from "../lib/language";
 export default function Account() {
-  const { colors:c, mode, setMode, accentColor, setAccentColor } = useTheme();
+  const { colors:c, mode, setMode, accentColor, setAccentColor, fontScale, setFontScale } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
   const wideSettings = viewportWidth >= 820;
   const [selectedSettings, setSelectedSettings] = useState("Profile");
@@ -55,9 +55,9 @@ export default function Account() {
   const [breakMinutes, setBreakMinutes] = useState(5);
   const [motionEnabled, setMotionEnabled] = useState(true);
   const [cardDensity,setCardDensity]=useState<"comfortable"|"compact">("comfortable");
-  const [fontScale,setFontScale]=useState<"small"|"normal"|"large"|"extra-large">("normal");
+
   const [contentLanguage,setContentLanguage]=useState<"auto"|AppLanguage>("auto");
-  const s = makeStyles(c,fontScale==="small"?0.92:fontScale==="large"?1.12:fontScale==="extra-large"?1.35:1);
+  const s = makeStyles(c);
   useEffect(() => { AsyncStorage.getItem("snapstudy:motion").then(value=>{if(value==="off")setMotionEnabled(false);}).catch(()=>{}); AsyncStorage.multiGet(["snapstudy:daily-goal","snapstudy:focus-minutes","snapstudy:break-minutes","snapstudy:card-density","snapstudy:font-scale","snapstudy:content-language"]).then(values => { const goal=Number(values[0]?.[1]); const focus=Number(values[1]?.[1]); const rest=Number(values[2]?.[1]); if([15,30,45,60,90].includes(goal))setDailyGoal(goal); if([15,20,25,30,45].includes(focus))setFocusMinutes(focus); if([5,10,15].includes(rest))setBreakMinutes(rest); if(values[3]?.[1]==="compact")setCardDensity("compact"); if(["small","normal","large","extra-large"].includes(values[4]?.[1]||""))setFontScale(values[4]?.[1] as "small"|"normal"|"large"|"extra-large"); if(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"].includes(values[5]?.[1]||""))setContentLanguage(values[5]?.[1] as "auto"|AppLanguage); }).catch(()=>{}); }, []);
   function savePreference(key: string, value: number, setter: (value:number)=>void) { setter(value); AsyncStorage.setItem(key,String(value)).catch(()=>{}); supabase.auth.updateUser({data:{[key.replace("snapstudy:","").replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase())]:value}}).then(()=>{}).catch(()=>{}); }
   const colorPresets = ["#8B5CF6","#EC4899","#EF4444","#F97316","#EAB308","#22C55E","#14B8A6","#06B6D4","#3B82F6","#6366F1","#A855F7","#F43F5E","#84CC16","#0F766E","#F8FAFC","#111827"];
@@ -74,7 +74,6 @@ export default function Account() {
       const remoteFontScale = user.user_metadata?.fontScale;
       if (["small","normal","large","extra-large"].includes(remoteFontScale)) {
         setFontScale(remoteFontScale as "small"|"normal"|"large"|"extra-large");
-        AsyncStorage.setItem("snapstudy:font-scale", remoteFontScale).catch(() => {});
       }
       setProfileAbout(typeof user.user_metadata?.profile_about==="string"?user.user_metadata.profile_about:"");
       setProfileStatus(typeof user.user_metadata?.profile_status==="string"?user.user_metadata.profile_status:"Ready to study");
@@ -417,7 +416,7 @@ export default function Account() {
           <SegmentedControl accessibilityLabel="Card density" value={cardDensity} onChange={value=>{setCardDensity(value);AsyncStorage.setItem("snapstudy:card-density",value).catch(()=>{});supabase.auth.updateUser({data:{cardDensity:value}}).catch(()=>{});}} options={[{value:"comfortable",label:language==="sv"?"Luftig":"Comfortable"},{value:"compact",label:language==="sv"?"Kompakt":"Compact"}]}/>
           <View style={s.preferenceDivider}/>
           <Text style={s.cardTitle}>{language==="sv"?"Textstorlek":"Text size"}</Text><Text style={s.cardText}>{language==="sv"?"Välj en storlek som är lätt att läsa.":"Choose a comfortable reading size."}</Text>
-          <SegmentedControl accessibilityLabel="Text size" value={fontScale} onChange={value=>{setFontScale(value);AsyncStorage.setItem("snapstudy:font-scale",value).catch(()=>{});supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}} options={[{value:"small",label:language==="sv"?"Liten":"Small"},{value:"normal",label:"Normal"},{value:"large",label:language==="sv"?"Stor":"Large"},{value:"extra-large",label:language==="sv"?"Extra stor":"Extra large"}]}/>
+          <SegmentedControl accessibilityLabel="Text size" value={fontScale} onChange={value=>{setFontScale(value);supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}} options={[{value:"small",label:language==="sv"?"Liten":"Small"},{value:"normal",label:"Normal"},{value:"large",label:language==="sv"?"Stor":"Large"},{value:"extra-large",label:language==="sv"?"Extra stor":"Extra large"}]}/>
           <View style={s.preferenceDivider}/>
           <Text style={s.cardTitle}>{language==="sv"?"Språk för studiematerial":"Study material language"}</Text><Text style={s.cardText}>{language==="sv"?"Välj om AI ska följa anteckningarnas språk eller använda ett valt språk.":"Choose whether AI follows your notes or uses a preferred language."}</Text>
           <View style={s.choiceRow}>{(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"] as const).map(value=><Pressable key={value} style={[s.choiceChip,contentLanguage===value&&s.choiceChipActive]} onPress={()=>{setContentLanguage(value);AsyncStorage.setItem("snapstudy:content-language",value).catch(()=>{});supabase.auth.updateUser({data:{studyContentLanguage:value}}).catch(()=>{});}}><Text style={[s.choiceText,contentLanguage===value&&s.choiceTextActive]}>{({"auto":language==="sv"?"Automatiskt":"Auto","en":"English","sv":"Svenska","ar":"العربية","es":"Español","fr":"Français","de":"Deutsch","pt":"Português","hi":"हिन्दी","zh":"中文","ja":"日本語","tr":"Türkçe"} as Record<string,string>)[value]}</Text></Pressable>)}</View>
