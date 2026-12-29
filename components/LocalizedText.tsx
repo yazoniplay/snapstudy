@@ -18,11 +18,11 @@ function translateChildren(children:React.ReactNode,language:Parameters<typeof t
 }
 export function LocalizedText(props:TextProps){
  const {language}=useLanguage();
- return <NativeText {...props}>{translateChildren(props.children,language)}</NativeText>;
+ return <NativeText {...props} allowFontScaling={props.allowFontScaling ?? true} style={[props.style, language === "ar" ? { writingDirection: "rtl" } : null]}>{translateChildren(props.children,language)}</NativeText>;
 }
 export function LocalizedTextInput(props:TextInputProps){
  const {language}=useLanguage();
  const placeholder=props.placeholder?localize(props.placeholder,language):props.placeholder;
  const accessibilityLabel=props.accessibilityLabel?localize(props.accessibilityLabel,language):props.accessibilityLabel;
- return <NativeTextInput {...props} placeholder={placeholder} accessibilityLabel={accessibilityLabel}/>;
+ return <NativeTextInput {...props} style={[props.style, language === "ar" ? { writingDirection: "rtl" } : null]} textAlign={props.textAlign || (language === "ar" ? "right" : undefined)} placeholder={placeholder} accessibilityLabel={accessibilityLabel} allowFontScaling={props.allowFontScaling ?? true}/>;
 }
