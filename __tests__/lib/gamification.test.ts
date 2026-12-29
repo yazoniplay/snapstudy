@@ -5,6 +5,7 @@ jest.mock("../../lib/cloud-study-data", () => ({
 
 import {
   EMPTY_GAMIFICATION,
+  localDate,
   getActivityDays,
   getLevel,
   getRank,
@@ -44,6 +45,19 @@ describe("gamification calculations", () => {
       next: "Rising Scholar",
       icon: "📖",
     });
+  });
+
+
+  test("formats the device-local calendar fields for the study date", () => {
+    const date = new Date(0);
+    const year = jest.spyOn(date, "getFullYear").mockReturnValue(2026);
+    const month = jest.spyOn(date, "getMonth").mockReturnValue(11);
+    const day = jest.spyOn(date, "getDate").mockReturnValue(30);
+
+    expect(localDate(date)).toBe("2026-12-30");
+    expect(year).toHaveBeenCalled();
+    expect(month).toHaveBeenCalled();
+    expect(day).toHaveBeenCalled();
   });
 
   test("activity days exclude achievements and quest bonuses", () => {

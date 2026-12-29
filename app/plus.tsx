@@ -12,11 +12,28 @@ import { supabase } from "../lib/supabase";
 export default function Plus() {
   const { colors:c } = useTheme();
   const { t, language } = useLanguage();
-  const params = useLocalSearchParams<{ plus?: string }>();
+  const params = useLocalSearchParams<{ plus?: string; plan?: string }>();
   const s = makeStyles(c);
   const [entitlement,setEntitlement] = useState<PlusEntitlement>(NO_PLUS_ENTITLEMENT);
   const [checkoutBusy,setCheckoutBusy] = useState(false);
-  const [selectedPlan,setSelectedPlan] = useState<"plus"|"pro">("plus");
+  const [selectedPlan,setSelectedPlan] = useState<"plus"|"pro">(() => {
+    if (params.plan === "pro") return "pro";
+    if (params.plan === "plus") return "plus";
+    if (Platform.OS === "web" && typeof window !== "undefined" && window.sessionStorage.getItem("snapstudy:checkout-plan") === "pro") return "pro";
+    return "plus";
+  });
+  useEffect(() => {
+    if (params.plan === "plus" || params.plan === "pro") setSelectedPlan(params.plan);
+    else if (Platform.OS === "web" && typeof window !== "undefined") {
+      const saved = window.sessionStorage.getItem("snapstudy:checkout-plan");
+      if (saved === "plus" || saved === "pro") setSelectedPlan(saved);
+    }
+  }, [params.plan]);
+  useEffect(() => {
+    if (Platform.OS === "web" && typeof window !== "undefined") {
+      window.sessionStorage.setItem("snapstudy:checkout-plan", selectedPlan);
+    }
+  }, [selectedPlan]);
   const [checkoutError,setCheckoutError] = useState("");
   const [trialStatus,setTrialStatus] = useState<PlusTrialStatus>({used:false,active:false,startedAt:null,expiresAt:null});
   const [trialBusy,setTrialBusy] = useState(false);

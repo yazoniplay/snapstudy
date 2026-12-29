@@ -16,11 +16,12 @@ import { springTo } from "../lib/motion";
 import { useSoundEnabled } from "../lib/sounds";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
+import { countWords, countUsernameCharacters, MAX_PROFILE_BIO_LENGTH, MAX_PROFILE_BIO_WORDS, MAX_USERNAME_GRAPHEMES, normalizeUsername } from "../lib/input-validation";
 import { useLanguage, type AppLanguage } from "../lib/language";
 export default function Account() {
-  const { colors:c, mode, setMode, accentColor, setAccentColor } = useTheme();
+  const { colors:c, mode, setMode, accentColor, setAccentColor, fontScale, setFontScale } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
-  const wideSettings = viewportWidth >= 1000;
+  const wideSettings = viewportWidth >= 820;
   const [selectedSettings, setSelectedSettings] = useState("Profile");
   const [openSection, setOpenSection] = useState<string | null>(null);
   const sectionMotion = useRef(new Animated.Value(1)).current;
@@ -54,10 +55,10 @@ export default function Account() {
   const [breakMinutes, setBreakMinutes] = useState(5);
   const [motionEnabled, setMotionEnabled] = useState(true);
   const [cardDensity,setCardDensity]=useState<"comfortable"|"compact">("comfortable");
-  const [fontScale,setFontScale]=useState<"small"|"normal"|"large">("normal");
+
   const [contentLanguage,setContentLanguage]=useState<"auto"|AppLanguage>("auto");
-  const s = makeStyles(c,fontScale==="small"?0.92:fontScale==="large"?1.12:1);
-  useEffect(() => { AsyncStorage.getItem("snapstudy:motion").then(value=>{if(value==="off")setMotionEnabled(false);}).catch(()=>{}); AsyncStorage.multiGet(["snapstudy:daily-goal","snapstudy:focus-minutes","snapstudy:break-minutes","snapstudy:card-density","snapstudy:font-scale","snapstudy:content-language"]).then(values => { const goal=Number(values[0]?.[1]); const focus=Number(values[1]?.[1]); const rest=Number(values[2]?.[1]); if([15,30,45,60,90].includes(goal))setDailyGoal(goal); if([15,20,25,30,45].includes(focus))setFocusMinutes(focus); if([5,10,15].includes(rest))setBreakMinutes(rest); if(values[3]?.[1]==="compact")setCardDensity("compact"); if(["small","normal","large"].includes(values[4]?.[1]||""))setFontScale(values[4]?.[1] as "small"|"normal"|"large"); if(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"].includes(values[5]?.[1]||""))setContentLanguage(values[5]?.[1] as "auto"|AppLanguage); }).catch(()=>{}); }, []);
+  const s = makeStyles(c);
+  useEffect(() => { AsyncStorage.getItem("snapstudy:motion").then(value=>{if(value==="off")setMotionEnabled(false);}).catch(()=>{}); AsyncStorage.multiGet(["snapstudy:daily-goal","snapstudy:focus-minutes","snapstudy:break-minutes","snapstudy:card-density","snapstudy:font-scale","snapstudy:content-language"]).then(values => { const goal=Number(values[0]?.[1]); const focus=Number(values[1]?.[1]); const rest=Number(values[2]?.[1]); if([15,30,45,60,90].includes(goal))setDailyGoal(goal); if([15,20,25,30,45].includes(focus))setFocusMinutes(focus); if([5,10,15].includes(rest))setBreakMinutes(rest); if(values[3]?.[1]==="compact")setCardDensity("compact"); if(["small","normal","large","extra-large"].includes(values[4]?.[1]||""))setFontScale(values[4]?.[1] as "small"|"normal"|"large"|"extra-large"); if(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"].includes(values[5]?.[1]||""))setContentLanguage(values[5]?.[1] as "auto"|AppLanguage); }).catch(()=>{}); }, []);
   function savePreference(key: string, value: number, setter: (value:number)=>void) { setter(value); AsyncStorage.setItem(key,String(value)).catch(()=>{}); supabase.auth.updateUser({data:{[key.replace("snapstudy:","").replace(/-([a-z])/g,(_,letter)=>letter.toUpperCase())]:value}}).then(()=>{}).catch(()=>{}); }
   const colorPresets = ["#8B5CF6","#EC4899","#EF4444","#F97316","#EAB308","#22C55E","#14B8A6","#06B6D4","#3B82F6","#6366F1","#A855F7","#F43F5E","#84CC16","#0F766E","#F8FAFC","#111827"];
   useEffect(() => { setColorDraft(accentColor); }, [accentColor]);
@@ -70,6 +71,10 @@ export default function Account() {
       }
       setEmail(user.email ?? "");
       setName((user.user_metadata?.full_name as string) ?? "");
+      const remoteFontScale = user.user_metadata?.fontScale;
+      if (["small","normal","large","extra-large"].includes(remoteFontScale)) {
+        setFontScale(remoteFontScale as "small"|"normal"|"large"|"extra-large");
+      }
       setProfileAbout(typeof user.user_metadata?.profile_about==="string"?user.user_metadata.profile_about:"");
       setProfileStatus(typeof user.user_metadata?.profile_status==="string"?user.user_metadata.profile_status:"Ready to study");
       setProfileBanner(typeof user.user_metadata?.profile_banner==="string"?user.user_metadata.profile_banner:"violet");
@@ -131,16 +136,45 @@ export default function Account() {
     setLeaderboardOptIn(nextOptIn);setShowNameAvatar(nextOptIn&&nextName);setShowStreakXp(nextOptIn&&nextStats);
   }
   async function save() {
+    const cleanHandle = normalizeUsername(handle);
+    const bioWords = countWords(profileAbout);
+    if (bioWords > MAX_PROFILE_BIO_WORDS) {
+      Alert.alert("Bio is too long", "Your bio can contain up to 5,000 words. Shorten it slightly and try again.");
+      return;
+    }
+    if (profileAbout.length > MAX_PROFILE_BIO_LENGTH) {
+      Alert.alert("Bio is too long", "Your bio exceeds the supported character limit. Shorten it slightly and try again.");
+      return;
+    }
+    const handleCharacters = countUsernameCharacters(cleanHandle);
+    if (handleCharacters > MAX_USERNAME_GRAPHEMES) {
+      Alert.alert("Username is too long", "Your username can contain up to 24 characters, including emoji.");
+      return;
+    }
     setSaving(true);
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) { setSaving(false); return; }
-    const cleanName = name.trim().slice(0, 60) || "Student";
-    const cleanHandle = handle.trim().toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 24);
-    const { error: authError } = await supabase.auth.updateUser({ data: { full_name: cleanName, profile_about:profileAbout.slice(0,160), profile_status:profileStatus.slice(0,80), profile_banner:profileBanner, avatar_effect:avatarEffect } });
-    const { error: profileError } = await supabase.from("profiles").update({ display_name: cleanName, profile_about: profileAbout.slice(0,160), profile_status: profileStatus.slice(0,80), ...(cleanHandle.length >= 3 ? { username: cleanHandle } : {}) }).eq("id", user.id);
-    setSaving(false);
-    if (authError || profileError) Alert.alert(t("couldntSave"), authError?.message || profileError?.message || "Couldn't update profile.");
-    else { setName(cleanName); if (cleanHandle.length >= 3) setHandle(cleanHandle); Alert.alert(t("saved"), t("profileUpdated")); }
+    try {
+      const { data: { user }, error: userError } = await supabase.auth.getUser();
+      if (userError) throw userError;
+      if (!user) throw new Error(t("signInAgain"));
+      const cleanName = name.trim().slice(0, 60) || "Student";
+      const { error: authError } = await supabase.auth.updateUser({
+        data: { full_name: cleanName, profile_status: profileStatus.slice(0,80), profile_banner: profileBanner, avatar_effect: avatarEffect },
+      });
+      const { error: profileError } = await supabase.from("profiles").update({
+        display_name: cleanName,
+        profile_about: profileAbout,
+        profile_status: profileStatus.slice(0,80),
+        ...(cleanHandle ? { username: cleanHandle } : {}),
+      }).eq("id", user.id);
+      if (authError || profileError) throw authError || profileError;
+      setName(cleanName);
+      setHandle(cleanHandle);
+      Alert.alert(t("saved"), t("profileUpdated"));
+    } catch (error: any) {
+      Alert.alert(t("couldntSave"), error?.message || "Couldn't update profile.");
+    } finally {
+      setSaving(false);
+    }
   }
 
   async function chooseAvatar() {
@@ -177,7 +211,12 @@ export default function Account() {
       const {data,error}=await supabase.functions.invoke("delete-my-data");
       if(error)throw error;
       if(data?.success!==true)throw new Error(data?.error||"Deletion was not confirmed.");
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
+      const localKeys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith("snapstudy:"));
+      if (localKeys.length) await AsyncStorage.multiRemove(localKeys);
+      setMode("dark");
+      setAccentColor("#20BFC0");
+      setLanguage("en");
       setConfirmDeleteData(false);
       router.replace("/auth");
     }catch(error:any){Alert.alert("Deletion failed",error?.message||"Your data could not be fully deleted. Contact support before trying again.");}
@@ -185,7 +224,7 @@ export default function Account() {
   }
   async function signOut() {
     setSigningOut(true);
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     setSigningOut(false);
     if (error) Alert.alert("Sign out failed", error.message);
     else {setConfirmSignOut(false);router.replace("/auth");}
@@ -285,10 +324,10 @@ export default function Account() {
         </View>
         <View style={s.card}>
           <Text style={s.label}>{language==="sv"?"Status":"Status"}</Text><TextInput value={profileStatus} onChangeText={setProfileStatus} maxLength={48} placeholder={language==="sv"?"Redo att plugga":"Ready to study"} placeholderTextColor={c.subtle} style={s.input}/>
-          <Text style={s.label}>{language==="sv"?"Om mig":"About me"}</Text><TextInput value={profileAbout} onChangeText={setProfileAbout} maxLength={160} multiline placeholder={language==="sv"?"Skriv något om dig…":"A little about you…"} placeholderTextColor={c.subtle} style={[s.input,{minHeight:78,textAlignVertical:"top"}]}/>
+          <Text style={s.label}>{language==="sv"?"Om mig":"About me"}</Text><Text style={s.cardText}>{countWords(profileAbout).toLocaleString()} / 5,000 words</Text><TextInput value={profileAbout} onChangeText={setProfileAbout} maxLength={MAX_PROFILE_BIO_LENGTH} multiline placeholder={language==="sv"?"Skriv något om dig…":"Write up to 5,000 words about yourself…"} placeholderTextColor={c.subtle} style={[s.input,{minHeight:180,textAlignVertical:"top"}]}/>
           <Text style={s.label}>{t("name")}</Text>
           <TextInput value={name} onChangeText={setName} placeholder={t("yourName")} placeholderTextColor={c.subtle} style={s.input} />
-          <Text style={s.label}>{t("usernameLabel")}</Text><TextInput value={handle} onChangeText={setHandle} placeholder="your_handle" autoCapitalize="none" autoCorrect={false} maxLength={24} placeholderTextColor={c.subtle} style={s.input} /><Text style={s.label}>{t("email")}</Text>
+          <Text style={s.label}>{t("usernameLabel")}</Text><TextInput value={handle} onChangeText={setHandle} placeholder="your_handle or 🧠📚" autoCapitalize="none" autoCorrect={false} placeholderTextColor={c.subtle} style={s.input} /><Text style={s.label}>{t("email")}</Text>
           <TextInput value={email} editable={false} style={[s.input, s.disabled]} />
           <Pressable style={s.primary} onPress={save} disabled={saving}>
             <Text style={s.primaryText}>{saving ? t("saving") : t("saveChanges")}</Text>
@@ -346,6 +385,11 @@ export default function Account() {
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("appearance")}</Text>
           <Text style={s.cardText}>{t("appearanceSub")}</Text>
+          <Text style={[s.cardTitle,{marginTop:14}]}>{language==="sv"?"Appspråk":language==="ar"?"لغة التطبيق":"App language"}</Text>
+          <Text style={s.cardText}>{language==="sv"?"Välj språket för SnapStudy. Ditt val synkas till andra enheter.":language==="ar"?"اختر لغة التطبيق. تتم مزامنة اختيارك مع أجهزتك الأخرى.":"Choose SnapStudy's interface language. Your choice syncs to your other devices."}</Text>
+          <View style={s.choiceRow}>
+            {([{value:"en",label:"English"},{value:"sv",label:"Svenska"},{value:"ar",label:"العربية"}] as const).map(option=><Pressable key={option.value} accessibilityRole="button" accessibilityState={{selected:language===option.value}} style={[s.choiceChip,language===option.value&&s.choiceChipActive]} onPress={()=>{setLanguage(option.value);supabase.auth.updateUser({data:{app_language:option.value}}).catch(()=>{});}}><Text style={[s.choiceText,language===option.value&&s.choiceTextActive]}>{option.label}</Text></Pressable>)}
+          </View>
           <SwitchRow label="Animations" description={motionEnabled?"Subtle motion and breathing effects are on.":"Motion effects are reduced."} value={motionEnabled} onValueChange={next=>{setMotionEnabled(next);AsyncStorage.setItem("snapstudy:motion",next?"on":"off").catch(()=>{});supabase.auth.updateUser({data:{reduceMotion:!next}}).catch(()=>{});}}/>
           <SegmentedControl accessibilityLabel="Theme" value={mode} onChange={value=>{setMode(value);supabase.auth.updateUser({data:{theme:value}}).catch(()=>{});}} options={[{value:"light",label:t("light")},{value:"dark",label:t("dark")}]}/>
         </View>
@@ -377,7 +421,7 @@ export default function Account() {
           <SegmentedControl accessibilityLabel="Card density" value={cardDensity} onChange={value=>{setCardDensity(value);AsyncStorage.setItem("snapstudy:card-density",value).catch(()=>{});supabase.auth.updateUser({data:{cardDensity:value}}).catch(()=>{});}} options={[{value:"comfortable",label:language==="sv"?"Luftig":"Comfortable"},{value:"compact",label:language==="sv"?"Kompakt":"Compact"}]}/>
           <View style={s.preferenceDivider}/>
           <Text style={s.cardTitle}>{language==="sv"?"Textstorlek":"Text size"}</Text><Text style={s.cardText}>{language==="sv"?"Välj en storlek som är lätt att läsa.":"Choose a comfortable reading size."}</Text>
-          <SegmentedControl accessibilityLabel="Text size" value={fontScale} onChange={value=>{setFontScale(value);AsyncStorage.setItem("snapstudy:font-scale",value).catch(()=>{});supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}} options={[{value:"small",label:language==="sv"?"Liten":"Small"},{value:"normal",label:"Normal"},{value:"large",label:language==="sv"?"Stor":"Large"}]}/>
+          <SegmentedControl accessibilityLabel="Text size" value={fontScale} onChange={value=>{setFontScale(value);supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}} options={[{value:"small",label:language==="sv"?"Liten":"Small"},{value:"normal",label:"Normal"},{value:"large",label:language==="sv"?"Stor":"Large"},{value:"extra-large",label:language==="sv"?"Extra stor":"Extra large"}]}/>
           <View style={s.preferenceDivider}/>
           <Text style={s.cardTitle}>{language==="sv"?"Språk för studiematerial":"Study material language"}</Text><Text style={s.cardText}>{language==="sv"?"Välj om AI ska följa anteckningarnas språk eller använda ett valt språk.":"Choose whether AI follows your notes or uses a preferred language."}</Text>
           <View style={s.choiceRow}>{(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"] as const).map(value=><Pressable key={value} style={[s.choiceChip,contentLanguage===value&&s.choiceChipActive]} onPress={()=>{setContentLanguage(value);AsyncStorage.setItem("snapstudy:content-language",value).catch(()=>{});supabase.auth.updateUser({data:{studyContentLanguage:value}}).catch(()=>{});}}><Text style={[s.choiceText,contentLanguage===value&&s.choiceTextActive]}>{({"auto":language==="sv"?"Automatiskt":"Auto","en":"English","sv":"Svenska","ar":"العربية","es":"Español","fr":"Français","de":"Deutsch","pt":"Português","hi":"हिन्दी","zh":"中文","ja":"日本語","tr":"Türkçe"} as Record<string,string>)[value]}</Text></Pressable>)}</View>

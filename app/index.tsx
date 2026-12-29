@@ -133,10 +133,27 @@ export default function Home() {
   }
   async function openImage(uri: string) { await openImages([uri]); }
   async function library() {
-    const p = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!p.granted) { Alert.alert("Photos permission needed", "Allow photo access to choose notes."); return; }
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes:["images"], quality:0.85, allowsMultipleSelection:true, selectionLimit:6 });
-    if (!r.canceled) await openImages(r.assets.map(asset => asset.uri));
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!permissionResult.granted) {
+        Alert.alert(
+          "Photos permission needed",
+          permissionResult.canAskAgain
+            ? "Allow photo access to choose notes, or continue using SnapStudy without it."
+            : "Photo access is disabled for SnapStudy. You can enable it in your device settings.",
+        );
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        quality: 0.85,
+        allowsMultipleSelection: true,
+        selectionLimit: 6,
+      });
+      if (!result.canceled) await openImages(result.assets.map(asset => asset.uri));
+    } catch (error: any) {
+      Alert.alert("Photos unavailable", error?.message || "SnapStudy could not open your photo library. You can still paste notes.");
+    }
   }
   async function capture() {
     try { setBusy(true); const photo = await cameraRef.current?.takePictureAsync({ quality:0.85 }); if (photo?.uri) await openImage(photo.uri); }
@@ -144,8 +161,23 @@ export default function Home() {
     finally { setBusy(false); setCamera(false); }
   }
   async function cameraOpen() {
-    if (!permission?.granted) { const p = await requestPermission(); if (!p.granted) return; }
-    setCamera(true);
+    try {
+      if (!permission?.granted) {
+        const result = await requestPermission();
+        if (!result.granted) {
+          Alert.alert(
+            "Camera permission needed",
+            result.canAskAgain
+              ? "Allow camera access to scan notes. You can also choose photos or paste text."
+              : "Camera access is disabled for SnapStudy. Enable it in device settings, or choose photos instead.",
+          );
+          return;
+        }
+      }
+      setCamera(true);
+    } catch (error: any) {
+      Alert.alert("Camera unavailable", error?.message || "SnapStudy could not open the camera. Choose photos or paste text instead.");
+    }
   }
 
   if (booting) return <LoadingScreen />;

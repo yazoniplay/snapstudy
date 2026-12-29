@@ -2,6 +2,7 @@ import { Stack, usePathname, useSegments, router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { Platform, Pressable, StatusBar as NativeStatusBar, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import SidebarNav from "../components/SidebarNav";
@@ -15,10 +16,11 @@ import { supabase } from "../lib/supabase";
 import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state";
 import { subscribeMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 import KeyboardLift from "../components/KeyboardLift";
+import ConnectivityNotice from "../components/ConnectivityNotice";
 
 function AppStack() {
-  const { mode, colors } = useTheme();
-  const { language } = useLanguage();
+  const { mode, colors, setMode, setAccentColor, setFontScale, preferencesReady } = useTheme();
+  const { language, setLanguage } = useLanguage();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();
@@ -35,6 +37,7 @@ function AppStack() {
   useEffect(() => subscribeHomeLoading(setHomeLoading), []);
   useEffect(() => subscribeMobileSidebarOpen(() => setMobileSidebarOpen(true)), []);
   useEffect(() => {
+    if (!preferencesReady) return;
     let disposed = false;
     let presenceGeneration = 0;
     let activeUserId: string | null | undefined;
@@ -62,7 +65,36 @@ function AppStack() {
       });
     }
 
+    function syncUserPreferences(user: { user_metadata?: Record<string, any> } | null) {
+      if (!user) return;
+      const metadata = user.user_metadata || {};
+      if (metadata.theme === "light" || metadata.theme === "dark") setMode(metadata.theme);
+      if (typeof metadata.accent_color === "string" && /^#[0-9A-Fa-f]{6}$/.test(metadata.accent_color)) {
+        setAccentColor(metadata.accent_color);
+      }
+      if (["small","normal","large","extra-large"].includes(metadata.fontScale)) {
+        setFontScale(metadata.fontScale);
+      }
+      const savedLanguage = metadata.app_language || metadata.language;
+      if (["en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"].includes(savedLanguage)) {
+        setLanguage(savedLanguage);
+      }
+      const localPreferences: Array<[string, unknown]> = [
+        ["snapstudy:card-density", metadata.cardDensity],
+        ["snapstudy:daily-goal", metadata.dailyGoal],
+        ["snapstudy:focus-minutes", metadata.focusMinutes],
+        ["snapstudy:break-minutes", metadata.breakMinutes],
+        ["snapstudy:motion", typeof metadata.reduceMotion === "boolean" ? (metadata.reduceMotion ? "off" : "on") : undefined],
+      ];
+      for (const [key, value] of localPreferences) {
+        if (value !== undefined && value !== null) {
+          void AsyncStorage.setItem(key, String(value)).catch(() => {});
+        }
+      }
+    }
+
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
+      syncUserPreferences(session?.user || null);
       setAuthenticated(!!session);
       setAuthResolved(true);
       void setPresence(session?.user.id || null);
@@ -70,6 +102,7 @@ function AppStack() {
 
     supabase.auth.getSession().then(({ data }) => {
       if (disposed) return;
+      syncUserPreferences(data.session?.user || null);
       setAuthenticated(!!data.session);
       setAuthResolved(true);
       void setPresence(data.session?.user.id || null);
@@ -88,13 +121,14 @@ function AppStack() {
       if (presenceRef.current) void supabase.removeChannel(presenceRef.current);
       presenceRef.current = null;
     };
-  }, []);
+  }, [preferencesReady]);
 
   return (
-    <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, flexDirection: "row", direction: language === "ar" ? "rtl" : "ltr", backgroundColor: colors.bg }}>
       <StatusBar style={mode === "dark" ? "light" : "dark"} />
       {showSidebar ? <SidebarNav mobileOpen={mobileSidebarOpen} onMobileClose={() => setMobileSidebarOpen(false)} safeTop={insets.top} /> : null}
       <View style={{ flex: 1, minWidth: 0, paddingTop: Platform.OS === "android" ? Math.max(insets.top, NativeStatusBar.currentHeight ?? 24) : 0, backgroundColor: colors.bg }}>
+        <ConnectivityNotice />
         <KeyboardLift style={{ flex: 1 }}>
           <Stack
             screenOptions={{

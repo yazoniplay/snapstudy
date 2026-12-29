@@ -1,9 +1,10 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
+import { isUsablePassword, isValidEmail, normalizeEmail } from "../lib/input-validation";
 
 export default function Auth() {
   const { colors:c, setMode: setThemeMode } = useTheme();
@@ -15,36 +16,69 @@ export default function Auth() {
   const [password,setPassword] = useState("");
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
+  const submitLock = useRef(false);
   useEffect(() => { if (params.mode === "login" || params.mode === "signup") setMode(params.mode); }, [params.mode]);
   const entrance = useState(() => new Animated.Value(0))[0];
   const pressScale = useState(() => new Animated.Value(1))[0];
   useEffect(() => { Animated.spring(entrance,{toValue:1,friction:8,tension:48,useNativeDriver:true}).start(); },[entrance]);
 
   async function submit() {
+    if (submitLock.current) return;
     setMessage("");
-    if (!email.trim() || !password) { setMessage("Add your email and password to continue."); return; }
-    if (mode==="signup" && !name.trim()) { setMessage("What should we call you?"); return; }
-    if (password.length < 6) { setMessage("Use a password with at least 6 characters."); return; }
+    const cleanEmail = normalizeEmail(email);
+    if (!isValidEmail(cleanEmail)) {
+      setMessage("Enter a valid email address to continue.");
+      return;
+    }
+    if (!isUsablePassword(password)) {
+      setMessage(password.trim().length === 0
+        ? "Your password cannot be empty or made only of spaces."
+        : "Use a password with at least 6 characters.");
+      return;
+    }
+    if (mode === "signup" && !name.trim()) {
+      setMessage("What should we call you?");
+      return;
+    }
+
+    submitLock.current = true;
     setBusy(true);
     try {
-      if (mode==="signup") {
-        const {data,error} = await supabase.auth.signUp({
-          email:email.trim().toLowerCase(), password,
-          options:{data:{full_name:name.trim()}},
+      if (mode === "signup") {
+        const { data, error } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password,
+          options: { data: { full_name: name.trim() } },
         });
-        if(error) throw error;
-        if(data.session) router.replace("/onboarding");
-        else setMessage("Instant sign-in is blocked by the project setting. In Supabase, open Authentication → Sign In / Providers → Email, turn off “Confirm email”, save, then create your account again.");
+        if (error) throw error;
+        if (data.session) {
+          router.replace("/onboarding");
+        } else if (data.user?.identities?.length === 0) {
+          setMessage("Check your inbox for a confirmation link. If you already have an account, switch to Log in instead.");
+        } else {
+          setMessage("Check your inbox for the confirmation link, then return here to log in.");
+        }
       } else {
-        const {data,error} = await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password});
-        if(error) throw error;
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
+        if (error) throw error;
         const savedTheme = data.user.user_metadata?.theme;
         if (savedTheme === "light" || savedTheme === "dark") setThemeMode(savedTheme);
         router.replace(data.user.user_metadata?.onboarding_completed ? "/" : "/onboarding");
       }
-    } catch(e:any) {
-      setMessage(e?.message || "Couldn't connect. Try again in a moment.");
-    } finally { setBusy(false); }
+    } catch (e: any) {
+      const errorText = String(e?.message || "");
+      if (/already registered|already exists|user exists/i.test(errorText)) {
+        setMessage("Check your inbox for a confirmation link. If you already have an account, switch to Log in instead.");
+      } else {
+        setMessage(errorText || "Couldn't connect. Check your connection and try again.");
+      }
+    } finally {
+      submitLock.current = false;
+      setBusy(false);
+    }
   }
 
   return <SafeAreaView style={s.safe}><Animated.View style={[s.wrap,{opacity:entrance,transform:[{translateY:entrance.interpolate({inputRange:[0,1],outputRange:[18,0]})}]}]}>

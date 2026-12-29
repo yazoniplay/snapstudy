@@ -110,7 +110,7 @@ export default function StreakCard({ state: provided, onChange }: Props) {
         <Animated.View style={{ transform: [{ scale: flameScale }] }}>
           <AnimatedFlame reduced={reduced} />
         </Animated.View>
-        <Animated.View style={{ opacity: numberReveal, transform: [{ scale: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }), translateY: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
+        <Animated.View style={{ opacity: numberReveal, transform: [{ scale: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }, { translateY: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
           <Text style={s.streakNumber}>{current}</Text>
         </Animated.View>
         <Animated.View style={{ opacity: labelReveal, transform: [{ translateY: labelReveal.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }}>
@@ -142,7 +142,7 @@ export default function StreakCard({ state: provided, onChange }: Props) {
       {!doneToday && (
         <Animated.View style={{ opacity: buttonReveal, transform: [{ translateY: buttonReveal.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>
         <SpringPressable accessibilityRole="button" accessibilityLabel="Start studying" onPress={() => router.push("/")} style={s.studyButton}>
-          <Text style={s.studyButtonText}>LET'S STUDY</Text>
+          <Text style={s.studyButtonText}>LET&apos;S STUDY</Text>
           <Ionicons name="arrow-forward" size={17} color="#FFFFFF" />
         </SpringPressable>
         </Animated.View>
@@ -219,8 +219,8 @@ function AnimatedFlame({ reduced }: { reduced: boolean }) {
         <Animated.View style={[s.flameBody, s.flameInner, { transform: [{ rotate: "35deg" }, { scaleY: flameScale }] }]} />
         <View style={[s.flameBody, s.flameCore]} />
       </Animated.View>
-      <Animated.View style={[s.ember, { left: 18, top: 51, opacity: emberA.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: emberA.interpolate({ inputRange: [0, 1], outputRange: [4, -34] }), translateX: emberA.interpolate({ inputRange: [0, 1], outputRange: [0, -9] }), scale: emberA.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.15] }) }] }]} />
-      <Animated.View style={[s.emberSmall, { right: 18, top: 59, opacity: emberB.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: emberB.interpolate({ inputRange: [0, 1], outputRange: [3, -39] }), translateX: emberB.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }), scale: emberB.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.2] }) }] }]} />
+      <Animated.View style={[s.ember, { left: 18, top: 51, opacity: emberA.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: emberA.interpolate({ inputRange: [0, 1], outputRange: [4, -34] }) }, { translateX: emberA.interpolate({ inputRange: [0, 1], outputRange: [0, -9] }) }, { scale: emberA.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1.15] }) }] }]} />
+      <Animated.View style={[s.emberSmall, { right: 18, top: 59, opacity: emberB.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 1, 0] }), transform: [{ translateY: emberB.interpolate({ inputRange: [0, 1], outputRange: [3, -39] }) }, { translateX: emberB.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }) }, { scale: emberB.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1.2] }) }] }]} />
     </View>
   );
 }

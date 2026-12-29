@@ -74,8 +74,8 @@ Deno.serve(async (req) => {
   form.set("subscription_data[metadata][user_id]", user.id);
   form.set("subscription_data[metadata][plan]", requestedPlan);
   form.set("subscription_data[metadata][product]", "snapstudy");
-  form.set("success_url", `${appUrl}/plus?plus=success`);
-  form.set("cancel_url", `${appUrl}/plus?plus=cancelled`);
+  form.set("success_url", `${appUrl}/plus?plus=success&plan=${encodeURIComponent(requestedPlan)}`);
+  form.set("cancel_url", `${appUrl}/plus?plus=cancelled&plan=${encodeURIComponent(requestedPlan)}`);
   if (user.email) form.set("customer_email", user.email);
 
   const stripeResponse = await fetch("https://api.stripe.com/v1/checkout/sessions", {
