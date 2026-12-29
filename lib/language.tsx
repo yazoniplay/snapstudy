@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { supabase } from "./supabase";
 
 export type AppLanguage = "en" | "sv" | "ar" | "es" | "fr" | "de" | "pt" | "hi" | "zh" | "ja" | "tr";
 const dictionaries = {
@@ -88,7 +89,29 @@ export function LanguageProvider({children}:{children:React.ReactNode}) {
  const languageRef=useRef<AppLanguage>(language);languageRef.current=language;
  useEffect(()=>{const alertAny=Alert as any;const original=alertAny.alert;alertAny.alert=(title:string,message?:string,buttons?:any[],options?:any)=>original(translateUiText(title,languageRef.current),message?translateUiText(message,languageRef.current):message,buttons?.map(button=>({...button,text:button.text?translateUiText(button.text,languageRef.current):button.text})),options);return()=>{alertAny.alert=original;};},[]);
 
- useEffect(()=>{AsyncStorage.getItem("snapstudy:language").then(value=>{if(["en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"].includes(value||""))setLanguageState(value as AppLanguage)}).catch(()=>{});},[]);
+ useEffect(()=>{
+  let active=true;
+  async function restoreLanguage(){
+   try{
+    const local=await AsyncStorage.getItem("snapstudy:language");
+    if(!active)return;
+    const supported:AppLanguage[]=["en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"];
+    if(supported.includes(local as AppLanguage))setLanguageState(local as AppLanguage);
+    const {data}=await supabase.auth.getSession();
+    if(!active)return;
+    const metadata=data.session?.user.user_metadata||{};
+    const remote=metadata.app_language||metadata.language;
+    if(supported.includes(remote as AppLanguage)){
+     setLanguageState(remote as AppLanguage);
+     await AsyncStorage.setItem("snapstudy:language",remote as AppLanguage).catch(()=>{});
+    }
+   }catch{
+    // Keep the locally cached language when session or storage is unavailable.
+   }
+  }
+  void restoreLanguage();
+  return()=>{active=false;};
+ },[]);
  const setLanguage=(next:AppLanguage)=>{setLanguageState(next);AsyncStorage.setItem("snapstudy:language",next).catch(()=>{});};
  const value=useMemo(()=>({language,setLanguage,t:(key:TranslationKey)=>((dictionaries as any)[language]?.[key]||(extraDictionaries[language] as any)?.[key]||dictionaries.en[key])}),[language]);
  return <Context.Provider value={value}>{children}</Context.Provider>;
