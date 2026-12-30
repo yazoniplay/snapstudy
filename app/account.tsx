@@ -14,6 +14,7 @@ import SpringPressable from "../components/SpringPressable";
 import StreakCard from "../components/StreakCard";
 import { springTo } from "../lib/motion";
 import { useSoundEnabled } from "../lib/sounds";
+import { useReminders } from "../lib/reminders";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { countWords, countUsernameCharacters, MAX_PROFILE_BIO_LENGTH, MAX_PROFILE_BIO_WORDS, MAX_USERNAME_GRAPHEMES, normalizeUsername } from "../lib/input-validation";
@@ -45,6 +46,7 @@ export default function Account() {
   const [avatarEffect,setAvatarEffect]=useState("glow");
   const [handle, setHandle] = useState("");
   const [soundOn, setSoundOn] = useSoundEnabled();
+  const reminders = useReminders(language);
   const [leaderboardOptIn,setLeaderboardOptIn]=useState(false);
   const [showNameAvatar,setShowNameAvatar]=useState(false);
   const [showStreakXp,setShowStreakXp]=useState(false);
@@ -344,6 +346,9 @@ export default function Account() {
           <SwitchRow label="Show my display name and avatar" value={showNameAvatar} onValueChange={next=>saveLeaderboardVisibility(next,showStreakXp)}/>
           <SwitchRow label="Show my streak and XP" value={showStreakXp} onValueChange={next=>saveLeaderboardVisibility(showNameAvatar,next)}/>
         </SettingsGroup>
+        {reminders.supported && <SettingsGroup title="Reminders" footer={reminders.blocked ? "Notifications are blocked. Allow them for SnapStudy in your phone's settings." : "One notification at 19:00 on days you haven't studied yet."}>
+          <SwitchRow label="Streak reminders" value={reminders.on} onValueChange={reminders.change}/>
+        </SettingsGroup>}
         <SettingsGroup title="Feedback" footer="Short sounds for flashcards, quizzes and streaks. They follow your phone's silent switch.">
           <SwitchRow label="Sound effects" value={soundOn} onValueChange={setSoundOn}/>
         </SettingsGroup>

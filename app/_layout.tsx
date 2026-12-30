@@ -17,10 +17,12 @@ import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state"
 import { subscribeMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 import KeyboardLift from "../components/KeyboardLift";
 import ConnectivityNotice from "../components/ConnectivityNotice";
+import { useReminderSync } from "../lib/reminders";
 
 function AppStack() {
   const { mode, colors, setMode, setAccentColor, setFontScale, preferencesReady } = useTheme();
   const { language, setLanguage } = useLanguage();
+  useReminderSync(language);
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();

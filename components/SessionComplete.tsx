@@ -4,6 +4,8 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
 import StreakCard from "./StreakCard";
+import { useReminders } from "../lib/reminders";
+import { useLanguage } from "../lib/language";
 import { getStreak, loadGamification, type GamificationState } from "../lib/gamification";
 import { springTo, useReducedMotion } from "../lib/motion";
 import { useTheme } from "../lib/theme";
@@ -23,6 +25,8 @@ type Props = {
 export default function SessionComplete({ title, result, summary, xp, onDone, onAgain, againLabel }: Props) {
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
+  const { language } = useLanguage();
+  const reminders = useReminders(language);
   const [state, setState] = useState<GamificationState | null>(null);
   const enter = useRef(new Animated.Value(reduced ? 1 : 0)).current;
 
@@ -54,6 +58,12 @@ export default function SessionComplete({ title, result, summary, xp, onDone, on
 
       {extended && <Text style={[s.streakLine, { color: c.text }]}>{streak.current === 1 ? "Streak started. Come back tomorrow." : `${streak.current} day streak. Nice work.`}</Text>}
       <StreakCard state={state ?? undefined} />
+
+      {reminders.supported && !reminders.on && (
+        <SpringPressable accessibilityRole="button" accessibilityLabel="Remind me to keep my streak" onPress={() => reminders.change(true)} style={[s.secondary, { borderColor: c.accent }]}>
+          <Text style={[s.secondaryText, { color: c.text }]}>{reminders.blocked ? "Allow notifications in phone settings" : "Remind me at 19:00"}</Text>
+        </SpringPressable>
+      )}
 
       <SpringPressable accessibilityRole="button" accessibilityLabel="Finish studying" onPress={onDone} style={[s.primary, { backgroundColor: c.accent }]}>
         <Text style={[s.primaryText, { color: c.onAccent }]}>Done</Text>
