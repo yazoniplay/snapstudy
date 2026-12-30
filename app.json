@@ -33,7 +33,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/icon.png",
+          "image": "./assets/logo.png",
           "imageWidth": 112,
           "backgroundColor": "#F8F5FF"
         }
@@ -48,7 +48,8 @@
     ],
     "web": {
       "output": "single",
-      "bundler": "metro"
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
     },
     "experiments": {
       "baseUrl": "/snapstudy"
@@ -56,8 +57,8 @@
     "android": {
       "package": "com.yazoniplay.snapstudy",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#7C5CFF"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1C6FF0"
       },
       "softwareKeyboardLayoutMode": "resize"
     },
