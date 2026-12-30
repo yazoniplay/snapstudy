@@ -1,5 +1,5 @@
 jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));
-import { canUseFreeze, flameTier, msUntilMidnight, nextMilestone, timeLeftLabel, weekStrip } from "../../lib/streak-view";
+import { flameTier, msUntilMidnight, nextMilestone, timeLeftLabel, weekStrip } from "../../lib/streak-view";
 import { EMPTY_GAMIFICATION, type GamificationState } from "../../lib/gamification";
 
 // 2026-12-16 is a Wednesday.
@@ -55,15 +55,5 @@ describe("time left", () => {
 describe("flameTier", () => {
   it("warms up with the streak", () => {
     expect([0, 1, 2, 3, 6, 7, 29, 30].map(flameTier)).toEqual([0, 1, 1, 2, 2, 3, 3, 4]);
-  });
-});
-
-describe("canUseFreeze", () => {
-  it("needs a freeze, a done today, a missed yesterday and an active day before", () => {
-    const state = stateWith(["2026-12-14", "2026-12-16"], { streakFreezes: 1 });
-    expect(canUseFreeze(state, TODAY)).toBe(true);
-    expect(canUseFreeze({ ...state, streakFreezes: 0 }, TODAY)).toBe(false);
-    expect(canUseFreeze(stateWith(["2026-12-15", "2026-12-16"], { streakFreezes: 1 }), TODAY)).toBe(false);
-    expect(canUseFreeze(stateWith(["2026-12-14"], { streakFreezes: 1 }), TODAY)).toBe(false);
   });
 });

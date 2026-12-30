@@ -6,7 +6,7 @@ jest.mock("../../lib/cloud-study-data", () => ({
 import {
   ACHIEVEMENTS,
   EMPTY_GAMIFICATION,
-  applyStreakFreeze,
+  autoFreeze,
   awardXP,
   getDailyQuestProgress,
   getStreak,
@@ -237,21 +237,24 @@ describe("gamification progress and persistence", () => {
     }));
   });
 
-  test("uses a freeze only when today and the day before yesterday are active", async () => {
-    const state = {
-      ...stateWith([
-        { id: "today", xp: 5, kind: "card" as const, title: "Card", date: dateOffset(0) },
-        { id: "two-days-ago", xp: 5, kind: "card" as const, title: "Card", date: dateOffset(-2) },
-      ]),
-      streakFreezes: 1,
-    };
-    loadMock.mockResolvedValue(state);
+  const studied = (...offsets: number[]) => stateWith(offsets.map(n => ({ id: "card:" + n, xp: 5, kind: "card" as const, title: "Card", date: dateOffset(n) })));
 
-    const result = await applyStreakFreeze();
-
-    expect(result.used).toBe(true);
-    expect(result.state.streakFreezes).toBe(0);
-    expect(result.state.streakFreezeDates).toContain(dateOffset(-1));
-    expect(saveMock).toHaveBeenCalled();
+  test("covers a missed day without the student doing anything", () => {
+    const result = autoFreeze({ ...studied(-2), streakFreezes: 1 });
+    expect(result.streakFreezes).toBe(0);
+    expect(result.streakFreezeDates).toEqual([dateOffset(-1)]);
   });
+
+  test("keeps the freezes when the gap is too long to save", () => {
+    const state = { ...studied(-4), streakFreezes: 2 };
+    expect(autoFreeze(state)).toBe(state);
+  });
+
+  test("does not spend a freeze twice or when nothing was missed", () => {
+    const once = autoFreeze({ ...studied(-2), streakFreezes: 2 });
+    expect(autoFreeze(once)).toBe(once);
+    const current = { ...studied(-1), streakFreezes: 1 };
+    expect(autoFreeze(current)).toBe(current);
+  });
+
 });

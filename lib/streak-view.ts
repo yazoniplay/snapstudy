@@ -57,9 +57,3 @@ export function flameTier(days: number): 0 | 1 | 2 | 3 | 4 {
   if (days >= 3) return 2;
   return days >= 1 ? 1 : 0;
 }
-
-/** A freeze can protect yesterday only when today is done, yesterday was missed and the day before was active. */
-export function canUseFreeze(state: GamificationState, today = localDate()) {
-  const active = new Set(getActivityDays(state));
-  return state.streakFreezes > 0 && active.has(today) && !active.has(shift(today, -1)) && active.has(shift(today, -2));
-}

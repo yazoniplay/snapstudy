@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
-import { applyStreakFreeze, getActivityDays, getStreak, loadGamification, localDate, type GamificationState } from "../lib/gamification";
+import { getActivityDays, getStreak, loadGamification, localDate, type GamificationState } from "../lib/gamification";
 import { springTo, useReducedMotion } from "../lib/motion";
-import { canUseFreeze, msUntilMidnight, nextMilestone, timeLeftLabel, weekStrip, type DayStatus } from "../lib/streak-view";
+import { msUntilMidnight, nextMilestone, timeLeftLabel, weekStrip, type DayStatus } from "../lib/streak-view";
 import { useTheme } from "../lib/theme";
 
 const ORANGE = "#FF9600";
@@ -16,14 +16,12 @@ const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 type Props = {
   state?: GamificationState;
-  onChange?: (state: GamificationState) => void;
 };
 
-export default function StreakCard({ state: provided, onChange }: Props) {
+export default function StreakCard({ state: provided }: Props) {
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
   const [loaded, setLoaded] = useState<GamificationState | null>(null);
-  const [notice, setNotice] = useState("");
   const [now, setNow] = useState(() => new Date());
   const state = provided ?? loaded;
 
@@ -45,7 +43,6 @@ export default function StreakCard({ state: provided, onChange }: Props) {
   const current = streak?.current ?? 0;
   const doneToday = !!streak?.activeToday;
   const milestone = nextMilestone(current);
-  const freezeReady = !!state && canUseFreeze(state, today);
 
   const flameScale = useRef(new Animated.Value(reduced ? 1 : 0.72)).current;
   const flameGlow = useRef(new Animated.Value(0)).current;
@@ -85,12 +82,6 @@ export default function StreakCard({ state: provided, onChange }: Props) {
     const startIdle = setTimeout(() => { idle.start(); glow.start(); }, 1450);
     return () => { clearTimeout(startIdle); entrance.stop(); idle.stop(); glow.stop(); };
   }, [current, flameGlow, flameScale, numberReveal, labelReveal, buttonReveal, reduced]);
-
-  const protectYesterday = useCallback(async () => {
-    const result = await applyStreakFreeze();
-    setNotice(result.message);
-    if (result.used) { setLoaded(result.state); onChange?.(result.state); }
-  }, [onChange]);
 
   if (!state || !streak) {
     return <View style={[s.card, { backgroundColor: c.surface, borderColor: c.border, minHeight: 250 }]} accessibilityLabel="Loading streak" />;
@@ -167,13 +158,8 @@ export default function StreakCard({ state: provided, onChange }: Props) {
         <View style={s.freezeIcon}><Ionicons name="snow" size={19} color={BLUE} /></View>
         <View style={s.freezeCopy}>
           <Text style={[s.freezeTitle, { color: c.text }]}>{state.streakFreezes} STREAK {state.streakFreezes === 1 ? "FREEZE" : "FREEZES"}</Text>
-          <Text style={[s.freezeDetail, { color: c.muted }]}>{notice || (freezeReady ? "Use one to protect your streak." : "A freeze protects one missed day.")}</Text>
+          <Text style={[s.freezeDetail, { color: c.muted }]}>Used for you when you miss a day.</Text>
         </View>
-        {freezeReady && (
-          <SpringPressable accessibilityRole="button" accessibilityLabel="Use streak freeze" onPress={protectYesterday} style={s.freezeButton}>
-            <Text style={s.freezeButtonText}>USE</Text>
-          </SpringPressable>
-        )}
       </View>
     </View>
   );
@@ -302,6 +288,4 @@ const s = StyleSheet.create({
   freezeCopy: { flex: 1, gap: 2 },
   freezeTitle: { fontSize: 11, fontWeight: "900", letterSpacing: 0.25 },
   freezeDetail: { fontSize: 10, lineHeight: 14, fontWeight: "600" },
-  freezeButton: { backgroundColor: "#DDF3FF", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10 },
-  freezeButtonText: { color: "#0876A8", fontSize: 11, fontWeight: "900" },
 });

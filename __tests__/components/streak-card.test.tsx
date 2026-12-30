@@ -38,13 +38,10 @@ describe("StreakCard", () => {
     expect(screen.queryByRole("button", { name: "Start studying" })).toBeNull();
   });
 
-  it("offers a freeze only when yesterday was missed after studying today", () => {
-    wrap(make([0, 2, 3], 1));
-    expect(screen.getByRole("button", { name: "Use streak freeze" })).toBeTruthy();
+  it("shows how many freezes are left without asking the student to use one", () => {
+    wrap(make([0, 1], 2));
+    expect(screen.getByText("2 STREAK FREEZES")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /freeze/i })).toBeNull();
   });
 
-  it("hides the freeze action when there is nothing to protect", () => {
-    wrap(make([0, 1], 1));
-    expect(screen.queryByRole("button", { name: "Use streak freeze" })).toBeNull();
-  });
 });

@@ -77,9 +77,27 @@ export const ACHIEVEMENTS = [
   { id: "level-10", title: "Elite Learner", description: "Reach level 10", icon: "💎", xp: 400, test: (s: GamificationState) => getLevel(s.totalXp).level >= 10 },
 ] as const;
 
+/**
+ * Spend freezes on missed days without being asked. Only when the freezes cover the whole gap since the last
+ * studied day, so none are wasted on a streak that is already lost. Pure: the result is saved with the next write.
+ */
+export function autoFreeze(state: GamificationState, today = localDate()): GamificationState {
+  const covered = [...getActivityDays(state), ...(state.streakFreezeDates || [])].filter(date => date < today).sort();
+  const last = covered[covered.length - 1];
+  if (!last || state.streakFreezes < 1) return state;
+  const missed: string[] = [];
+  for (let date = shiftDate(last, 1); date < today && missed.length <= state.streakFreezes; date = shiftDate(date, 1)) missed.push(date);
+  if (!missed.length || missed.length > state.streakFreezes) return state;
+  return {
+    ...state,
+    streakFreezes: state.streakFreezes - missed.length,
+    streakFreezeDates: [...new Set([...(state.streakFreezeDates || []), ...missed])],
+    events: [...missed.map(date => ({ id: "streak-freeze:" + date, xp: 0, kind: "achievement" as XPKind, title: "Streak freeze used", date: today })), ...state.events],
+  };
+}
 export async function loadGamification(): Promise<GamificationState> {
   const value = await loadStudyData<GamificationState>(KEY, EMPTY_GAMIFICATION);
-  return { ...EMPTY_GAMIFICATION, ...value, stats: { ...EMPTY_GAMIFICATION.stats, ...(value?.stats || {}) }, events: Array.isArray(value?.events) ? value.events : [], achievements: Array.isArray(value?.achievements) ? value.achievements : [], streakFreezes: value?.streakFreezes===undefined?(Array.isArray(value?.achievements)&&value.achievements.includes("streak-7")?1:0):Math.max(0,Number(value.streakFreezes)||0), streakFreezeDates: Array.isArray(value?.streakFreezeDates) ? value.streakFreezeDates : [] };
+  return autoFreeze({ ...EMPTY_GAMIFICATION, ...value, stats: { ...EMPTY_GAMIFICATION.stats, ...(value?.stats || {}) }, events: Array.isArray(value?.events) ? value.events : [], achievements: Array.isArray(value?.achievements) ? value.achievements : [], streakFreezes: value?.streakFreezes===undefined?(Array.isArray(value?.achievements)&&value.achievements.includes("streak-7")?1:0):Math.max(0,Number(value.streakFreezes)||0), streakFreezeDates: Array.isArray(value?.streakFreezeDates) ? value.streakFreezeDates : [] });
 }
 export function getLevel(totalXp: number) {
   const xp = Math.max(0, Math.floor(totalXp || 0));
@@ -152,14 +170,4 @@ export function getWeeklyQuestProgress(state:GamificationState){
   {id:"weekly-focus",title:"Complete 120 focus minutes",progress:events.filter(e=>e.kind==="focus").reduce((n,e)=>n+(Number(e.title.match(/(\d+)-minute/)?.[1])||25),0),goal:120,xp:180},
   {id:"weekly-days",title:"Study on 5 different days",progress:new Set(events.map(e=>e.date)).size,goal:5,xp:200},
  ].map(q=>({...q,progress:Math.min(q.goal,q.progress),completed:q.progress>=q.goal}));
-}
-export async function applyStreakFreeze():Promise<{state:GamificationState;used:boolean;message:string}>{
- const state=await loadGamification(),today=localDate(),yesterday=shiftDate(today,-1),before=shiftDate(today,-2),active=new Set(getActivityDays(state));
- if(state.streakFreezes<1)return{state,used:false,message:"You don't have a streak freeze available yet."};
- if(!active.has(today))return{state,used:false,message:"Study today first, then you can protect yesterday."};
- if(active.has(yesterday))return{state,used:false,message:"Yesterday already counts toward your streak."};
- if(!active.has(before))return{state,used:false,message:"A freeze can protect one missed day in an active streak."};
- state.streakFreezes-=1;state.streakFreezeDates=[...new Set([...state.streakFreezeDates,yesterday])];
- state.events.unshift({id:"streak-freeze:"+yesterday,xp:0,kind:"achievement",title:"Streak freeze used",date:today});
- await saveStudyData(KEY,state);return{state,used:true,message:"Yesterday is protected. Your streak stays alive!"};
 }
