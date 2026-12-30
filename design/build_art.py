@@ -32,21 +32,10 @@ flame_layers("unlit", ((0, "#C3CFDB"), (1, "#8C9DB0")), ((0, "#E1E8F0"), (1, "#B
 
 render(svg('<circle cx="256" cy="256" r="256" fill="url(#g)"/>', defs='<radialGradient id="g"><stop offset="0" stop-color="#8FE6FF" stop-opacity=".85"/><stop offset=".55" stop-color="#35AEFF" stop-opacity=".28"/><stop offset=".9" stop-color="#35AEFF" stop-opacity="0"/><stop offset="1" stop-color="#35AEFF" stop-opacity="0"/></radialGradient>'), "assets/streak/glow.png", 384)
 
-# Small single-file flame for chips and day markers.
-def small(prefix, outer, inner):
-    render(svg(f'<path d="{OUTER}" fill="url(#o)"/><path d="{INNER}" fill="url(#i)"/>', defs=grad("o", *outer) + grad("i", *inner)), f"assets/streak/{prefix}.png", 144)
-
-small("flame-small", ((0, "#62D6FF"), (1, "#1553D6")), ((0, "#FFFFFF"), (1, "#8FE3FF")))
-small("flame-small-unlit", ((0, "#C3CFDB"), (1, "#8C9DB0")), ((0, "#FFFFFF"), (1, "#D5DEE8")))
-
 # Day markers for the week strip.
 def day(name, body, defs=""):
     render(svg(body, defs=defs), f"assets/streak/{name}.png", 120)
 
-day("day-done",
-    '<circle cx="256" cy="256" r="240" fill="url(#d)"/>'
-    f'<g transform="translate(96 82) scale(.625)"><path d="{OUTER}" fill="#fff"/><path d="{INNER}" fill="#59CBFA"/></g>',
-    grad("d", (0, "#3FC0FF"), (1, "#1553D6")))
 arms = "".join(f'<g transform="rotate({a} 256 256)"><path d="M256 256V112M256 162l-42-40M256 162l42-40"/></g>' for a in range(0, 360, 60))
 day("day-frozen",
     '<circle cx="256" cy="256" r="240" fill="url(#f)"/>'

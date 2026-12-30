@@ -12,7 +12,6 @@ import { useTheme } from "../lib/theme";
 
 const BLUE = "#1C8FF5";
 const NIGHT = "#0B2A5B";
-const DAY_DONE = require("../assets/streak/day-done.png");
 const DAY_FROZEN = require("../assets/streak/day-frozen.png");
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
@@ -164,11 +163,11 @@ function DayDot({ status, label, reduced, delay }: { status: DayStatus; label: s
   return (
     <View style={s.dayCol} accessible accessibilityLabel={`${label}, ${spoken}`}>
       <Animated.View style={[s.dayCircle, {
-        backgroundColor: done ? BLUE : frozen ? BLUE : status === "today" ? "#1C8FF522" : c.input,
+        backgroundColor: done ? "#1C8FF533" : frozen ? BLUE : status === "today" ? "#1C8FF522" : c.input,
         borderColor: done ? BLUE : frozen ? BLUE : status === "today" ? BLUE : c.border,
         transform: [{ scale }],
       }]}>
-        {done && <Image source={DAY_DONE} style={s.dayArt} />}
+        {done && <StreakFlame size={28} lit compact />}
         {frozen && <Image source={DAY_FROZEN} style={s.dayArt} />}
         {status === "today" && <View style={s.todayDot} />}
         {status === "missed" && <Ionicons name="close" size={14} color={c.subtle} />}

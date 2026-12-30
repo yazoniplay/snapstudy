@@ -9,7 +9,12 @@ const ART = {
 const GLOW = require("../assets/streak/glow.png");
 const EMBERS = [{ x: -0.3, delay: 0, size: 0.055 }, { x: 0.28, delay: 520, size: 0.04 }, { x: -0.08, delay: 980, size: 0.032 }];
 
-type Props = { size?: number; lit: boolean };
+type Props = {
+  size?: number;
+  lit: boolean;
+  /** Inline use in chips and the week strip: the flame still burns, without glow, sparks or entrance. */
+  compact?: boolean;
+};
 
 function wave(value: Animated.Value, duration: number) {
   const to = (toValue: number) => Animated.timing(value, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
@@ -20,30 +25,30 @@ function wave(value: Animated.Value, duration: number) {
  * The streak flame. Three art layers move at different speeds, so it burns instead of just pulsing.
  * Each layer scales from the flame's base. Unlit and reduced-motion flames stay still.
  */
-export default function StreakFlame({ size = 112, lit }: Props) {
+export default function StreakFlame({ size = 112, lit, compact = false }: Props) {
   const reduced = useReducedMotion();
-  const enter = useRef(new Animated.Value(reduced ? 1 : 0)).current;
+  const enter = useRef(new Animated.Value(reduced || compact ? 1 : 0)).current;
   const layers = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
   const embers = useRef(EMBERS.map(() => new Animated.Value(0))).current;
   const alive = lit && !reduced;
 
   useEffect(() => {
-    if (reduced) { enter.setValue(1); return; }
+    if (reduced || compact) { enter.setValue(1); return; }
     enter.setValue(0);
     springTo(enter, 1, "bouncy").start();
-  }, [enter, reduced, lit]);
+  }, [enter, reduced, lit, compact]);
 
   useEffect(() => {
     if (!alive) { layers.forEach(value => value.setValue(0)); embers.forEach(value => value.setValue(0)); return; }
     const loops = [wave(layers[0], 900), wave(layers[1], 560), wave(layers[2], 390)];
-    const sparks = embers.map((value, index) => Animated.loop(Animated.sequence([
+    const sparks = (compact ? [] : embers).map((value, index) => Animated.loop(Animated.sequence([
       Animated.delay(EMBERS[index].delay),
       Animated.timing(value, { toValue: 1, duration: 1300, easing: Easing.out(Easing.quad), useNativeDriver: true }),
       Animated.timing(value, { toValue: 0, duration: 0, useNativeDriver: true }),
     ])));
     [...loops, ...sparks].forEach(animation => animation.start());
     return () => [...loops, ...sparks].forEach(animation => animation.stop());
-  }, [alive, layers, embers]);
+  }, [alive, layers, embers, compact]);
 
   // Keep the base planted: after scaling, shift down by what the bottom edge would have moved.
   const burn = (value: Animated.Value, grow: number, lean: number) => {
@@ -55,7 +60,9 @@ export default function StreakFlame({ size = 112, lit }: Props) {
       { scaleX: value.interpolate({ inputRange: [0, 1], outputRange: [1, 1 - grow * 0.6] }) },
     ];
   };
-  const motions = [burn(layers[0], 0.045, size * 0.006), burn(layers[1], 0.1, size * 0.014), burn(layers[2], 0.14, size * 0.01)];
+  // Small flames need bigger movements to be visible at all.
+  const boost = compact ? 2 : 1;
+  const motions = [burn(layers[0], 0.045 * boost, size * 0.006 * boost), burn(layers[1], 0.1 * boost, size * 0.014 * boost), burn(layers[2], 0.14 * boost, size * 0.01 * boost)];
 
   return (
     <Animated.View
@@ -63,7 +70,7 @@ export default function StreakFlame({ size = 112, lit }: Props) {
       accessible
       accessibilityLabel={lit ? "Streak flame, burning" : "Streak flame, not lit"}
     >
-      {lit && (
+      {lit && !compact && (
         <Animated.Image
           source={GLOW}
           style={{ position: "absolute", left: -size * 0.3, top: -size * 0.22, width: size * 1.6, height: size * 1.6, opacity: layers[0].interpolate({ inputRange: [0, 1], outputRange: [0.55, 0.9] }) }}
@@ -74,7 +81,7 @@ export default function StreakFlame({ size = 112, lit }: Props) {
           <Image source={source} style={{ width: size, height: size }} />
         </Animated.View>
       ))}
-      {lit && embers.map((value, index) => (
+      {lit && !compact && embers.map((value, index) => (
         <View key={index} pointerEvents="none" style={{ position: "absolute", left: size * (0.5 + EMBERS[index].x), top: size * 0.42 }}>
           <Animated.View
             style={{

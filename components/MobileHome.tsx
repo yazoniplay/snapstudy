@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, type ReactNode } from "react";
-import { Animated, StyleSheet, View, Image } from "react-native";
+import StreakFlame from "./StreakFlame";
+import { Animated, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
@@ -137,7 +138,7 @@ function MobileHomeView(p: Props) {
               <Text style={[s.goalStatus, { color: c.muted }]}>{p.todaySessions >= goal ? w.reached : w.left(goal - p.todaySessions)}</Text>
             </View>
             <View style={[s.streakChip, { backgroundColor: c.accentSoft }]}>
-              <Image source={require("../assets/streak/flame-small.png")} style={{ width: 19, height: 19 }} />
+              <StreakFlame size={21} lit={p.streak > 0} compact />
               <Text style={[s.streakText, { color: c.text }]}>{w.streak(p.streak)}</Text>
             </View>
           </View>
