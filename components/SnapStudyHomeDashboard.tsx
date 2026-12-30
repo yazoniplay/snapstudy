@@ -403,7 +403,7 @@ export default function SnapStudyHomeDashboard({
             <Text style={s.goalStatus}>{todaySessions >= dailyGoal ? copy.done : dailyGoal - todaySessions + " " + copy.left}</Text>
             <View style={s.goalTrack}><View style={[s.goalFill, { width: percentWidth(Math.min(100, todaySessions / dailyGoal * 100)) }]} /></View>
             <View style={s.goalFooter}>
-              <View style={s.miniStat}><Ionicons name="flame-outline" size={15} color="#E99A52" /><Text style={s.miniStatText}>{streak} {copy.streak}</Text></View>
+              <View style={s.miniStat}><Image source={require("../assets/streak/flame-small.png")} style={{ width: 18, height: 18 }} /><Text style={s.miniStatText}>{streak} {copy.streak}</Text></View>
               <View style={s.miniStat}><Ionicons name="flash-outline" size={15} color={c.accent} /><Text style={s.miniStatText}>{copy.level} {level.level} · {rank.title}</Text></View>
             </View>
           </View></GlassSurface>

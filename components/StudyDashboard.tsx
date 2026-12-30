@@ -1,7 +1,7 @@
 import { LocalizedText as Text } from "./LocalizedText";
 import { useStudyStreak } from "../lib/use-study-streak";
 import { useEffect, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet, View, Image } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme, type ThemeColors } from "../lib/theme";
@@ -40,7 +40,7 @@ export default function StudyDashboard() {
   return <GlassSurface style={s.card} intensity={24} radius={22}>
     <View style={s.header}>
       <View style={{flex:1}}><Text style={s.kicker}>{sv?"DEN HÄR VECKAN":ar?"هذا الأسبوع":"YOUR WEEK"}</Text><Text style={s.title}>{sv?"Dina studiepass":ar?"جلسات الدراسة":"Study activity"}</Text></View>
-      <View style={s.streak}><Ionicons name="flame" size={15} color="#F59E65"/><Text style={s.streakNumber}>{streak}</Text><Text style={s.streakText}>{sv?"dagar":ar?"أيام":"day streak"}</Text></View>
+      <View style={s.streak}><Image source={require("../assets/streak/flame-small.png")} style={{ width: 18, height: 18 }} /><Text style={s.streakNumber}>{streak}</Text><Text style={s.streakText}>{sv?"dagar":ar?"أيام":"day streak"}</Text></View>
     </View>
     <View style={s.chart}>{days.map(day=><View key={day.key} style={s.barCol}><View style={s.barTrack}><View style={[s.bar,{height:Math.max(day.count?12:4,day.count/max*62),backgroundColor:day.today?c.accent:day.count?c.accent+"99":c.border}]} /></View><Text style={[s.dayLabel,day.today&&s.dayToday]}>{day.label}</Text></View>)}</View>
     <View style={s.footer}><View><Text style={s.goalCount}>{todayCount}<Text style={s.goalSlash}> / {goal}</Text></Text><Text style={s.goalCaption}>{sv?"pass idag":ar?"جلسات اليوم":"sessions today"}</Text></View><View style={s.goalRight}><View style={s.goalTrack}><View style={[s.goalFill,{width:percentWidth(Math.min(100,todayCount/goal*100))}]}/></View><Text style={s.goalHint}>{todayCount>=goal?(sv?"Dagens mål klart!":ar?"تم إنجاز هدف اليوم!":"Daily goal reached!"):((goal-todayCount)+" "+(sv?"kvar till målet":ar?"متبقي لتحقيق الهدف":"to your daily goal"))}</Text></View></View>

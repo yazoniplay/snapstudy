@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useLanguage } from "../lib/language";
 import { useTheme } from "../lib/theme";
+import StreakFlame from "./StreakFlame";
 import { subscribeStreakMilestones, type StreakMilestoneNotice } from "../lib/gamification";
 
 const PARTICLES = [
@@ -112,15 +113,15 @@ export default function StreakMilestoneSplash() {
         ],
       }]}>
         <View style={styles.topPill}>
-          <Ionicons name="sparkles" size={13} color="#FFE39A" />
+          <Ionicons name="sparkles" size={13} color="#BDEBFF" />
           <Text style={styles.eyebrow}>{title}</Text>
-          <Ionicons name="sparkles" size={13} color="#FFE39A" />
+          <Ionicons name="sparkles" size={13} color="#BDEBFF" />
         </View>
         <Animated.View style={[styles.emblemWrap, {
           transform: [{ scale: burst.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0.45, 1.18, 1] }) }],
         }]}>
           <View style={styles.emblemGlow} />
-          <Text style={styles.emblem}>{notice.icon}</Text>
+          <StreakFlame size={104} lit />
         </Animated.View>
         <Text style={styles.milestone}>{notice.title}</Text>
         <Text style={styles.days}>{notice.days}</Text>
@@ -150,25 +151,24 @@ function makeStyles(c: any) {
       overflow: "hidden",
     },
     particleField: { position: "absolute", left: "50%", top: "50%", width: 1, height: 1, alignItems: "center", justifyContent: "center" },
-    particle: { position: "absolute", backgroundColor: "#FFE39A", shadowColor: "#FFD36A", shadowOpacity: 0.9, shadowRadius: 10 },
-    ring: { position: "absolute", width: 180, height: 180, borderRadius: 90, borderWidth: 2, borderColor: "#F6B84A" },
+    particle: { position: "absolute", backgroundColor: "#BDEBFF", shadowColor: "#6FD0FF", shadowOpacity: 0.9, shadowRadius: 10 },
+    ring: { position: "absolute", width: 180, height: 180, borderRadius: 90, borderWidth: 2, borderColor: "#2493F5" },
     card: {
       width: "100%", maxWidth: 390, alignItems: "center", paddingHorizontal: 25, paddingTop: 28, paddingBottom: 25,
-      borderRadius: 30, borderWidth: 1, borderColor: "#D6A64B88", backgroundColor: "#101D31",
-      shadowColor: "#E5A83C", shadowOpacity: 0.22, shadowRadius: 34, shadowOffset: { width: 0, height: 12 }, elevation: 22,
+      borderRadius: 30, borderWidth: 1, borderColor: "#2493F588", backgroundColor: "#101D31",
+      shadowColor: "#2493F5", shadowOpacity: 0.22, shadowRadius: 34, shadowOffset: { width: 0, height: 12 }, elevation: 22,
     },
-    topPill: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, borderWidth: 1, borderColor: "#F4C86A55", backgroundColor: "#E9AD3A20", paddingHorizontal: 13, paddingVertical: 8 },
-    eyebrow: { color: "#FFE39A", fontSize: 10, fontWeight: "900", letterSpacing: 1.6 },
-    emblemWrap: { width: 126, height: 126, borderRadius: 63, alignItems: "center", justifyContent: "center", marginTop: 26, marginBottom: 16, backgroundColor: "#E9A83A18", borderWidth: 1, borderColor: "#F7C75D66" },
-    emblemGlow: { position: "absolute", width: 100, height: 100, borderRadius: 50, backgroundColor: "#F7B94218" },
-    emblem: { fontSize: 68, textAlign: "center" },
-    milestone: { color: "#FFF4D8", fontSize: 24, fontWeight: "900", textAlign: "center", letterSpacing: -0.5 },
-    days: { color: "#FFD36A", fontSize: 72, fontWeight: "900", lineHeight: 82, marginTop: 7, fontVariant: ["tabular-nums"] },
-    dayLabel: { color: "#F6DCA5", fontSize: 11, fontWeight: "900", letterSpacing: 2.2, marginTop: -1 },
+    topPill: { flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 999, borderWidth: 1, borderColor: "#6FD0FF55", backgroundColor: "#2493F520", paddingHorizontal: 13, paddingVertical: 8 },
+    eyebrow: { color: "#BDEBFF", fontSize: 10, fontWeight: "900", letterSpacing: 1.6 },
+    emblemWrap: { width: 126, height: 126, borderRadius: 63, alignItems: "center", justifyContent: "center", marginTop: 26, marginBottom: 16, backgroundColor: "#2493F518", borderWidth: 1, borderColor: "#6FD0FF66" },
+    emblemGlow: { position: "absolute", width: 100, height: 100, borderRadius: 50, backgroundColor: "#35AEFF18" },
+    milestone: { color: "#EAF7FF", fontSize: 24, fontWeight: "900", textAlign: "center", letterSpacing: -0.5 },
+    days: { color: "#6FD0FF", fontSize: 72, fontWeight: "900", lineHeight: 82, marginTop: 7, fontVariant: ["tabular-nums"] },
+    dayLabel: { color: "#A8DCFF", fontSize: 11, fontWeight: "900", letterSpacing: 2.2, marginTop: -1 },
     description: { color: "#C9D3E1", fontSize: 13, lineHeight: 20, textAlign: "center", marginTop: 15, maxWidth: 285 },
     divider: { width: "100%", height: 1, backgroundColor: "#FFFFFF20", marginTop: 22, marginBottom: 14 },
     subtitle: { color: "#AEBBCD", fontSize: 12, textAlign: "center", lineHeight: 18 },
-    button: { minHeight: 49, width: "100%", marginTop: 22, borderRadius: 15, backgroundColor: "#FFD36A", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
+    button: { minHeight: 49, width: "100%", marginTop: 22, borderRadius: 15, backgroundColor: "#6FD0FF", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
     buttonText: { color: "#082033", fontSize: 12, fontWeight: "900", letterSpacing: 1.2 },
   });
 }
