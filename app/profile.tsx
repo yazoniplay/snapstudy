@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import ConfirmActionModal from "../components/ConfirmActionModal";
+import PlusUpsell from "../components/PlusUpsell";
 
 type PublicProfile = { id:string; username:string|null; display_name:string|null; avatar_url:string|null; profile_about:string|null; profile_status:string|null };
 type Friendship = { id:string; user_a:string; user_b:string; requested_by:string; status:"pending"|"accepted"|"declined" };
@@ -95,7 +96,7 @@ export default function StudentProfile() {
       </View>
       <View style={s.bioCard}><View style={s.sectionHeading}><Ionicons name="person-circle-outline" size={19} color={c.accent}/><Text style={s.sectionTitle}>About me</Text></View><Text style={s.bio}>{person.profile_about?.trim()||"This student hasn’t added a bio yet."}</Text></View>
     </>}
-  </ScrollView><ConfirmActionModal visible={confirmRemove} title="Remove friend?" message={"Remove "+name+" from your study circle? You can send another request later."} confirmLabel="Remove friend" cancelLabel="Keep friend" busy={busy} onCancel={()=>setConfirmRemove(false)} onConfirm={confirmRemoveFriend}/>
+  <PlusUpsell /></ScrollView><ConfirmActionModal visible={confirmRemove} title="Remove friend?" message={"Remove "+name+" from your study circle? You can send another request later."} confirmLabel="Remove friend" cancelLabel="Keep friend" busy={busy} onCancel={()=>setConfirmRemove(false)} onConfirm={confirmRemoveFriend}/>
  </SafeAreaView>;
 }
 

@@ -8,6 +8,7 @@ import SpringPressable from "../components/SpringPressable";
 import { springTo, useReducedMotion } from "../lib/motion";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
+import PlusUpsell from "../components/PlusUpsell";
 
 type Entry = {
   id: string;
@@ -142,7 +143,7 @@ export default function Leaderboard() {
           </View>
         )}
         <Text style={s.foot}>{"Only students who joined and meet the age and consent requirements appear. Names and stats follow each student's visibility settings."}</Text>
-      </ScrollView>
+      <PlusUpsell /></ScrollView>
     </SafeAreaView>
   );
 }

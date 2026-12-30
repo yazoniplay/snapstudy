@@ -9,6 +9,7 @@ import AdBanner from "../components/AdBanner";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import ConfirmActionModal from "../components/ConfirmActionModal";
 import { useLanguage } from "../lib/language";
+import PlusUpsell from "../components/PlusUpsell";
 
 type Profile = { id: string; username: string | null; display_name: string | null; avatar_url: string | null };
 type Friendship = { id: string; user_a: string; user_b: string; requested_by: string; status: "pending" | "accepted" | "declined"; created_at: string };
@@ -133,7 +134,7 @@ export default function Friends() {
       </View>}
       <View style={s.privacy}><Ionicons name="shield-checkmark-outline" size={18} color={c.accent}/><Text style={s.privacyText}>Messages are private to accepted friends. You can remove a friend at any time.</Text></View>
       <AdBanner/>
-    </ScrollView>
+    <PlusUpsell /></ScrollView>
     
   <ConfirmActionModal visible={!!friendToRemove} title="Remove friend?" message={"Remove "+(friendToRemove?.profile.display_name || friendToRemove?.profile.username || "this student")+" from your friends? You can send another request later."} confirmLabel="Remove friend" cancelLabel="Keep friend" busy={removingFriend} onCancel={()=>setFriendToRemove(null)} onConfirm={confirmRemoveFriend}/>
   </SafeAreaView>;

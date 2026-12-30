@@ -7,6 +7,7 @@ import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
 import { springTo, useReducedMotion } from "../lib/motion";
 import type { ThemeColors } from "../lib/theme";
+import PlusUpsell from "./PlusUpsell";
 
 export type HomeSession = { id: string; topic: string; summary?: string; createdAt: number };
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -154,6 +155,8 @@ function MobileHomeView(p: Props) {
           <Fill amount={p.level.progress} color={c.accent} track={c.border} height={4} delay={300} />
         </View>
       </Rise>
+
+      <PlusUpsell />
 
       <Rise index={1}>
         {latest ? (

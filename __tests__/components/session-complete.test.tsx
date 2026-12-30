@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import SessionComplete from "../../components/SessionComplete";
 import { LanguageProvider } from "../../lib/language";
 
+// The upgrade banner has its own tests and reads billing state.
+jest.mock("../../components/PlusUpsell", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ router: { push: jest.fn(), replace: jest.fn() } }));
 jest.mock("@react-native-async-storage/async-storage", () => require("@react-native-async-storage/async-storage/jest/async-storage-mock"));

@@ -7,6 +7,7 @@ import { evaluateConceptMastery, type ConceptMastery, type MasteryEvidence } fro
 import type { StudyConcept } from "../lib/api";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import PlusUpsell from "../components/PlusUpsell";
 
 type MasteryItem = StudyConcept & { result: ConceptMastery };
 
@@ -136,7 +137,7 @@ export default function MasteryScreen() {
             ))}
           </View>
         )}
-      </ScrollView>
+      <PlusUpsell context="insights" /></ScrollView>
     </SafeAreaView>
   );
 }

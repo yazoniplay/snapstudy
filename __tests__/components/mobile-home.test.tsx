@@ -5,6 +5,8 @@ import MobileHome from "../../components/MobileHome";
 import { LanguageProvider } from "../../lib/language";
 import type { ThemeColors } from "../../lib/theme";
 
+// The upgrade banner has its own tests and reads billing state.
+jest.mock("../../components/PlusUpsell", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("../../lib/supabase", () => ({ supabase: {} }));

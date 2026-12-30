@@ -7,6 +7,7 @@ import { supabase } from "../lib/supabase";
 import { deleteStudySession, loadStudyData, saveStudyData } from "../lib/cloud-study-data";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import PlusUpsell from "../components/PlusUpsell";
 
 type Session={id:string;title:string;subject:string|null;created_at:string};
 
@@ -52,7 +53,7 @@ export default function History(){
   {notice?<View style={s.notice}><Ionicons name="checkmark-circle" size={16} color={c.accent}/><Text style={s.noticeText}>{notice}</Text></View>:null}
   {loading?<View style={s.center}><ActivityIndicator color={c.accent}/></View>:error?<Text style={s.error}>{error}</Text>:sessions.length===0?<View style={s.empty}><View style={s.emptyIcon}><Ionicons name="time-outline" size={22} color={c.accent}/></View><Text style={s.emptyTitle}>{t("emptyHistory")}</Text><Text style={s.emptyText}>{t("emptyHistorySub")}</Text><Pressable style={s.primary} onPress={()=>router.replace("/")}><Text style={s.primaryText}>{t("startStudying")}</Text></Pressable></View>:
    <View style={s.list}>{sessions.map(item=><View key={item.id} style={s.row}><Pressable style={s.openRow} onPress={()=>router.push({pathname:"/study",params:{id:item.id}})}><View style={s.icon}><Ionicons name="document-text-outline" size={18} color={c.accent}/></View><View style={{flex:1,minWidth:0}}><Text style={s.itemTitle} numberOfLines={1}>{item.title}</Text><Text style={s.meta}>{item.subject||t("studySubject")} · {date(item.created_at)}</Text></View><Ionicons name="chevron-forward" size={17} color={c.subtle}/></Pressable><Pressable accessibilityRole="button" accessibilityLabel={sv?"Ta bort studiepass":"Delete study session"} onPress={()=>setDeleting(item)} style={s.deleteButton}><Ionicons name="trash-outline" size={17} color={c.danger}/></Pressable></View>)}</View>}
- </ScrollView>
+ <PlusUpsell context="history" /></ScrollView>
  <Modal transparent visible={!!deleting} animationType="fade" onRequestClose={()=>!busy&&setDeleting(null)}><View style={s.modalShade}><View style={s.modal}><View style={s.modalIcon}><Ionicons name="trash-outline" size={21} color={c.danger}/></View><Text style={s.modalTitle}>{sv?"Ta bort studiepass?":"Delete this study session?"}</Text><Text style={s.modalBody}>{sv?"Det sparade studiepasset och dess material tas bort från din historik.":"This saved session and its associated study material will be removed from your history. This cannot be undone."}</Text><View style={s.modalActions}><Pressable disabled={busy} onPress={()=>setDeleting(null)} style={s.cancel}><Text style={s.cancelText}>{sv?"Avbryt":"Cancel"}</Text></Pressable><Pressable disabled={busy} onPress={confirmDelete} style={s.confirm}>{busy?<ActivityIndicator color="#FFFFFF"/>:<><Ionicons name="trash-outline" size={15} color="#FFFFFF"/><Text style={s.confirmText}>{sv?"Ta bort":"Delete"}</Text></>}</Pressable></View></View></View></Modal>
  </SafeAreaView>
 }

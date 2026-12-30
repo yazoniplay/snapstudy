@@ -19,6 +19,7 @@ import { useReminders } from "../lib/reminders";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { countWords, countUsernameCharacters, MAX_PROFILE_BIO_LENGTH, MAX_PROFILE_BIO_WORDS, MAX_USERNAME_GRAPHEMES, normalizeUsername } from "../lib/input-validation";
 import { useLanguage, type AppLanguage } from "../lib/language";
+import PlusUpsell from "../components/PlusUpsell";
 export default function Account() {
   const { colors:c, mode, setMode, accentColor, setAccentColor, fontScale, setFontScale } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
@@ -286,6 +287,7 @@ export default function Account() {
           {wideSettings?<Text style={s.eyebrow}>{t("accountEyebrow")}</Text>:null}
           <Text style={s.title}>{wideSettings ? categoryLabel(selectedSettings) : openSection ? categoryLabel(openSection) : (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings")}</Text>
           <Text style={s.sub}>{wideSettings ? categorySubtitle(settingsCategories.find(item => item.title === selectedSettings)?.subtitle || "") : openSection ? categorySubtitle(settingsCategories.find(item => item.title === openSection)?.subtitle || "") : (language==="sv"?"Anpassa din studieplats och ditt konto.":language==="ar"?"خصّص مساحة الدراسة وحسابك.":"Personalize your study space and account.")}</Text>
+          {(wideSettings || openSection === null) && <PlusUpsell />}
 
         {!wideSettings && openSection === null && (<>
         <SpringPressable onPress={() => setOpenSection("Profile")} pressScale={0.98} style={s.profileCard}>

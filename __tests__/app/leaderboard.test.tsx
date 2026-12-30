@@ -6,6 +6,8 @@ import { LanguageProvider } from "../../lib/language";
 const mockRpc = jest.fn();
 const mockProfile = jest.fn();
 
+// The upgrade banner has its own tests and reads billing state.
+jest.mock("../../components/PlusUpsell", () => () => null);
 jest.mock("@expo/vector-icons/Ionicons", () => () => null);
 jest.mock("expo-router", () => ({ router: { replace: jest.fn(), push: jest.fn() } }));
 jest.mock("react-native-safe-area-context", () => ({ SafeAreaView: require("react-native").View }));

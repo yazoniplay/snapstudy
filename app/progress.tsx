@@ -9,6 +9,7 @@ import { ACHIEVEMENTS, getActivityDays, getDailyQuestProgress, getLevel, getRank
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { supabase } from "../lib/supabase";
+import PlusUpsell from "../components/PlusUpsell";
 
 export default function Progress(){
  const {colors:c}=useTheme();const {language}=useLanguage();const s=styles(c);const sv=language==="sv";
@@ -36,7 +37,7 @@ export default function Progress(){
   <View style={s.sectionHead}><View><Text style={s.overline}>{sv?"SENASTE BELÖNINGAR":"RECENT REWARDS"}</Text><Text style={s.sectionTitle}>{sv?"XP-historik":"XP history"}</Text></View></View>
   <View style={s.history}>{recent.length?recent.map(e=><View key={e.id} style={s.historyRow}><View style={s.historyIcon}><Ionicons name={e.kind==="focus"?"timer-outline":e.kind==="quiz"?"trophy-outline":e.kind==="card"?"albums-outline":"sparkles-outline"} size={16} color={c.accent}/></View><View style={{flex:1}}><Text style={s.historyTitle}>{e.title}</Text><Text style={s.historyDate}>{e.date}</Text></View><Text style={s.historyXp}>+{e.xp} XP</Text></View>):<Text style={s.empty}>{sv?"Börja plugga för att tjäna din första XP!":"Start studying to earn your first XP!"}</Text>}</View>
   <View style={s.actionGrid}><Pressable onPress={()=>router.push("/focus")} style={s.action}><Ionicons name="timer-outline" size={18} color={c.accent}/><Text style={s.actionText}>{sv?"Fokuspass":"Focus session"}</Text></Pressable><Pressable onPress={()=>router.push("/study-hub")} style={s.action}><Ionicons name="book-outline" size={18} color={c.accent}/><Text style={s.actionText}>{sv?"Mitt lärande":"My Study"}</Text></Pressable><Pressable onPress={()=>router.push("/leaderboard")} style={s.action}><Ionicons name="podium-outline" size={18} color={c.accent}/><Text style={s.actionText}>{sv?"Topplista":"Leaderboard"}</Text></Pressable></View>
- </ScrollView></SafeAreaView>;
+ <PlusUpsell context="insights" /></ScrollView></SafeAreaView>;
 }
 const styles=(c:ThemeColors)=>StyleSheet.create({
  safe:{flex:1,backgroundColor:c.bg},container:{padding:17,paddingTop:10,paddingBottom:30,gap:15},loading:{flex:1,alignItems:"center",justifyContent:"center",gap:10},muted:{color:c.muted,fontSize:11},top:{flexDirection:"row",alignItems:"center",gap:10},back:{width:34,height:36,alignItems:"center",justifyContent:"center"},kicker:{color:c.accent,fontSize:9,fontWeight:"900",letterSpacing:1.6},title:{color:c.text,fontSize:24,fontWeight:"900",marginTop:4},iconButton:{width:39,height:39,borderRadius:13,backgroundColor:c.surface,borderWidth:1,borderColor:c.border,alignItems:"center",justifyContent:"center"},

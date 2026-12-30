@@ -9,6 +9,7 @@ import { useLanguage } from "../lib/language";
 import { getStreak, loadGamification, type GamificationState } from "../lib/gamification";
 import { springTo, useReducedMotion } from "../lib/motion";
 import { useTheme } from "../lib/theme";
+import PlusUpsell from "./PlusUpsell";
 
 type Props = {
   title: string;
@@ -58,6 +59,7 @@ export default function SessionComplete({ title, result, summary, xp, onDone, on
 
       {extended && <Text style={[s.streakLine, { color: c.text }]}>{streak.current === 1 ? "Streak started. Come back tomorrow." : `${streak.current} day streak. Nice work.`}</Text>}
       <StreakCard state={state ?? undefined} />
+      <PlusUpsell />
 
       {reminders.supported && !reminders.on && (
         <SpringPressable accessibilityRole="button" accessibilityLabel="Remind me to keep my streak" onPress={() => reminders.change(true)} style={[s.secondary, { borderColor: c.accent }]}>
