@@ -72,9 +72,10 @@ async function refresh(language: AppLanguage) {
         });
       }
       if (reminder.length) {
+        const reminderIndex = await readReminderIndex();
         await requestWidgetUpdate({
           widgetName: REMINDER_WIDGET,
-          renderWidget: async () => <StudyReminderWidget copy={reminderFor(nextLanguage, await readReminderIndex())} />,
+          renderWidget: () => <StudyReminderWidget copy={reminderFor(nextLanguage, reminderIndex)} />,
         });
       }
     }
