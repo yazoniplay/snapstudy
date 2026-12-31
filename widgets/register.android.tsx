@@ -1,10 +1,22 @@
 import { registerWidgetTaskHandler } from "react-native-android-widget";
 import { widgetView } from "../lib/widget-snapshot";
-import { StreakWidget } from "./StreakWidget";
+import { StreakWidget, STREAK_WIDGET } from "./StreakWidget";
 import { readSnapshot } from "./store";
 
-// Android calls this when the widget is added, resized, and every half hour.
-registerWidgetTaskHandler(async ({ renderWidget, widgetAction }) => {
-  if (widgetAction === "WIDGET_DELETED") return;
-  renderWidget(<StreakWidget view={widgetView(await readSnapshot())} />);
+// This task can run while the UI process is cold. Keep it local-only and fail-safe.
+registerWidgetTaskHandler(async ({ renderWidget, widgetAction, widgetInfo }) => {
+  if (widgetInfo.widgetName !== STREAK_WIDGET || widgetAction === "WIDGET_DELETED") return;
+
+  try {
+    const snapshot = await readSnapshot();
+    renderWidget(<StreakWidget view={widgetView(snapshot)} />);
+  } catch (error) {
+    console.warn("SnapStudy streak widget render failed", error);
+    // A stale/corrupt snapshot must never prevent the launcher from drawing the widget.
+    try {
+      renderWidget(<StreakWidget view={widgetView(null)} />);
+    } catch (fallbackError) {
+      console.warn("SnapStudy streak widget fallback render failed", fallbackError);
+    }
+  }
 });
