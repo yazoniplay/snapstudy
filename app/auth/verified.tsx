@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "../../components/LocalizedText";
