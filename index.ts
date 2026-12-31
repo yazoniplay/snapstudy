@@ -1,3 +1,4 @@
-// Expo Router registers the app entry first; the widget task is registered immediately after it.
-import "expo-router/entry";
+// Register native widget tasks before Expo Router starts its app runtime.
+// This is required for Android's cold-start/headless widget process.
 import "./widgets/register";
+import "expo-router/entry";
