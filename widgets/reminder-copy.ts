@@ -1,4 +1,4 @@
-import type { ReminderCopy } from "./ReminderWidget";
+import type { ReminderCopy } from "./StudyReminderWidget";
 
 const MESSAGES: Record<string, ReminderCopy[]> = {
   en: [
