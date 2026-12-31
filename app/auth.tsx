@@ -23,7 +23,28 @@ export default function Auth() {
   const pressScale = useState(() => new Animated.Value(1))[0];
   useEffect(() => { Animated.spring(entrance,{toValue:1,friction:8,tension:48,useNativeDriver:true}).start(); },[entrance]);
 
-  const emailRedirectTo = Platform.OS === "web"\n    ? "https://snapstudy-two.vercel.app/auth/verified"\n    : Linking.createURL("auth/verified");\n\n  async function resendVerification() {\n    if (!verificationEmail || busy) return;\n    setBusy(true);\n    setMessage("");\n    try {\n      const { error } = await supabase.auth.resend({\n        type: "signup",\n        email: verificationEmail,\n        options: { emailRedirectTo },\n      });\n      if (error) throw error;\n      setMessage("A new confirmation email is on its way. Check your inbox and spam folder.");\n    } catch (e: any) {\n      setMessage(e?.message || "Could not resend the confirmation email. Please try again.");\n    } finally { setBusy(false); }\n  }\n\n  async function submit() {
+  const emailRedirectTo = Platform.OS === "web"
+    ? "https://snapstudy-two.vercel.app/auth/verified"
+    : Linking.createURL("auth/verified");
+
+  async function resendVerification() {
+    if (!verificationEmail || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: verificationEmail,
+        options: { emailRedirectTo },
+      });
+      if (error) throw error;
+      setMessage("A new confirmation email is on its way. Check your inbox and spam folder.");
+    } catch (e: any) {
+      setMessage(e?.message || "Could not resend the confirmation email. Please try again.");
+    } finally { setBusy(false); }
+  }
+
+  async function submit() {
     if (submitLock.current) return;
     setMessage("");
     const cleanEmail = normalizeEmail(email);
@@ -91,7 +112,8 @@ export default function Auth() {
     {mode==="signup"&&<><Text style={s.label}>YOUR NAME</Text><TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={c.subtle} autoCapitalize="words" style={s.input}/></>}
     <Text style={s.label}>EMAIL</Text><TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={c.subtle} autoCapitalize="none" keyboardType="email-address" autoComplete="email" style={s.input}/>
     <Text style={s.label}>PASSWORD</Text><TextInput value={password} onChangeText={setPassword} placeholder="At least 6 characters" placeholderTextColor={c.subtle} secureTextEntry autoComplete={mode==="signup"?"new-password":"current-password"} style={s.input}/>
-    {!!message&&<Text style={s.message}>{message}</Text>}\n    {!!verificationEmail&&mode==="signup"&&<Pressable onPress={resendVerification} disabled={busy} style={{paddingVertical:8,alignSelf:"flex-start"}}><Text style={{color:c.accent,fontSize:12,fontWeight:"800"}}>{busy?"Sending…":"Resend confirmation email"}</Text></Pressable>
+    {!!message&&<Text style={s.message}>{message}</Text>}
+    {!!verificationEmail&&mode==="signup"&&<Pressable onPress={resendVerification} disabled={busy} style={{paddingVertical:8,alignSelf:"flex-start"}}><Text style={{color:c.accent,fontSize:12,fontWeight:"800"}}>{busy?"Sending…":"Resend confirmation email"}</Text></Pressable>
     <Animated.View style={{transform:[{scale:pressScale}]}}><Pressable style={[s.primary,busy&&{opacity:.7}]} onPressIn={()=>Animated.spring(pressScale,{toValue:.975,useNativeDriver:true,speed:28,bounciness:3}).start()} onPressOut={()=>Animated.spring(pressScale,{toValue:1,useNativeDriver:true,speed:22,bounciness:5}).start()} onPress={submit} disabled={busy}>{busy?<ActivityIndicator color={c.onAccent}/>:<Text style={s.primaryText}>{mode==="signup"?"Create my account":"Log in"}</Text>}</Pressable></Animated.View>
     <Text style={s.foot}>Your account keeps your preferences and progress together.</Text>
   </Animated.View></SafeAreaView>;
