@@ -10,10 +10,14 @@ export async function readSnapshot(): Promise<WidgetSnapshot | null> {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
     const candidate = value as Partial<WidgetSnapshot>;
+    const validDate = candidate.lastDay === null ||
+      (typeof candidate.lastDay === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(candidate.lastDay) &&
+        Number.isFinite(Date.parse(candidate.lastDay + "T00:00:00Z")));
     if (
-      !(candidate.lastDay === null || (typeof candidate.lastDay === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(candidate.lastDay))) ||
-      !Number.isFinite(candidate.streak) || (candidate.streak ?? -1) < 0 ||
-      !Number.isFinite(candidate.freezes) || (candidate.freezes ?? -1) < 0 ||
+      !validDate ||
+      !Number.isInteger(candidate.streak) || (candidate.streak ?? -1) < 0 ||
+      !Number.isInteger(candidate.freezes) || (candidate.freezes ?? -1) < 0 ||
       typeof candidate.language !== "string"
     ) return null;
     return candidate as WidgetSnapshot;
