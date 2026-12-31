@@ -6,7 +6,17 @@ const SNAPSHOT_KEY = "widget:streak:v1";
 export async function readSnapshot(): Promise<WidgetSnapshot | null> {
   try {
     const raw = await AsyncStorage.getItem(SNAPSHOT_KEY);
-    return raw ? (JSON.parse(raw) as WidgetSnapshot) : null;
+    if (!raw) return null;
+    const value: unknown = JSON.parse(raw);
+    if (!value || typeof value !== "object") return null;
+    const candidate = value as Partial<WidgetSnapshot>;
+    if (
+      !(candidate.lastDay === null || (typeof candidate.lastDay === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(candidate.lastDay))) ||
+      !Number.isFinite(candidate.streak) || (candidate.streak ?? -1) < 0 ||
+      !Number.isFinite(candidate.freezes) || (candidate.freezes ?? -1) < 0 ||
+      typeof candidate.language !== "string"
+    ) return null;
+    return candidate as WidgetSnapshot;
   } catch {
     return null;
   }
