@@ -110,55 +110,79 @@ Deno.serve(async (req: Request) => {
     let mimeType = "image/png";
     let caption = "";
 
-    // FLUX.2 [dev] is the quality-first Cloudflare model. Use multipart
-    // because this Workers AI endpoint requires it, including text-only jobs.
+    // FLUX.2 [max] is Cloudflare's highest-quality image model.
     if (cloudflareAccountId && cloudflareApiToken) {
       try {
-        const form = new FormData();
-        form.append(
-          "prompt",
-          prompt +
-            "\\n\\nVisual quality requirements: create a polished, coherent, scientifically plausible educational illustration. " +
-            "Do not render any words, letters, numbers, captions, labels, logos, signatures, or watermarks. " +
-            "Keep the composition clean and uncluttered; prioritize correct physical objects, proportions, and clear visual storytelling.",
-        );
-        form.append("steps", "25");
-        form.append("width", "1024");
-        form.append("height", "1024");
+        const input: Record<string, unknown> = {
+          prompt: prompt +
+            "\n\nCreate a polished, scientifically plausible educational illustration or infographic. " +
+            "Use clean composition, accurate objects and proportions, and readable text in the same language as the user's request. " +
+            "Spell every label exactly; do not invent words. No logos, signatures, or watermarks.",
+          width: 1024,
+          height: 1024,
+          output_format: "png",
+          safety_tolerance: 2,
+        };
         if (imageBase64) {
-          form.append("input_image_0", new Blob([decodeBase64(imageBase64)], { type: imageMimeType }), "reference." + (imageMimeType === "image/png" ? "png" : imageMimeType === "image/webp" ? "webp" : "jpg"));
+          input.input_images = [
+            "data:" + imageMimeType + ";base64," + imageBase64,
+          ];
         }
         const response = await timedFetch(
           "https://api.cloudflare.com/client/v4/accounts/" +
             encodeURIComponent(cloudflareAccountId) +
-            "/ai/run/@cf/black-forest-labs/flux-2-dev",
+            "/ai/run",
           {
             method: "POST",
-            headers: { "Authorization": "Bearer " + cloudflareApiToken },
-            body: form,
+            headers: {
+              "Authorization": "Bearer " + cloudflareApiToken,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              model: "black-forest-labs/flux-2-max",
+              input,
+            }),
           },
           120000,
         );
         const raw = await response.text();
         let data: any;
         try { data = JSON.parse(raw); } catch { throw new Error("Cloudflare returned an unreadable response."); }
-        if (!response.ok || data.success === false) {
+        if (!response.ok || data.success === false || data.errors?.length) {
           const detail = Array.isArray(data.errors)
             ? data.errors.map((item: any) => item.message || item.code || "Cloudflare API error").join("; ")
             : "Cloudflare HTTP " + response.status;
           throw new Error(detail);
         }
-        const encoded = data.result?.image || data.image;
-        if (typeof encoded !== "string" || !encoded.length) {
-          throw new Error("Cloudflare returned no generated image.");
+
+        const generated = data.result?.image || data.image;
+        if (typeof generated !== "string" || !generated.length) {
+          throw new Error("FLUX.2 [max] returned no image.");
         }
-        imageBytes = decodeBase64(encoded);
-        mimeType = "image/png";
-        caption = "Generated with FLUX.2 [dev].";
-        console.log("Image generation succeeded", "Cloudflare FLUX.2 [dev]");
+
+        if (generated.startsWith("data:image/")) {
+          const match = generated.match(/^data:(image\/(?:png|jpeg|webp));base64,(.+)$/s);
+          if (!match) throw new Error("FLUX.2 [max] returned an unsupported image format.");
+          mimeType = match[1];
+          imageBytes = decodeBase64(match[2]);
+        } else {
+          const imageUrl = new URL(generated);
+          if (imageUrl.protocol !== "https:") throw new Error("FLUX.2 [max] returned an unsafe image URL.");
+          const imageResponse = await timedFetch(imageUrl.toString(), {}, 45000);
+          if (!imageResponse.ok) throw new Error("Could not download the generated image (HTTP " + imageResponse.status + ").");
+          const returnedType = (imageResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+          if (!["image/png", "image/jpeg", "image/webp"].includes(returnedType)) {
+            throw new Error("FLUX.2 [max] returned an unsupported image format.");
+          }
+          mimeType = returnedType;
+          imageBytes = new Uint8Array(await imageResponse.arrayBuffer());
+        }
+
+        caption = "Generated with FLUX.2 [max].";
+        console.log("Image generation succeeded", "Cloudflare FLUX.2 [max]");
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        errors.push("Cloudflare FLUX.2 [dev]: " + message.slice(0, 180));
+        errors.push("Cloudflare FLUX.2 [max]: " + message.slice(0, 180));
         console.warn("Cloudflare image fallback", message.slice(0, 200));
       }
     } else {
