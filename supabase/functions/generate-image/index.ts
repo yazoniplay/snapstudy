@@ -65,8 +65,8 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
 
     if (body.action === "signed-urls") {
-      const paths = Array.isArray(body.paths)
-        ? [...new Set(body.paths.filter((path: unknown) =>
+      const paths: string[] = Array.isArray(body.paths)
+        ? [...new Set<string>(body.paths.filter((path: unknown): path is string =>
             typeof path === "string" && path.startsWith(userId + "/") &&
             path.length <= 180 && !path.includes("..")
           ))].slice(0, 80)
