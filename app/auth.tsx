@@ -1,6 +1,6 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, Linking, Platform, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
@@ -16,13 +16,14 @@ export default function Auth() {
   const [password,setPassword] = useState("");
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
+  const [verificationEmail,setVerificationEmail] = useState("");
   const submitLock = useRef(false);
   useEffect(() => { if (params.mode === "login" || params.mode === "signup") setMode(params.mode); }, [params.mode]);
   const entrance = useState(() => new Animated.Value(0))[0];
   const pressScale = useState(() => new Animated.Value(1))[0];
   useEffect(() => { Animated.spring(entrance,{toValue:1,friction:8,tension:48,useNativeDriver:true}).start(); },[entrance]);
 
-  async function submit() {
+  const emailRedirectTo = Platform.OS === "web"\n    ? "https://snapstudy-two.vercel.app/auth/verified"\n    : Linking.createURL("auth/verified");\n\n  async function resendVerification() {\n    if (!verificationEmail || busy) return;\n    setBusy(true);\n    setMessage("");\n    try {\n      const { error } = await supabase.auth.resend({\n        type: "signup",\n        email: verificationEmail,\n        options: { emailRedirectTo },\n      });\n      if (error) throw error;\n      setMessage("A new confirmation email is on its way. Check your inbox and spam folder.");\n    } catch (e: any) {\n      setMessage(e?.message || "Could not resend the confirmation email. Please try again.");\n    } finally { setBusy(false); }\n  }\n\n  async function submit() {
     if (submitLock.current) return;
     setMessage("");
     const cleanEmail = normalizeEmail(email);
@@ -48,12 +49,12 @@ export default function Auth() {
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
-          options: { data: { full_name: name.trim() } },
+          options: { data: { full_name: name.trim() }, emailRedirectTo },
         });
         if (error) throw error;
         if (data.session) {
           router.replace("/onboarding");
-        } else if (data.user?.identities?.length === 0) {
+        } else if (data.user?.identities?.length === 0) {\n          setVerificationEmail(cleanEmail);
           setMessage("Check your inbox for a confirmation link. If you already have an account, switch to Log in instead.");
         } else {
           setMessage("Check your inbox for the confirmation link, then return here to log in.");
@@ -86,11 +87,11 @@ export default function Auth() {
     <Text style={s.eyebrow}>SNAPSTUDY</Text>
     <Text style={s.title}>{mode==="signup" ? "Your study era starts here." : "Welcome back."}</Text>
     <Text style={s.sub}>{mode==="signup" ? "Make an account to keep your study progress and preferences." : "Log in to pick up where you left off."}</Text>
-    <View style={s.switch}><Pressable onPress={()=>{setMode("signup");setMessage("");}} style={[s.switchItem,mode==="signup"&&s.switchActive]}><Text style={[s.switchText,mode==="signup"&&s.switchTextActive]}>Create account</Text></Pressable><Pressable onPress={()=>{setMode("login");setMessage("");}} style={[s.switchItem,mode==="login"&&s.switchActive]}><Text style={[s.switchText,mode==="login"&&s.switchTextActive]}>Log in</Text></Pressable></View>
+    <View style={s.switch}><Pressable onPress={()=>{setMode("signup");setMessage("");setVerificationEmail("");}} style={[s.switchItem,mode==="signup"&&s.switchActive]}><Text style={[s.switchText,mode==="signup"&&s.switchTextActive]}>Create account</Text></Pressable><Pressable onPress={()=>{setMode("login");setMessage("");setVerificationEmail("");}} style={[s.switchItem,mode==="login"&&s.switchActive]}><Text style={[s.switchText,mode==="login"&&s.switchTextActive]}>Log in</Text></Pressable></View>
     {mode==="signup"&&<><Text style={s.label}>YOUR NAME</Text><TextInput value={name} onChangeText={setName} placeholder="Name" placeholderTextColor={c.subtle} autoCapitalize="words" style={s.input}/></>}
     <Text style={s.label}>EMAIL</Text><TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={c.subtle} autoCapitalize="none" keyboardType="email-address" autoComplete="email" style={s.input}/>
     <Text style={s.label}>PASSWORD</Text><TextInput value={password} onChangeText={setPassword} placeholder="At least 6 characters" placeholderTextColor={c.subtle} secureTextEntry autoComplete={mode==="signup"?"new-password":"current-password"} style={s.input}/>
-    {!!message&&<Text style={s.message}>{message}</Text>}
+    {!!message&&<Text style={s.message}>{message}</Text>}\n    {!!verificationEmail&&mode==="signup"&&<Pressable onPress={resendVerification} disabled={busy} style={{paddingVertical:8,alignSelf:"flex-start"}}><Text style={{color:c.accent,fontSize:12,fontWeight:"800"}}>{busy?"Sending…":"Resend confirmation email"}</Text></Pressable>
     <Animated.View style={{transform:[{scale:pressScale}]}}><Pressable style={[s.primary,busy&&{opacity:.7}]} onPressIn={()=>Animated.spring(pressScale,{toValue:.975,useNativeDriver:true,speed:28,bounciness:3}).start()} onPressOut={()=>Animated.spring(pressScale,{toValue:1,useNativeDriver:true,speed:22,bounciness:5}).start()} onPress={submit} disabled={busy}>{busy?<ActivityIndicator color={c.onAccent}/>:<Text style={s.primaryText}>{mode==="signup"?"Create my account":"Log in"}</Text>}</Pressable></Animated.View>
     <Text style={s.foot}>Your account keeps your preferences and progress together.</Text>
   </Animated.View></SafeAreaView>;
