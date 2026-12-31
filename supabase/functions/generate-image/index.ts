@@ -110,23 +110,34 @@ Deno.serve(async (req: Request) => {
     let mimeType = "image/png";
     let caption = "";
 
-    // FLUX.1 Schnell is text-to-image only. If the user attached a reference
-    // image, preserve the existing Gemini image-editing path instead.
-    if (!imageBase64 && cloudflareAccountId && cloudflareApiToken) {
+    // FLUX.2 [dev] is the quality-first Cloudflare model. Use multipart
+    // because this Workers AI endpoint requires it, including text-only jobs.
+    if (cloudflareAccountId && cloudflareApiToken) {
       try {
+        const form = new FormData();
+        form.append(
+          "prompt",
+          prompt +
+            "\\n\\nVisual quality requirements: create a polished, coherent, scientifically plausible educational illustration. " +
+            "Do not render any words, letters, numbers, captions, labels, logos, signatures, or watermarks. " +
+            "Keep the composition clean and uncluttered; prioritize correct physical objects, proportions, and clear visual storytelling.",
+        );
+        form.append("steps", "25");
+        form.append("width", "1024");
+        form.append("height", "1024");
+        if (imageBase64) {
+          form.append("input_image_0", new Blob([decodeBase64(imageBase64)], { type: imageMimeType }), "reference." + (imageMimeType === "image/png" ? "png" : imageMimeType === "image/webp" ? "webp" : "jpg"));
+        }
         const response = await timedFetch(
           "https://api.cloudflare.com/client/v4/accounts/" +
             encodeURIComponent(cloudflareAccountId) +
-            "/ai/run/@cf/black-forest-labs/flux-1-schnell",
+            "/ai/run/@cf/black-forest-labs/flux-2-dev",
           {
             method: "POST",
-            headers: {
-              "Authorization": "Bearer " + cloudflareApiToken,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ prompt, steps: 4 }),
+            headers: { "Authorization": "Bearer " + cloudflareApiToken },
+            body: form,
           },
-          65000,
+          120000,
         );
         const raw = await response.text();
         let data: any;
@@ -142,15 +153,15 @@ Deno.serve(async (req: Request) => {
           throw new Error("Cloudflare returned no generated image.");
         }
         imageBytes = decodeBase64(encoded);
-        mimeType = "image/jpeg";
-        caption = "Generated with FLUX.1 Schnell.";
-        console.log("Image generation succeeded", "Cloudflare FLUX.1 Schnell");
+        mimeType = "image/png";
+        caption = "Generated with FLUX.2 [dev].";
+        console.log("Image generation succeeded", "Cloudflare FLUX.2 [dev]");
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        errors.push("Cloudflare FLUX.1 Schnell: " + message.slice(0, 180));
+        errors.push("Cloudflare FLUX.2 [dev]: " + message.slice(0, 180));
         console.warn("Cloudflare image fallback", message.slice(0, 200));
       }
-    } else if (!imageBase64 && (!cloudflareAccountId || !cloudflareApiToken)) {
+    } else {
       errors.push("Cloudflare: add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets.");
     }
 
