@@ -99,7 +99,7 @@ function AppStack() {
 
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       syncUserPreferences(session?.user || null);
-      setAuthenticated(!!session);
+      setAuthenticated(!!session?.user?.email_confirmed_at);
       setAuthResolved(true);
       void setPresence(session?.user.id || null);
     });
@@ -107,7 +107,7 @@ function AppStack() {
     supabase.auth.getSession().then(({ data }) => {
       if (disposed) return;
       syncUserPreferences(data.session?.user || null);
-      setAuthenticated(!!data.session);
+      setAuthenticated(!!data.session?.user?.email_confirmed_at);
       setAuthResolved(true);
       void setPresence(data.session?.user.id || null);
     }).catch(() => {
