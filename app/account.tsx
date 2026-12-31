@@ -21,6 +21,7 @@ import { countWords, countUsernameCharacters, MAX_PROFILE_BIO_LENGTH, MAX_PROFIL
 import { useLanguage, type AppLanguage } from "../lib/language";
 import PlusUpsell from "../components/PlusUpsell";
 import { forgetPushToken } from "../lib/push";
+import { addStreakWidget, widgetSupported } from "../widgets/sync";
 export default function Account() {
   const { colors:c, mode, setMode, accentColor, setAccentColor, fontScale, setFontScale } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
@@ -352,6 +353,9 @@ export default function Account() {
         </SettingsGroup>
         {reminders.supported && <SettingsGroup title="Reminders" footer={reminders.blocked ? "Notifications are blocked. Allow them for SnapStudy in your phone's settings." : "One notification at 19:00 on days you haven't studied yet."}>
           <SwitchRow label="Streak reminders" value={reminders.on} onValueChange={reminders.change}/>
+        </SettingsGroup>}
+        {widgetSupported && <SettingsGroup title="Home screen" footer="See your streak without opening the app.">
+          <LinkRow label="Add streak widget" chevron onPress={async()=>{if(!(await addStreakWidget().catch(()=>false)))Alert.alert("Add it from your home screen","Press and hold an empty space, choose Widgets, then SnapStudy.");}}/>
         </SettingsGroup>}
         <SettingsGroup title="Feedback" footer="Short sounds for flashcards, quizzes and streaks. They follow your phone's silent switch.">
           <SwitchRow label="Sound effects" value={soundOn} onValueChange={setSoundOn}/>

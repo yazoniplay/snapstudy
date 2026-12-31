@@ -27,8 +27,14 @@ def flame_layers(prefix, outer, inner, core, shine=True):
     render(svg(f'<path d="{INNER}" fill="url(#i)"/>', defs=grad("i", *inner)), f"assets/streak/{prefix}-inner.png", 384)
     render(svg(f'<path d="{CORE}" fill="url(#c)"/>', defs=grad("c", *core)), f"assets/streak/{prefix}-core.png", 384)
 
-flame_layers("lit", ((0, "#62D6FF"), (.55, "#2493F5"), (1, "#1553D6")), ((0, "#B5F1FF"), (1, "#2FBBF7")), ((0, "#FFFFFF"), (1, "#D5F6FF")))
-flame_layers("unlit", ((0, "#C3CFDB"), (1, "#8C9DB0")), ((0, "#E1E8F0"), (1, "#B5C3D2")), ((0, "#FFFFFF"), (1, "#E3EAF2")), shine=False)
+LIT_OUTER = ((0, "#62D6FF"), (.55, "#2493F5"), (1, "#1553D6"))
+LIT_INNER = ((0, "#B5F1FF"), (1, "#2FBBF7"))
+LIT_CORE = ((0, "#FFFFFF"), (1, "#D5F6FF"))
+UNLIT_OUTER = ((0, "#C3CFDB"), (1, "#8C9DB0"))
+UNLIT_INNER = ((0, "#E1E8F0"), (1, "#B5C3D2"))
+UNLIT_CORE = ((0, "#FFFFFF"), (1, "#E3EAF2"))
+flame_layers("lit", LIT_OUTER, LIT_INNER, LIT_CORE)
+flame_layers("unlit", UNLIT_OUTER, UNLIT_INNER, UNLIT_CORE, shine=False)
 
 render(svg('<circle cx="256" cy="256" r="256" fill="url(#g)"/>', defs='<radialGradient id="g"><stop offset="0" stop-color="#8FE6FF" stop-opacity=".85"/><stop offset=".55" stop-color="#35AEFF" stop-opacity=".28"/><stop offset=".9" stop-color="#35AEFF" stop-opacity="0"/><stop offset="1" stop-color="#35AEFF" stop-opacity="0"/></radialGradient>'), "assets/streak/glow.png", 384)
 
@@ -41,6 +47,21 @@ day("day-frozen",
     '<circle cx="256" cy="256" r="240" fill="url(#f)"/>'
     f'<g stroke="#2A7FD0" stroke-width="30" stroke-linecap="round" fill="none">{arms}</g>',
     grad("f", (0, "#F2FCFF"), (1, "#A9DCFA")))
+
+# Home screen widget: the three layers flattened, since widgets cannot animate.
+def widget_flame(name, outer, inner, core):
+    render(svg(f'<path d="{OUTER}" fill="url(#o)"/><path d="{INNER}" fill="url(#i)"/><path d="{CORE}" fill="url(#c)"/>',
+               defs=grad("o", *outer) + grad("i", *inner) + grad("c", *core)), f"assets/streak/{name}.png", 192)
+
+widget_flame("widget-lit", LIT_OUTER, LIT_INNER, LIT_CORE)
+widget_flame("widget-unlit", UNLIT_OUTER, UNLIT_INNER, UNLIT_CORE)
+
+# Picture shown in the Android widget picker.
+render(svg('<rect width="512" height="512" rx="110" fill="#0B2A5B"/>'
+           f'<g transform="translate(20 70) scale(.5)"><path d="{OUTER}" fill="url(#o)"/><path d="{INNER}" fill="url(#i)"/><path d="{CORE}" fill="url(#c)"/></g>'
+           '<g fill="#fff" font-family="sans-serif" font-weight="bold"><text x="270" y="290" font-size="200">7</text></g>'
+           '<text x="256" y="400" fill="#9FE3FF" font-family="sans-serif" font-weight="bold" font-size="56" text-anchor="middle">day streak</text>',
+           defs=grad("o", *LIT_OUTER) + grad("i", *LIT_INNER) + grad("c", *LIT_CORE)), "assets/streak/widget-preview.png", 384)
 
 # ---- Logo: a flashcard caught in a viewfinder, with a snap bolt cut through it. ----
 BOLT = "M290 142 L190 280 H250 L222 374 L326 232 H264 Z"
