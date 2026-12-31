@@ -66,10 +66,35 @@
               "resizeMode": "horizontal|vertical",
               "previewImage": "./assets/streak/widget-preview.png",
               "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "StreakLarge",
+              "label": "SnapStudy streak · Large",
+              "description": "A bigger view of your study streak and today's progress.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/streak/widget-preview.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "StudyReminder",
+              "label": "SnapStudy study reminder",
+              "description": "A fresh study nudge every time you unlock your phone.",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/streak/widget-preview.png",
+              "updatePeriodMillis": 0
             }
           ]
         }
-      ]
+      ],
+      "./plugins/withUnlockWidgetRefresh"
     ],
     "web": {
       "output": "single",
