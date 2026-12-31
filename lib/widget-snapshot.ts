@@ -27,7 +27,10 @@ function activityDays(state: WidgetGamificationState) {
 const dayNumber = (date: string) => Math.round(Date.parse(date + "T00:00:00Z") / 864e5);
 
 export function snapshotFromState(state: WidgetGamificationState, language: string): WidgetSnapshot {
-  const numbers = [...activityDays(state)].map(dayNumber).sort((a, b) => b - a);
+  const numbers = [...activityDays(state)]
+    .filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(dayNumber(date)))
+    .map(dayNumber)
+    .sort((a, b) => b - a);
   let streak = 0;
   while (streak < numbers.length && numbers[0] - numbers[streak] === streak) streak++;
   const lastDay = numbers.length ? new Date(numbers[0] * 864e5).toISOString().slice(0, 10) : null;
