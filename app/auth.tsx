@@ -76,10 +76,12 @@ export default function Auth() {
         if (error) throw error;
         if (data.session) {
           router.replace("/onboarding");
-        } else if (data.user?.identities?.length === 0) {\n          setVerificationEmail(cleanEmail);
+        } else if (data.user?.identities?.length === 0) {
+          setVerificationEmail(cleanEmail);
           setMessage("Check your inbox for a confirmation link. If you already have an account, switch to Log in instead.");
         } else {
-          setMessage("Check your inbox for the confirmation link, then return here to log in.");
+          setVerificationEmail(cleanEmail);
+          setMessage("We sent a confirmation link. Open it to verify your email and activate your account.");
         }
       } else {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -114,7 +116,7 @@ export default function Auth() {
     <Text style={s.label}>EMAIL</Text><TextInput value={email} onChangeText={setEmail} placeholder="you@example.com" placeholderTextColor={c.subtle} autoCapitalize="none" keyboardType="email-address" autoComplete="email" style={s.input}/>
     <Text style={s.label}>PASSWORD</Text><TextInput value={password} onChangeText={setPassword} placeholder="At least 6 characters" placeholderTextColor={c.subtle} secureTextEntry autoComplete={mode==="signup"?"new-password":"current-password"} style={s.input}/>
     {!!message&&<Text style={s.message}>{message}</Text>}
-    {!!verificationEmail&&mode==="signup"&&<Pressable onPress={resendVerification} disabled={busy} style={{paddingVertical:8,alignSelf:"flex-start"}}><Text style={{color:c.accent,fontSize:12,fontWeight:"800"}}>{busy?"Sending…":"Resend confirmation email"}</Text></Pressable>
+    {!!verificationEmail&&mode==="signup"&&<Pressable onPress={resendVerification} disabled={busy} style={{paddingVertical:8,alignSelf:"flex-start"}}><Text style={{color:c.accent,fontSize:12,fontWeight:"800"}}>{busy?"Sending…":"Resend confirmation email"}</Text></Pressable>}
     <Animated.View style={{transform:[{scale:pressScale}]}}><Pressable style={[s.primary,busy&&{opacity:.7}]} onPressIn={()=>Animated.spring(pressScale,{toValue:.975,useNativeDriver:true,speed:28,bounciness:3}).start()} onPressOut={()=>Animated.spring(pressScale,{toValue:1,useNativeDriver:true,speed:22,bounciness:5}).start()} onPress={submit} disabled={busy}>{busy?<ActivityIndicator color={c.onAccent}/>:<Text style={s.primaryText}>{mode==="signup"?"Create my account":"Log in"}</Text>}</Pressable></Animated.View>
     <Text style={s.foot}>Your account keeps your preferences and progress together.</Text>
   </Animated.View></SafeAreaView>;
