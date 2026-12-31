@@ -80,6 +80,11 @@ export default function Home() {
           router.replace("/landing");
           return;
         }
+        if (!user.email_confirmed_at) {
+          await supabase.auth.signOut();
+          router.replace("/auth");
+          return;
+        }
         if (!user.user_metadata?.onboarding_completed) {
           router.replace("/onboarding");
           return;
