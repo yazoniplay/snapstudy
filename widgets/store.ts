@@ -31,14 +31,22 @@ export function writeSnapshot(snapshot: WidgetSnapshot) {
   return AsyncStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snapshot));
 }
 
-export async function nextReminderIndex() {
+export async function readReminderIndex() {
   try {
     const raw = await AsyncStorage.getItem(REMINDER_INDEX_KEY);
     const current = Number.parseInt(raw ?? "0", 10);
-    const next = Number.isFinite(current) && current >= 0 ? current + 1 : 0;
-    await AsyncStorage.setItem(REMINDER_INDEX_KEY, String(next));
-    return next;
+    return Number.isFinite(current) && current >= 0 ? current : 0;
   } catch {
     return 0;
   }
+}
+
+export async function nextReminderIndex() {
+  const next = (await readReminderIndex()) + 1;
+  try {
+    await AsyncStorage.setItem(REMINDER_INDEX_KEY, String(next));
+  } catch {
+    return 0;
+  }
+  return next;
 }
