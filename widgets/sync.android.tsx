@@ -10,7 +10,7 @@ import { STREAK_WIDGET, StreakWidget } from "./StreakWidget";
 import { LARGE_STREAK_WIDGET, StreakLargeWidget } from "./StreakLargeWidget";
 import { REMINDER_WIDGET, StudyReminderWidget } from "./StudyReminderWidget";
 import { reminderFor } from "./reminder-copy";
-import { writeSnapshot } from "./store";
+import { readReminderIndex, writeSnapshot } from "./store";
 
 export const widgetSupported = true;
 
@@ -74,7 +74,7 @@ async function refresh(language: AppLanguage) {
       if (reminder.length) {
         await requestWidgetUpdate({
           widgetName: REMINDER_WIDGET,
-          renderWidget: () => <StudyReminderWidget copy={reminderFor(nextLanguage, 0)} />,
+          renderWidget: async () => <StudyReminderWidget copy={reminderFor(nextLanguage, await readReminderIndex())} />,
         });
       }
     }
