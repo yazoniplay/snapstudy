@@ -139,6 +139,7 @@ export default function SnapStudyAI() {
     const image = attachment;
     const value = raw.trim() || (image ? (sv ? "Beskriv och hjälp mig förstå den här bilden." : "Please describe and help me understand this image.") : "");
     if ((!value && !image) || busy) return;
+    const wantsImage = imageMode || /\\b(?:generate|create|make|draw|design|paint|illustrate)\\b.{0,50}\\b(?:image|picture|illustration|artwork|logo|poster|wallpaper|icon)\\b|\\b(?:image|picture)\\b.{0,30}\\b(?:of|showing)\\b/i.test(value);
     setInput("");
     setAttachment(null);
     setAttachmentError("");
