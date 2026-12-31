@@ -90,9 +90,6 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Use a JPG, PNG, or WebP reference image." }, 400);
     }
 
-    const geminiKey = env("GEMINI_API_KEY");
-    if (!geminiKey) return json({ error: "Image generation needs GEMINI_API_KEY in Supabase Edge Function secrets." }, 503);
-
     const { data: quota, error: quotaError } = await client.rpc("consume_ai_quota", { p_kind: "chat" });
     if (quotaError) throw new Error("Daily AI limits are temporarily unavailable. Please try again.");
     if (!quota?.allowed) {
@@ -105,47 +102,101 @@ Deno.serve(async (req: Request) => {
     }
     quotaReserved = true;
 
-    const models = [
-      env("GEMINI_IMAGE_MODEL") || "gemini-3.1-flash-image",
-      "gemini-2.5-flash-image",
-    ].filter((model, index, all) => all.indexOf(model) === index);
+    const cloudflareAccountId = env("CLOUDFLARE_ACCOUNT_ID");
+    const cloudflareApiToken = env("CLOUDFLARE_API_TOKEN");
+    const geminiKey = env("GEMINI_API_KEY");
     const errors: string[] = [];
     let imageBytes: Uint8Array | null = null;
     let mimeType = "image/png";
     let caption = "";
-    for (const model of models) {
+
+    // FLUX.1 Schnell is text-to-image only. If the user attached a reference
+    // image, preserve the existing Gemini image-editing path instead.
+    if (!imageBase64 && cloudflareAccountId && cloudflareApiToken) {
       try {
-        const parts: any[] = [{ text: "Generate one high-quality image from this request. If a reference image is attached, edit or transform it according to the request while preserving details the user did not ask to change. Return an image, not just instructions. User request: " + prompt }];
-        if (imageBase64) parts.push({ inlineData: { mimeType: imageMimeType, data: imageBase64 } });
         const response = await timedFetch(
-          "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+          "https://api.cloudflare.com/client/v4/accounts/" +
+            encodeURIComponent(cloudflareAccountId) +
+            "/ai/run/@cf/black-forest-labs/flux-1-schnell",
           {
             method: "POST",
-            headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
-            body: JSON.stringify({
-              contents: [{ role: "user", parts }],
-              generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
-            }),
+            headers: {
+              "Authorization": "Bearer " + cloudflareApiToken,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ prompt, steps: 4 }),
           },
           65000,
         );
         const raw = await response.text();
         let data: any;
-        try { data = JSON.parse(raw); } catch { throw new Error("Gemini returned an unreadable response."); }
-        if (!response.ok) throw new Error(data.error?.message || "Gemini HTTP " + response.status);
-        const outputParts = data.candidates?.[0]?.content?.parts || [];
-        const imagePart = outputParts.find((part: any) => part.inlineData?.data);
-        if (!imagePart) throw new Error("The image model returned no image. Try a more specific prompt.");
-        imageBytes = decodeBase64(imagePart.inlineData.data);
-        mimeType = imagePart.inlineData.mimeType || "image/png";
-        caption = outputParts.map((part: any) => typeof part.text === "string" ? part.text.trim() : "").filter(Boolean).join("\n").slice(0, 500);
-        console.log("Image generation succeeded", model);
-        break;
+        try { data = JSON.parse(raw); } catch { throw new Error("Cloudflare returned an unreadable response."); }
+        if (!response.ok || data.success === false) {
+          const detail = Array.isArray(data.errors)
+            ? data.errors.map((item: any) => item.message || item.code || "Cloudflare API error").join("; ")
+            : "Cloudflare HTTP " + response.status;
+          throw new Error(detail);
+        }
+        const encoded = data.result?.image || data.image;
+        if (typeof encoded !== "string" || !encoded.length) {
+          throw new Error("Cloudflare returned no generated image.");
+        }
+        imageBytes = decodeBase64(encoded);
+        mimeType = "image/jpeg";
+        caption = "Generated with FLUX.1 Schnell.";
+        console.log("Image generation succeeded", "Cloudflare FLUX.1 Schnell");
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        errors.push(model + ": " + message.slice(0, 160));
-        console.warn("Image model fallback", model, message.slice(0, 200));
+        errors.push("Cloudflare FLUX.1 Schnell: " + message.slice(0, 180));
+        console.warn("Cloudflare image fallback", message.slice(0, 200));
       }
+    } else if (!imageBase64 && (!cloudflareAccountId || !cloudflareApiToken)) {
+      errors.push("Cloudflare: add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN to Supabase Edge Function secrets.");
+    }
+
+    // Gemini remains the fallback for Cloudflare failures and the provider
+    // used for reference-image edits, which FLUX.1 Schnell does not support.
+    if (!imageBytes && geminiKey) {
+      const models = [
+        env("GEMINI_IMAGE_MODEL") || "gemini-3.1-flash-image",
+        "gemini-2.5-flash-image",
+      ].filter((model, index, all) => all.indexOf(model) === index);
+      for (const model of models) {
+        try {
+          const parts: any[] = [{ text: "Generate one high-quality image from this request. If a reference image is attached, edit or transform it according to the request while preserving details the user did not ask to change. Return an image, not just instructions. User request: " + prompt }];
+          if (imageBase64) parts.push({ inlineData: { mimeType: imageMimeType, data: imageBase64 } });
+          const response = await timedFetch(
+            "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey },
+              body: JSON.stringify({
+                contents: [{ role: "user", parts }],
+                generationConfig: { responseModalities: ["TEXT", "IMAGE"] },
+              }),
+            },
+            65000,
+          );
+          const raw = await response.text();
+          let data: any;
+          try { data = JSON.parse(raw); } catch { throw new Error("Gemini returned an unreadable response."); }
+          if (!response.ok) throw new Error(data.error?.message || "Gemini HTTP " + response.status);
+          const outputParts = data.candidates?.[0]?.content?.parts || [];
+          const imagePart = outputParts.find((part: any) => part.inlineData?.data);
+          if (!imagePart) throw new Error("The image model returned no image. Try a more specific prompt.");
+          imageBytes = decodeBase64(imagePart.inlineData.data);
+          mimeType = imagePart.inlineData.mimeType || "image/png";
+          caption = outputParts.map((part: any) => typeof part.text === "string" ? part.text.trim() : "").filter(Boolean).join("\\n").slice(0, 500);
+          console.log("Image generation succeeded", model);
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          errors.push(model + ": " + message.slice(0, 160));
+          console.warn("Image model fallback", model, message.slice(0, 200));
+        }
+      }
+    } else if (!imageBytes && !geminiKey) {
+      errors.push("Gemini fallback unavailable: GEMINI_API_KEY is not configured.");
     }
     if (!imageBytes) throw new Error("SnapStudy couldn't generate that image. " + errors.join(" | ").slice(0, 500));
 
