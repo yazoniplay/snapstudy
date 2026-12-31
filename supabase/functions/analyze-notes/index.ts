@@ -176,7 +176,8 @@ serve(async(req)=>{
   quotaClient=createClient(url,key,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
   const {data:authData,error:authError}=await quotaClient.auth.getUser(token);
   if(authError||!authData.user)throw new Error("Your session is invalid. Please sign in again.");
-  if(!authData.user.email_confirmed_at)throw new Error("Verify your email address before using SnapStudy AI. Open the confirmation link we sent you.");\n  if(!authData.user.email_confirmed_at)throw new Error("Verify your email address before using SnapStudy AI. Open the confirmation link we sent you.");
+  if(!authData.user.email_confirmed_at)throw new Error("Verify your email address before using SnapStudy AI. Open the confirmation link we sent you.");
+  if(!authData.user.email_confirmed_at)throw new Error("Verify your email address before using SnapStudy AI. Open the confirmation link we sent you.");
   quotaUserId=authData.user.id;
   adminClient=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json();
