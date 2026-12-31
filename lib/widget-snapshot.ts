@@ -1,13 +1,33 @@
-import { getStreak, localDate, type GamificationState } from "./gamification";
-
 /** What the widget needs to work out today's streak on its own, without the app running. */
 export type WidgetSnapshot = { lastDay: string | null; streak: number; freezes: number; language: string };
 export type WidgetView = { count: number; lit: boolean; label: string; line: string };
 
+type WidgetGamificationState = {
+  events: Array<{ id: string; xp: number; kind: string; date: string }>;
+  streakFreezes: number;
+  streakFreezeDates?: string[];
+};
+
+function localDate(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function activityDays(state: WidgetGamificationState) {
+  return new Set([
+    ...state.events
+      .filter(event => event.xp > 0 && event.kind !== "achievement" && !event.id.startsWith("quest:"))
+      .map(event => event.date),
+    ...(state.streakFreezeDates ?? []),
+  ]);
+}
+
 const dayNumber = (date: string) => Math.round(Date.parse(date + "T00:00:00Z") / 864e5);
 
-export function snapshotFromState(state: GamificationState, language: string): WidgetSnapshot {
-  const numbers = getStreak(state).days.map(dayNumber).sort((a, b) => b - a);
+export function snapshotFromState(state: WidgetGamificationState, language: string): WidgetSnapshot {
+  const numbers = [...activityDays(state)].map(dayNumber).sort((a, b) => b - a);
   let streak = 0;
   while (streak < numbers.length && numbers[0] - numbers[streak] === streak) streak++;
   const lastDay = numbers.length ? new Date(numbers[0] * 864e5).toISOString().slice(0, 10) : null;
