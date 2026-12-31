@@ -7,6 +7,9 @@ import type { AppLanguage } from "../lib/language";
 import { supabase } from "../lib/supabase";
 import { snapshotFromState, widgetView } from "../lib/widget-snapshot";
 import { STREAK_WIDGET, StreakWidget } from "./StreakWidget";
+import { LARGE_STREAK_WIDGET, StreakLargeWidget } from "./StreakLargeWidget";
+import { REMINDER_WIDGET, StudyReminderWidget } from "./StudyReminderWidget";
+import { reminderFor } from "./reminder-copy";
 import { writeSnapshot } from "./store";
 
 export const widgetSupported = true;
@@ -19,10 +22,12 @@ async function refresh(language: AppLanguage) {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
-    // Do not touch the native widget manager unless the user has actually
-    // placed a SnapStudy widget. This avoids unnecessary native work at launch.
-    const installed = await getWidgetInfo(STREAK_WIDGET);
-    if (!installed.length) {
+    const [small, large, reminder] = await Promise.all([
+      getWidgetInfo(STREAK_WIDGET),
+      getWidgetInfo(LARGE_STREAK_WIDGET),
+      getWidgetInfo(REMINDER_WIDGET),
+    ]);
+    if (!small.length && !large.length && !reminder.length) {
       queuedLanguage = null;
       return;
     }
@@ -30,9 +35,6 @@ async function refresh(language: AppLanguage) {
     while (queuedLanguage !== null) {
       const nextLanguage = queuedLanguage;
       queuedLanguage = null;
-
-      // Read the local cache only. Never perform network/Supabase work from a
-      // widget refresh, so a slow connection cannot stall or destabilize app startup.
       let state: any = null;
       try {
         const raw = await AsyncStorage.getItem("snapstudy:gamification:v1");
@@ -56,15 +58,28 @@ async function refresh(language: AppLanguage) {
 
       const snapshot = snapshotFromState(safeState, nextLanguage);
       await writeSnapshot(snapshot);
-      await requestWidgetUpdate({
-        widgetName: STREAK_WIDGET,
-        renderWidget: () => <StreakWidget view={widgetView(snapshot)} />,
-      });
+
+      if (small.length) {
+        await requestWidgetUpdate({
+          widgetName: STREAK_WIDGET,
+          renderWidget: () => <StreakWidget view={widgetView(snapshot)} />,
+        });
+      }
+      if (large.length) {
+        await requestWidgetUpdate({
+          widgetName: LARGE_STREAK_WIDGET,
+          renderWidget: () => <StreakLargeWidget view={widgetView(snapshot)} />,
+        });
+      }
+      if (reminder.length) {
+        await requestWidgetUpdate({
+          widgetName: REMINDER_WIDGET,
+          renderWidget: () => <StudyReminderWidget copy={reminderFor(nextLanguage, 0)} />,
+        });
+      }
     }
   })()
-    .catch(error => {
-      console.warn("Could not update the streak widget", error);
-    })
+    .catch(error => console.warn("Could not update SnapStudy widgets", error))
     .finally(() => {
       refreshPromise = null;
       if (queuedLanguage !== null) void refresh(queuedLanguage);
@@ -73,18 +88,14 @@ async function refresh(language: AppLanguage) {
   return refreshPromise;
 }
 
-/** Keeps the home screen widget updated without doing cloud work during startup. */
 export function useStreakWidget(language: AppLanguage) {
   useEffect(() => {
     let disposed = false;
     let unsubscribeXP = () => {};
     let authSubscription: { unsubscribe: () => void } | null = null;
-
     const task = InteractionManager.runAfterInteractions(() => {
       if (disposed) return;
       void refresh(language);
-
-      // Subscribe after the app has settled; XP changes update the local cache first.
       unsubscribeXP = subscribeXPRewards(() => { void refresh(language); });
       const { data } = supabase.auth.onAuthStateChange(event => {
         if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
@@ -93,11 +104,9 @@ export function useStreakWidget(language: AppLanguage) {
       });
       authSubscription = data.subscription;
     });
-
     const app = AppState.addEventListener("change", state => {
       if (state === "active" && !disposed) void refresh(language);
     });
-
     return () => {
       disposed = true;
       task.cancel();
@@ -108,7 +117,12 @@ export function useStreakWidget(language: AppLanguage) {
   }, [language]);
 }
 
-/** Opens Android's native launcher prompt to place the widget. */
 export function addStreakWidget() {
   return requestPinWidget({ widgetName: STREAK_WIDGET });
+}
+export function addLargeStreakWidget() {
+  return requestPinWidget({ widgetName: LARGE_STREAK_WIDGET });
+}
+export function addStudyReminderWidget() {
+  return requestPinWidget({ widgetName: REMINDER_WIDGET });
 }
