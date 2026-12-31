@@ -1,6 +1,7 @@
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Linking, Platform, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Animated, Platform, Pressable, SafeAreaView, StyleSheet, View } from "react-native";
+import * as ExpoLinking from "expo-linking";
 import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
@@ -25,7 +26,7 @@ export default function Auth() {
 
   const emailRedirectTo = Platform.OS === "web"
     ? "https://snapstudy-two.vercel.app/auth/verified"
-    : Linking.createURL("auth/verified");
+    : ExpoLinking.createURL("auth/verified");
 
   async function resendVerification() {
     if (!verificationEmail || busy) return;
