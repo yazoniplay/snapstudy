@@ -94,6 +94,11 @@ export async function loadPlusEntitlement(): Promise<PlusEntitlement> {
             if (active) return { active: true, verified: true, source: "stripe", plan: refreshed.data.plan === "pro" ? "pro" : "plus", expiresAt };
           }
         }
+        // A Google Play renewal the hourly check hasn't picked up yet: ask Google now.
+        if (data.provider === "play_store" && data.status === "active" && !(Date.parse(data.current_period_end ?? "") > Date.now())) {
+          const { data: play } = await supabase.functions.invoke("play-billing", { body: { action: "refresh" } });
+          if (play?.entitled) return { active: true, verified: true, source: "play_store", plan: play.plan === "pro" ? "pro" : "plus", expiresAt: play.expiresAt };
+        }
         const expiresAt = data.current_period_end || null;
         const active = data.status === "active" && data.provider !== "none" && !!expiresAt && Date.parse(expiresAt) > Date.now();
         if (active) return { active: true, verified: true, source: data.provider as SubscriptionSource, plan: data.plan === "pro" ? "pro" : "plus", expiresAt };

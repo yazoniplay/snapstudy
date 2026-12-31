@@ -94,6 +94,7 @@
           ]
         }
       ],
+      "expo-iap",
       "./plugins/withUnlockWidgetRefresh"
     ],
     "web": {

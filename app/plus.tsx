@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from "react";
 import { clearCheckoutAttemptId, getCheckoutAttemptId } from "../lib/checkout-idempotency";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LinearGradient } from "expo-linear-gradient";
-import { Alert, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
+import { Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
 import { NO_PLUS_ENTITLEMENT, hasPlusFeature, loadPlusEntitlement, loadPlusTrialStatus, startPlusTrial, type PlusEntitlement, type PlusTrialStatus } from "../lib/plus";
 import { supabase } from "../lib/supabase";
+import StorePurchase from "../components/StorePurchase";
+import { loadStorePrices, storeSupported } from "../lib/billing";
+import type { StorePrices } from "../lib/billing.types";
 
 export default function Plus() {
   const { colors:c } = useTheme();
@@ -48,12 +51,31 @@ export default function Plus() {
   const [trialStatus,setTrialStatus] = useState<PlusTrialStatus>({used:false,active:false,startedAt:null,expiresAt:null});
   const [trialBusy,setTrialBusy] = useState(false);
   const plusActive = hasPlusFeature(entitlement,"extra_scans");
+  const [entitlementLoaded,setEntitlementLoaded] = useState(false);
+  const [storePrices,setStorePrices] = useState<StorePrices>({});
+  const [storeFailed,setStoreFailed] = useState(false);
+  // Google charges in the buyer's currency, so its price wins over the website's kronor price.
+  const plusPrice = storePrices.plus ?? "79 kr";
+  const proPrice = storePrices.pro ?? "130 kr";
+
+  async function refreshPrices() {
+    if (!storeSupported) return;
+    setStoreFailed(false);
+    try {
+      const prices = await loadStorePrices();
+      setStorePrices(prices);
+      setStoreFailed(!prices.plus || !prices.pro);
+    } catch {
+      setStoreFailed(true);
+    }
+  }
+  useEffect(() => { void refreshPrices(); }, []);
 
   useEffect(() => {
     let mounted = true;
     const refresh = async () => {
       const [value, trial] = await Promise.all([loadPlusEntitlement(), loadPlusTrialStatus()]);
-      if (mounted) { setEntitlement(value); setTrialStatus(trial); }
+      if (mounted) { setEntitlement(value); setTrialStatus(trial); setEntitlementLoaded(true); }
     };
     void refresh();
     if (params.plus === "success") {
@@ -91,10 +113,6 @@ export default function Plus() {
     if (checkoutLock.current) return;
     checkoutLock.current = true;
     setCheckoutError("");
-    if (Platform.OS !== "web") {
-      Alert.alert("In-app purchases aren't ready yet", "Website payments are being connected first. Apple App Store and Google Play billing need their own setup.");
-      return;
-    }
     setCheckoutBusy(true);
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
@@ -126,15 +144,15 @@ export default function Plus() {
       <Text style={s.eyebrow}>SNAPSTUDY MEMBERSHIP</Text>
       <Text style={s.title}>{t("plusHeroTitle")}</Text>
       <Text style={s.subtitle}>{t("plusHeroSub")}</Text>
-      <View style={s.priceRow}><Text style={s.price}>{selectedPlan === "pro" ? "130 kr" : "79 kr"}</Text><Text style={s.per}>/ month</Text></View>
-      <Text style={s.priceNote}>Monthly subscription · Swedish kronor (SEK)</Text>
+      <View style={s.priceRow}><Text style={s.price}>{selectedPlan === "pro" ? proPrice : plusPrice}</Text><Text style={s.per}>/ month</Text></View>
+      <Text style={s.priceNote}>{storePrices.plus ? "Monthly subscription through Google Play" : "Monthly subscription · Swedish kronor (SEK)"}</Text>
       <View style={{gap:10,marginTop:18}}>
         <Pressable onPress={()=>setSelectedPlan("plus")} style={{padding:15,borderRadius:15,borderWidth:2,borderColor:selectedPlan==="plus"?c.accent:c.border,backgroundColor:selectedPlan==="plus"?c.accentSoft:c.bg}}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Plus · 79 kr/month</Text><Ionicons name={selectedPlan==="plus"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="plus"?c.accent:c.muted}/></View>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Plus · {plusPrice}/month</Text><Ionicons name={selectedPlan==="plus"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="plus"?c.accent:c.muted}/></View>
           <Text style={{color:c.muted,fontSize:11,lineHeight:17,marginTop:6}}>More daily AI credits, longer study history, Smart Insights, exports and an ad-free study space.</Text>
         </Pressable>
         <Pressable onPress={()=>setSelectedPlan("pro")} style={{padding:15,borderRadius:15,borderWidth:2,borderColor:selectedPlan==="pro"?c.accent:c.border,backgroundColor:selectedPlan==="pro"?c.accentSoft:c.bg}}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Pro · 130 kr/month</Text><Ionicons name={selectedPlan==="pro"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="pro"?c.accent:c.muted}/></View>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Pro · {proPrice}/month</Text><Ionicons name={selectedPlan==="pro"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="pro"?c.accent:c.muted}/></View>
           <Text style={{color:c.muted,fontSize:11,lineHeight:17,marginTop:6}}>Everything in Plus, plus advanced AI tutoring, guided exam preparation and the highest AI allowance.</Text>
         </Pressable>
       </View>
@@ -195,10 +213,18 @@ export default function Plus() {
         {icon:"eye-off-outline" as const,title:"Ad-free sessions",body:"Removes banner ads for verified paid Plus subscribers.",status:entitlement.verified && hasPlusFeature(entitlement,"ad_free") ? "Included" : "Paid feature"},
       ].map(feature=><View key={feature.title} style={s.proFeature}><View style={s.proFeatureTop}><View style={s.proFeatureIcon}><Ionicons name={feature.icon} size={19} color={c.accent}/></View><Text style={s.proFeatureStatus}>{feature.status}</Text></View><Text style={s.proFeatureTitle}>{feature.title}</Text><Text style={s.proFeatureBody}>{feature.body}</Text></View>)}
     </View>
-    <Text style={s.disclaimer}>The 2-day trial is a no-payment preview stored on this device. It does not automatically convert into a paid subscription. Paid web subscriptions are separate and require server-verified billing. Google Play and Apple in-app purchases are not enabled yet.</Text>
-    {Platform.OS === "web" ? <Pressable style={[s.primary,checkoutBusy&&s.primaryDisabled]} disabled={checkoutBusy} onPress={startCheckout}><Text style={s.primaryText}>{checkoutBusy ? "Opening secure checkout…" : "Subscribe to " + (selectedPlan === "pro" ? "Pro · 130 kr/month" : "Plus · 79 kr/month")}</Text></Pressable> : <View style={s.nativeNotice}><Text style={s.nativeNoticeText}>In-app purchases are coming soon</Text></View>}
-    {checkoutError ? <Text accessibilityRole="alert" style={s.error}>{checkoutError}</Text> : null}
-    <Text style={s.small}>Recurring monthly payment. Manage or cancel through the payment provider.</Text>
+    <Text style={s.disclaimer}>The 2-day trial is a no-payment preview stored on this device. It does not automatically convert into a paid subscription. Paid subscriptions are separate and are verified by our server before anything unlocks.</Text>
+    {storeSupported ? <StorePurchase
+      plan={selectedPlan} price={storePrices[selectedPlan]} entitlement={entitlement} ready={entitlementLoaded}
+      storeFailed={storeFailed} onRetry={refreshPrices}
+      onChanged={async () => setEntitlement(await loadPlusEntitlement())}
+    /> : Platform.OS === "web" ? <>
+      <Pressable style={[s.primary,checkoutBusy&&s.primaryDisabled]} disabled={checkoutBusy} onPress={startCheckout}><Text style={s.primaryText}>{checkoutBusy ? "Opening secure checkout…" : "Subscribe to " + (selectedPlan === "pro" ? "Pro · 130 kr/month" : "Plus · 79 kr/month")}</Text></Pressable>
+      {checkoutError ? <Text accessibilityRole="alert" style={s.error}>{checkoutError}</Text> : null}
+      <Text style={s.small}>Recurring monthly payment. Manage or cancel through the payment provider.</Text>
+    </> : <View style={s.nativeNotice}><Text style={s.nativeNoticeText}>In-app purchases are coming soon</Text></View>}
+    {/* Trial errors also need a place on phones. */}
+    {Platform.OS !== "web" && checkoutError ? <Text accessibilityRole="alert" style={s.error}>{checkoutError}</Text> : null}
     <Pressable style={s.secondary} onPress={()=>router.replace("/")}><Text style={s.secondaryText}>{t("freeButton")}</Text></Pressable>
   </ScrollView></SafeAreaView>;
 }

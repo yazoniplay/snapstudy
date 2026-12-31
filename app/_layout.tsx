@@ -19,12 +19,14 @@ import KeyboardLift from "../components/KeyboardLift";
 import ConnectivityNotice from "../components/ConnectivityNotice";
 import { useReminderSync } from "../lib/reminders";
 import { useStreakWidget } from "../widgets/sync";
+import { useStoreSync } from "../lib/billing";
 
 function AppStack() {
   const { mode, colors, setMode, setAccentColor, setFontScale, preferencesReady } = useTheme();
   const { language, setLanguage } = useLanguage();
   useReminderSync(language);
   useStreakWidget(language);
+  useStoreSync();
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();
