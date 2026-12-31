@@ -3,6 +3,8 @@ import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import type { AppLanguage } from "./language";
+import { syncPushToken } from "./push";
+import { supabase } from "./supabase";
 import { getStreak, loadGamification, localDate, subscribeXPRewards, type GamificationState } from "./gamification";
 
 export const REMINDER_STORAGE_KEY = "settings:streak-reminders:v1";
@@ -69,7 +71,10 @@ export function syncReminders(language: AppLanguage = "en") {
   // Runs one at a time, so two quick calls cannot schedule duplicates.
   queue = queue.then(async () => {
     await cancelOurs();
-    if (!(await areRemindersOn()) || !(await Notifications.getPermissionsAsync()).granted) return;
+    const on = (await areRemindersOn()) && (await Notifications.getPermissionsAsync()).granted;
+    // Not awaited: a slow network must not hold up the on-phone schedule.
+    void syncPushToken(on, language);
+    if (!on) return;
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync(CHANNEL, { name: "Streak reminders", importance: Notifications.AndroidImportance.DEFAULT });
     }
@@ -122,6 +127,10 @@ export function useReminderSync(language: AppLanguage) {
     void syncReminders(language);
     const app = AppState.addEventListener("change", status => { if (status === "active") void syncReminders(language); });
     const unsubscribe = subscribeXPRewards(() => { void syncReminders(language); });
-    return () => { app.remove(); unsubscribe(); };
+    // Registering needs a session. Deferred, because Supabase calls inside this callback deadlock.
+    const { data: auth } = supabase.auth.onAuthStateChange(event => {
+      if (event === "SIGNED_IN") setTimeout(() => { void syncReminders(language); }, 0);
+    });
+    return () => { app.remove(); unsubscribe(); auth.subscription.unsubscribe(); };
   }, [language]);
 }

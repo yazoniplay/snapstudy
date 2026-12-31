@@ -20,6 +20,7 @@ import { useTheme, type ThemeColors } from "../lib/theme";
 import { countWords, countUsernameCharacters, MAX_PROFILE_BIO_LENGTH, MAX_PROFILE_BIO_WORDS, MAX_USERNAME_GRAPHEMES, normalizeUsername } from "../lib/input-validation";
 import { useLanguage, type AppLanguage } from "../lib/language";
 import PlusUpsell from "../components/PlusUpsell";
+import { forgetPushToken } from "../lib/push";
 export default function Account() {
   const { colors:c, mode, setMode, accentColor, setAccentColor, fontScale, setFontScale } = useTheme();
   const { width: viewportWidth } = useWindowDimensions();
@@ -227,6 +228,7 @@ export default function Account() {
   }
   async function signOut() {
     setSigningOut(true);
+    await forgetPushToken();
     const { error } = await supabase.auth.signOut({ scope: "local" });
     setSigningOut(false);
     if (error) Alert.alert("Sign out failed", error.message);
