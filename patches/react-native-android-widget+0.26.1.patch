@@ -1,0 +1,75 @@
+diff --git a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/oss/HeadlessJsTaskWorker.java b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/oss/HeadlessJsTaskWorker.java
+index 867f716..eec0182 100644
+--- a/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/oss/HeadlessJsTaskWorker.java
++++ b/node_modules/react-native-android-widget/android/src/main/java/com/reactnativeandroidwidget/oss/HeadlessJsTaskWorker.java
+@@ -34,6 +34,8 @@ import androidx.work.WorkerParameters;
+ 
+ import com.facebook.react.ReactApplication;
+ import com.facebook.react.ReactHost;
++import com.facebook.react.ReactInstanceManager;
++import com.reactnativeandroidwidget.BuildConfig;
+ import com.facebook.react.ReactInstanceEventListener;
+ import com.facebook.react.bridge.ReactContext;
+ import com.facebook.react.bridge.UiThreadUtil;
+@@ -71,6 +73,26 @@ public abstract class HeadlessJsTaskWorker extends ListenableWorker implements H
+     protected abstract HeadlessJsTaskConfig getTaskConfig(Data data);
+ 
+     protected void startTask(final HeadlessJsTaskConfig taskConfig) {
++        // SnapStudy patch: this app runs the old architecture, where ReactHost must not be started.
++        if (!BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
++            final ReactInstanceManager manager = getInstanceManager();
++            UiThreadUtil.runOnUiThread(() -> {
++                ReactContext current = manager.getCurrentReactContext();
++                if (current != null) {
++                    invokeStartTask(current, taskConfig);
++                    return;
++                }
++                manager.addReactInstanceEventListener(new ReactInstanceEventListener() {
++                    public void onReactContextInitialized(ReactContext reactContext) {
++                        HeadlessJsTaskWorker.this.invokeStartTask(reactContext, taskConfig);
++                        manager.removeReactInstanceEventListener(this);
++                    }
++                });
++                manager.createReactContextInBackground();
++            });
++            return;
++        }
++
+         ReactHost reactHost = this.getReactHost();
+         ReactContext reactContext = reactHost.getCurrentReactContext();
+ 
+@@ -87,6 +109,11 @@ public abstract class HeadlessJsTaskWorker extends ListenableWorker implements H
+         }
+     }
+ 
++    @SuppressWarnings("deprecation")
++    private ReactInstanceManager getInstanceManager() {
++        return ((ReactApplication) this.getApplicationContext()).getReactNativeHost().getReactInstanceManager();
++    }
++
+     private void invokeStartTask(ReactContext reactContext, final HeadlessJsTaskConfig taskConfig) {
+         final HeadlessJsTaskContext headlessJsTaskContext = HeadlessJsTaskContext.getInstance(reactContext);
+         headlessJsTaskContext.addTaskEventListener(this);
+@@ -94,13 +121,15 @@ public abstract class HeadlessJsTaskWorker extends ListenableWorker implements H
+     }
+ 
+     private void cleanUpTask() {
+-        ReactHost reactNativeHost = this.getReactHost();
+-        if (reactNativeHost != null) {
+-            ReactContext reactContext = reactNativeHost.getCurrentReactContext();
+-            if (reactContext != null) {
+-                HeadlessJsTaskContext headlessJsTaskContext = HeadlessJsTaskContext.getInstance(reactContext);
+-                headlessJsTaskContext.removeTaskEventListener(this);
+-            }
++        ReactContext reactContext = null;
++        if (!BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
++            reactContext = getInstanceManager().getCurrentReactContext();
++        } else {
++            ReactHost reactHost = this.getReactHost();
++            if (reactHost != null) reactContext = reactHost.getCurrentReactContext();
++        }
++        if (reactContext != null) {
++            HeadlessJsTaskContext.getInstance(reactContext).removeTaskEventListener(this);
+         }
+     }
+ 
