@@ -12,6 +12,7 @@ async function quotaClientFor(req:Request){
  const client=createClient(url,key,{global:{headers:{Authorization:authHeader}},auth:{persistSession:false,autoRefreshToken:false}});
  const {data,error}=await client.auth.getUser(token);
  if(error||!data.user)throw new Error("Your session is invalid. Please sign in again.");
+ if(!data.user.email_confirmed_at)throw new Error("Verify your email address before using SnapStudy AI. Open the confirmation link we sent you.");
  const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
  return {client,admin,userId:data.user.id};
 }
