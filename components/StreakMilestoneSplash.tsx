@@ -24,6 +24,7 @@ export default function StreakMilestoneSplash() {
   const motion = useRef(new Animated.Value(0)).current;
   const burst = useRef(new Animated.Value(0)).current;
   const ring = useRef(new Animated.Value(0)).current;
+  const reveals = useRef(Array.from({ length: 5 }, () => new Animated.Value(0))).current;
   const particles = useRef(PARTICLES.map(() => new Animated.Value(0))).current;
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -37,10 +38,12 @@ export default function StreakMilestoneSplash() {
       motion.setValue(0);
       burst.setValue(0);
       ring.setValue(0);
+      reveals.forEach(value => { value.stopAnimation(); value.setValue(0); });
       particles.forEach(value => { value.stopAnimation(); value.setValue(0); });
       Animated.parallel([
         Animated.spring(motion, { toValue: 1, useNativeDriver: true, damping: 13, stiffness: 150, mass: 0.8 }),
         Animated.timing(burst, { toValue: 1, duration: 850, useNativeDriver: true }),
+        Animated.stagger(115, reveals.map(value => Animated.spring(value, { toValue: 1, useNativeDriver: true, damping: 15, stiffness: 165 }))),
         Animated.sequence([
           Animated.timing(ring, { toValue: 1, duration: 700, useNativeDriver: true }),
           Animated.timing(ring, { toValue: 0.35, duration: 550, useNativeDriver: true }),
@@ -65,6 +68,7 @@ export default function StreakMilestoneSplash() {
       burst.stopAnimation();
       ring.stopAnimation();
       particles.forEach(value => value.stopAnimation());
+      reveals.forEach(value => value.stopAnimation());
     };
   }, [motion, burst, ring, particles]);
 
@@ -112,27 +116,26 @@ export default function StreakMilestoneSplash() {
           { scale: motion.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1] }) },
         ],
       }]}>
-        <View style={styles.topPill}>
+        <Animated.View style={[styles.topPill,{opacity:reveals[0],transform:[{translateY:reveals[0].interpolate({inputRange:[0,1],outputRange:[14,0]})}]}]}>
           <Ionicons name="sparkles" size={13} color="#BDEBFF" />
           <Text style={styles.eyebrow}>{title}</Text>
           <Ionicons name="sparkles" size={13} color="#BDEBFF" />
-        </View>
+        </Animated.View>
         <Animated.View style={[styles.emblemWrap, {
           transform: [{ scale: burst.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0.45, 1.18, 1] }) }],
         }]}>
           <View style={styles.emblemGlow} />
           <Mascot pose="excited" size={116} celebrate />
         </Animated.View>
-        <Text style={styles.milestone}>{notice.title}</Text>
-        <Text style={styles.days}>{notice.days}</Text>
-        <Text style={styles.dayLabel}>{dayLabel}</Text>
-        <Text style={styles.description}>{notice.description}</Text>
+        <Animated.View style={{opacity:reveals[1],transform:[{translateY:reveals[1].interpolate({inputRange:[0,1],outputRange:[14,0]})}]}}><Text style={styles.milestone}>{notice.title}</Text></Animated.View>
+        <Animated.View style={{alignItems:"center",opacity:reveals[2],transform:[{scale:reveals[2].interpolate({inputRange:[0,1],outputRange:[0.7,1]})}]}}><Text style={styles.days}>{notice.days}</Text><Text style={styles.dayLabel}>{dayLabel}</Text></Animated.View>
+        <Animated.View style={{opacity:reveals[3],transform:[{translateY:reveals[3].interpolate({inputRange:[0,1],outputRange:[12,0]})}]}}><Text style={styles.description}>{notice.description}</Text></Animated.View>
         <View style={styles.divider} />
-        <Text style={styles.subtitle}>{subtitle}</Text>
-        <Pressable onPress={dismiss} style={styles.button} accessibilityRole="button">
+        <Animated.View style={{opacity:reveals[3]}}><Text style={styles.subtitle}>{subtitle}</Text></Animated.View>
+        <Animated.View style={{width:"100%",opacity:reveals[4],transform:[{translateY:reveals[4].interpolate({inputRange:[0,1],outputRange:[16,0]})}]}}><Pressable onPress={dismiss} style={styles.button} accessibilityRole="button">
           <Text style={styles.buttonText}>{buttonLabel}</Text>
           <Ionicons name={ar ? "arrow-back" : "arrow-forward"} size={16} color="#082033" />
-        </Pressable>
+        </Pressable></Animated.View>
       </Animated.View>
     </Animated.View>
   );
