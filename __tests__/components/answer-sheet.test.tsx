@@ -1,4 +1,5 @@
 import React from "react";
+// @ts-expect-error react-test-renderer ships no type declarations in this project.
 import TestRenderer, { act } from "react-test-renderer";
 import AnswerSheet from "../../components/AnswerSheet";
 import Mascot from "../../components/Mascot";
@@ -9,7 +10,7 @@ jest.mock("../../components/LocalizedText", () => ({ LocalizedText: require("rea
 jest.mock("@expo/vector-icons/Ionicons", () => "Ionicons");
 
 const sheet = (props: Partial<React.ComponentProps<typeof AnswerSheet>>) => {
-  let tree!: TestRenderer.ReactTestRenderer;
+  let tree!: any;
   act(() => { tree = TestRenderer.create(<AnswerSheet correct turn={0} inARow={1} actionLabel="Next" onContinue={() => {}} {...props} />); });
   return tree;
 };
