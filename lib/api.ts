@@ -77,3 +77,17 @@ export async function evaluateWrittenAnswer(input:{
  if(!Number.isInteger(score)||score<0||score>3||typeof parsed.feedback!=="string"||!Array.isArray(parsed.strengths)||!Array.isArray(parsed.missing))throw new Error("The answer evaluator returned an incomplete result.");
  return {score:score as 0|1|2|3,verdict:score===3?"correct":score===0||score===1?"incorrect":"partial",feedback:parsed.feedback.slice(0,1200),strengths:parsed.strengths.filter((x:any)=>typeof x==="string").slice(0,4),missing:parsed.missing.filter((x:any)=>typeof x==="string").slice(0,4)};
 }
+
+export async function analyzeYouTubeVideo(videoUrl:string,language:OutputLanguage="auto"):Promise<StudyResult>{
+ const url=videoUrl.trim();
+ if(!/^https?:\\/\\/(?:www\\.)?(?:youtube\\.com|youtu\\.be)\\//i.test(url))throw new Error("Enter a valid YouTube video URL.");
+ const {data,error}=await supabase.functions.invoke("analyze-notes",{body:{action:"youtube",videoUrl:url,outputLanguage:language}});
+ if(error){
+  let message=error.message||"Could not create a study set from this video.";
+  const response=(error as any).context;
+  if(response&&typeof response.json==="function"){try{const details=await response.json();if(typeof details?.error==="string")message=details.error;}catch{}}
+  throw new Error(message);
+ }
+ if(!data||typeof data.topic!=="string"||typeof data.summary!=="string"||!Array.isArray(data.flashcards)||!Array.isArray(data.quiz)||!Array.isArray(data.practiceTest))throw new Error("The video did not produce a complete study set. Please try another video.");
+ return data as StudyResult;
+}
