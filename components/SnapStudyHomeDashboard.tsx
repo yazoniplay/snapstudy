@@ -236,7 +236,6 @@ export default function SnapStudyHomeDashboard({
             {!mobile ? <Text style={s.headerWelcome}>{welcomeLine || name}</Text> : null}
             <Text numberOfLines={1} style={s.greeting}>{mobile ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
           </View>
-          <Mascot pose="cheer" size={mobile ? 58 : 76} />
         </View>
         <View style={[s.headerActions, mobile && s.headerActionsCompact]}>
           {!mobile && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
@@ -400,6 +399,9 @@ export default function SnapStudyHomeDashboard({
         </View>
 
         <View style={s.sideColumn}>
+          <View style={{ alignItems: "center", justifyContent: "center", minHeight: mobile ? 132 : 156, marginBottom: 2 }}>
+            <Mascot pose="cheer" size={mobile ? 124 : 148} />
+          </View>
           <GlassSurface style={s.glassGoal} intensity={24} radius={20}><View style={s.goalCard}>
             <View style={s.goalHeader}><Text style={s.goalEyebrow}>{copy.today}</Text><Ionicons name="calendar-outline" size={17} color={c.accent} /></View>
             <View style={s.goalNumbers}><Text style={s.goalCount}>{Math.min(todaySessions, dailyGoal)}</Text><Text style={s.goalTotal}>/ {dailyGoal}</Text></View>
