@@ -130,7 +130,7 @@ function MobileHomeView(p: Props) {
     <View style={s.root}>
       <Rise index={0}>
         <View style={{ position: "relative", marginTop: 108 }}>
-          <View pointerEvents="none" style={{ position: "absolute", top: -108, left: 8, zIndex: 2 }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: -76, left: 8, zIndex: 2 }}>
             <Mascot pose="reading" size={108} />
           </View>
           <View style={[s.card, s.goalCard, card]}>
