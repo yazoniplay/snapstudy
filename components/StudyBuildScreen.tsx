@@ -37,6 +37,17 @@ export default function StudyBuildScreen({ steps, index, language, hint }: Props
   const progress = useRef(new Animated.Value((index + 1) / total)).current;
   const lines = useRef(LINE_WIDTHS.map(() => new Animated.Value(reduced ? 1 : 0))).current;
   const beat = useRef(new Animated.Value(0)).current;
+  const edgeGlow = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduced) { edgeGlow.setValue(0.35); return; }
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(edgeGlow, { toValue: 1, duration: 1350, useNativeDriver: true }),
+      Animated.timing(edgeGlow, { toValue: 0.2, duration: 1350, useNativeDriver: true }),
+    ]));
+    pulse.start();
+    return () => pulse.stop();
+  }, [edgeGlow, reduced]);
 
   useEffect(() => { if (!reduced) springTo(appear, 1, "smooth").start(); }, [appear, reduced]);
 
@@ -74,6 +85,7 @@ export default function StudyBuildScreen({ steps, index, language, hint }: Props
 
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: c.bg }]} accessible accessibilityRole="progressbar" accessibilityLabel={`${words.title}. ${steps[index] ?? ""}`}>
+      <Animated.View pointerEvents="none" style={[s.edgeGlow, { borderColor: c.accent, shadowColor: c.accent, opacity: edgeGlow }]} />
       <Animated.View style={[s.content, { opacity: appear, transform: [{ translateY: rise }] }]}>
         <Text style={[s.title, { color: c.text }]}>{words.title}</Text>
 
@@ -132,6 +144,7 @@ export default function StudyBuildScreen({ steps, index, language, hint }: Props
 
 const s = StyleSheet.create({
   safe: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  edgeGlow: { position: "absolute", top: 5, right: 5, bottom: 5, left: 5, borderWidth: 2, borderRadius: 28, shadowOpacity: 0.9, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   content: { width: "100%", maxWidth: 360, alignItems: "stretch" },
   title: { fontSize: 22, fontWeight: "800", letterSpacing: -0.5, textAlign: "center" },
   deck: { height: 196, marginTop: 28, marginBottom: 26 },
