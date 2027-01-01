@@ -167,13 +167,13 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
 }
 
 function decodeXml(value:string):string {
- return value.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
+ return value.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
 }
 function extractBalancedJson(source:string,start:number):string|null {
  let depth=0,inString=false,escaped=false;
  for(let i=start;i<source.length;i++){
   const ch=source[i];
-  if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}
+  if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}
   if(ch==='"'){inString=true;continue;}
   if(ch==="{")depth++;
   else if(ch==="}"&&--depth===0)return source.slice(start,i+1);
@@ -183,9 +183,9 @@ function extractBalancedJson(source:string,start:number):string|null {
 async function getYouTubeTranscript(input:string):Promise<{text:string;title:string}> {
  let url:URL;
  try{url=new URL(input);}catch{throw new Error("Enter a valid YouTube video URL.");}
- const host=url.hostname.toLowerCase().replace(/^www\\./,"");
+ const host=url.hostname.toLowerCase().replace(/^www\./,"");
  if(host!=="youtube.com"&&host!=="m.youtube.com"&&host!=="youtu.be"&&host!=="youtube-nocookie.com")throw new Error("Only YouTube video links are supported.");
- const videoId=host==="youtu.be"?url.pathname.split("/").filter(Boolean)[0]:url.searchParams.get("v")||url.pathname.match(/\\/shorts\\/([^/?]+)/)?.[1]||url.pathname.match(/\\/embed\\/([^/?]+)/)?.[1];
+ const videoId=host==="youtu.be"?url.pathname.split("/").filter(Boolean)[0]:url.searchParams.get("v")||url.pathname.match(/\/shorts\/([^/?]+)/)?.[1]||url.pathname.match(/\/embed\/([^/?]+)/)?.[1];
  if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId))throw new Error("That YouTube link does not contain a valid video ID.");
  const response=await fetch("https://www.youtube.com/watch?v="+videoId,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SnapStudy/1.0)","Accept-Language":"en-US,en;q=0.8"}});
  if(!response.ok)throw new Error("YouTube could not load this video. Check the link and try again.");
@@ -205,14 +205,13 @@ async function getYouTubeTranscript(input:string):Promise<{text:string;title:str
  const captionResponse=await fetch(captionUrl.toString(),{headers:{"User-Agent":"Mozilla/5.0"}});
  if(!captionResponse.ok)throw new Error("YouTube's transcript is temporarily unavailable.");
  const xml=await captionResponse.text();
- const segments=[...xml.matchAll(/<(?:text|p)\\b[^>]*>([\\s\\S]*?)<\\/(?:text|p)>/gi)].map(match=>decodeXml(match[1].replace(/<[^>]+>/g," ")).replace(/\\s+/g," ").trim()).filter(Boolean);
- const transcript=segments.join(" ").replace(/\\s+/g," ").trim();
+ const segments=[...xml.matchAll(/<(?:text|p)\b[^>]*>([\s\S]*?)<\/(?:text|p)>/gi)].map(match=>decodeXml(match[1].replace(/<[^>]+>/g," ")).replace(/\s+/g," ").trim()).filter(Boolean);
+ const transcript=segments.join(" ").replace(/\s+/g," ").trim();
  if(transcript.length<80)throw new Error("This video's captions are empty or too short to build a useful study set.");
  if(transcript.length>40000)throw new Error("This video has a very long transcript. Please use a shorter video (up to 40,000 transcript characters).");
  const title=typeof player?.videoDetails?.title==="string"?player.videoDetails.title:"YouTube video";
- return {text:"Video title: "+title+"\\nTranscript:\\n"+transcript,title};
+ return {text:"Video title: "+title+"\nTranscript:\n"+transcript,title};
 }
-
 serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return new Response("Method not allowed",{status:405,headers:cors});
