@@ -20,6 +20,7 @@ import { useLanguage } from "../lib/language";
 import { setHomeLoading } from "../lib/home-loading-state";
 import { springTo } from "../lib/motion";
 import KeyboardLift from "../components/KeyboardLift";
+import { ExpoSpeechRecognitionModule } from "expo-speech-recognition";
 
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { colors: c } = useTheme();
@@ -52,6 +53,10 @@ export default function Home() {
   const s = makeStyles(c);
   const [busy, setBusy] = useState(false);
   const [pastedNotes,setPastedNotes]=useState("");
+  const [youtubeUrl,setYoutubeUrl]=useState("");
+  const [voiceNotes,setVoiceNotes]=useState("");
+  const [createMode,setCreateMode]=useState<"text"|"youtube"|"voice">("text");
+  const [recording,setRecording]=useState(false);
   const [notesModal,setNotesModal]=useState(false);
   const [booting, setBooting] = useState(true);
   useEffect(() => { setHomeLoading(booting); return () => setHomeLoading(false); }, [booting]);
@@ -66,6 +71,19 @@ export default function Home() {
     springTo(entrance, 1, "smooth").start();
   }, [entrance]);
   const [permission, requestPermission] = useCameraPermissions();
+  useEffect(() => {
+    const resultListener = ExpoSpeechRecognitionModule.addListener("result", event => {
+      const transcript = event.results?.map(item => item.transcript).filter(Boolean).join(" ").trim();
+      if (transcript) setVoiceNotes(transcript);
+    });
+    const startListener = ExpoSpeechRecognitionModule.addListener("start", () => setRecording(true));
+    const endListener = ExpoSpeechRecognitionModule.addListener("end", () => setRecording(false));
+    const errorListener = ExpoSpeechRecognitionModule.addListener("error", event => {
+      setRecording(false);
+      if (event.error !== "aborted") Alert.alert("Speech recognition unavailable", event.message || "Try again or type your notes.");
+    });
+    return () => { resultListener.remove(); startListener.remove(); endListener.remove(); errorListener.remove(); };
+  }, []);
   useEffect(() => { let active=true; loadGamification().then(value=>{if(active)setGameState(value);}).catch(()=>{}); return ()=>{active=false}; }, []);
   useFocusEffect(useCallback(()=>{const greetings=language==="sv"?["Hej, "+firstName+"!","Redo att nå nästa nivå, "+firstName+"?","Nu kör vi, "+firstName+"!"]:language==="ar"?["مرحبًا، "+firstName+"!","هل أنت مستعد للتقدم، "+firstName+"؟","هيا نتعلم، "+firstName+"!"]:["Hey, "+firstName+"!","Ready to level up, "+firstName+"?","Let’s get learning, "+firstName+"!"];setWelcomeLine(greetings[Math.floor(Math.random()*greetings.length)]);},[language,firstName]));
 
@@ -117,14 +135,34 @@ export default function Home() {
     return () => { active = false; };
   }, []);
 
-  async function makeStudyFromText(){
-    const notes=pastedNotes.trim();
+  async function makeStudyFromText(source=pastedNotes){
+    const notes=source.trim();
     if(notes.length<20){Alert.alert(language==="sv"?"Lägg till anteckningar":"Add your notes",language==="sv"?"Klistra in några rader först.":"Paste at least a few lines first.");return;}
     try{setBusy(true);const storage=await import("@react-native-async-storage/async-storage");await storage.default.setItem("snapstudy:pending-notes",notes);setNotesModal(false);router.push("/study?notes=1");}
     catch{Alert.alert("Couldn’t save notes","Please try again.");}
     finally{setBusy(false);}
   }
 
+  async function startVoiceNotes(){
+    try{
+      const permissionResult=await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+      if(!permissionResult.granted){Alert.alert("Microphone permission needed","Allow microphone access to dictate your notes, or type them instead.");return;}
+      setVoiceNotes("");
+      ExpoSpeechRecognitionModule.start({lang:language==="sv"?"sv-SE":language==="ar"?"ar-SA":"en-US",interimResults:true,continuous:true,maxAlternatives:1});
+    }catch(error:any){setRecording(false);Alert.alert("Microphone unavailable",error?.message||"Speech recognition could not start on this device.");}
+  }
+  async function makeStudyFromYouTube(){
+    const url=youtubeUrl.trim();
+    if(!/^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(url)){Alert.alert("Enter a YouTube link","Paste a valid youtube.com or youtu.be video URL.");return;}
+    try{
+      setBusy(true);
+      const storage=await import("@react-native-async-storage/async-storage");
+      await storage.default.setItem("snapstudy:pending-youtube-url",url);
+      setNotesModal(false);
+      router.push("/study?youtube=1");
+    }catch{Alert.alert("Couldn’t save the link","Please try again.");}
+    finally{setBusy(false);}
+  }
   async function openImages(uris: string[]) {
     if (!uris.length) return;
     try {
@@ -194,13 +232,29 @@ export default function Home() {
       <SnapStudyHomeDashboard name={firstName} avatarUrl={avatarUrl} welcomeLine={welcomeLine} gameState={gameState} onScan={cameraOpen} onNotes={()=>setNotesModal(true)} onPhotos={library} busy={busy} />
 
     </Animated.ScrollView>
-    <Modal visible={notesModal} transparent statusBarTranslucent animationType="fade" onRequestClose={()=>setNotesModal(false)}>
+    <Modal visible={notesModal} transparent statusBarTranslucent animationType="fade" onRequestClose={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setNotesModal(false);}}>
       <KeyboardLift style={{flex:1,backgroundColor:"rgba(5,8,18,0.72)",justifyContent:"center",padding:22}}>
         <View style={{backgroundColor:c.surface,borderColor:c.border,borderWidth:1,borderRadius:24,padding:20,gap:13}}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:19,fontWeight:"900"}}>{language==="sv"?"Skapa med text":"Create from text"}</Text><Pressable onPress={()=>setNotesModal(false)}><Ionicons name="close" size={24} color={c.muted}/></Pressable></View>
-          <Text style={{color:c.muted,fontSize:12}}>{language==="sv"?"Klistra in dina anteckningar så skapar SnapStudy ett studiepaket.":"Paste your notes and SnapStudy will turn them into a study set."}</Text>
-          <TextInput value={pastedNotes} onChangeText={setPastedNotes} multiline textAlignVertical="top" placeholder={language==="sv"?"Klistra in anteckningar här…":"Paste notes here…"} placeholderTextColor={c.subtle} style={{minHeight:150,maxHeight:260,padding:14,borderRadius:15,borderWidth:1,borderColor:c.border,backgroundColor:c.input,color:c.text,fontSize:13,lineHeight:20}}/>
-          <Pressable onPress={makeStudyFromText} disabled={busy||pastedNotes.trim().length<20} style={{minHeight:48,borderRadius:14,backgroundColor:pastedNotes.trim().length>=20?c.accent:c.border,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}><Ionicons name="sparkles" size={17} color={pastedNotes.trim().length>=20?c.onAccent:c.muted}/><Text style={{color:pastedNotes.trim().length>=20?c.onAccent:c.muted,fontSize:12,fontWeight:"900"}}>{busy?(language==="sv"?"Förbereder…":"Preparing…"):(language==="sv"?"Skapa studiepaket":"Create study set")}</Text></Pressable>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:19,fontWeight:"900"}}>{language==="sv"?"Skapa studiepaket":"Create a study set"}</Text><Pressable onPress={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setNotesModal(false);}}><Ionicons name="close" size={24} color={c.muted}/></Pressable></View>
+          <View style={{flexDirection:"row",gap:6}}>
+            {(["text","youtube","voice"] as const).map((mode)=><Pressable key={mode} onPress={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setCreateMode(mode);}} style={{flex:1,paddingVertical:10,borderRadius:11,alignItems:"center",backgroundColor:createMode===mode?c.accentSoft:c.input,borderWidth:1,borderColor:createMode===mode?c.accent:c.border}}><Text style={{fontSize:11,fontWeight:"800",color:createMode===mode?c.accent:c.muted}}>{mode==="text"?(language==="sv"?"Text":"Text"):mode==="youtube"?"YouTube":(language==="sv"?"Röst":"Voice")}</Text></Pressable>)}
+          </View>
+          {createMode==="text"?<>
+            <Text style={{color:c.muted,fontSize:12}}>{language==="sv"?"Klistra in anteckningar så skapar SnapStudy ett studiepaket.":"Paste your notes and SnapStudy will turn them into a study set."}</Text>
+            <TextInput value={pastedNotes} onChangeText={setPastedNotes} multiline textAlignVertical="top" placeholder={language==="sv"?"Klistra in anteckningar här…":"Paste notes here…"} placeholderTextColor={c.subtle} style={{minHeight:150,maxHeight:260,padding:14,borderRadius:15,borderWidth:1,borderColor:c.border,backgroundColor:c.input,color:c.text,fontSize:13,lineHeight:20}}/>
+            <Pressable onPress={()=>makeStudyFromText()} disabled={busy||pastedNotes.trim().length<20} style={{minHeight:48,borderRadius:14,backgroundColor:pastedNotes.trim().length>=20?c.accent:c.border,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}><Ionicons name="sparkles" size={17} color={pastedNotes.trim().length>=20?c.onAccent:c.muted}/><Text style={{color:pastedNotes.trim().length>=20?c.onAccent:c.muted,fontSize:12,fontWeight:"900"}}>{busy?"Preparing…":"Create study set"}</Text></Pressable>
+          </>:null}
+          {createMode==="youtube"?<>
+            <Text style={{color:c.muted,fontSize:12}}>Paste a YouTube video link. SnapStudy will use available captions to build your study set.</Text>
+            <TextInput value={youtubeUrl} onChangeText={setYoutubeUrl} autoCapitalize="none" keyboardType="url" placeholder="https://youtube.com/watch?v=…" placeholderTextColor={c.subtle} style={{minHeight:50,padding:14,borderRadius:15,borderWidth:1,borderColor:c.border,backgroundColor:c.input,color:c.text,fontSize:13}}/>
+            <Pressable onPress={makeStudyFromYouTube} disabled={busy||!youtubeUrl.trim()} style={{minHeight:48,borderRadius:14,backgroundColor:youtubeUrl.trim()?c.accent:c.border,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}><Ionicons name="logo-youtube" size={17} color={youtubeUrl.trim()?c.onAccent:c.muted}/><Text style={{color:youtubeUrl.trim()?c.onAccent:c.muted,fontSize:12,fontWeight:"900"}}>{busy?"Preparing…":"Create from video"}</Text></Pressable>
+          </>:null}
+          {createMode==="voice"?<>
+            <Text style={{color:c.muted,fontSize:12}}>Speak your lesson naturally. You can edit the transcript before creating the study set.</Text>
+            <Pressable onPress={recording?()=>ExpoSpeechRecognitionModule.stop():startVoiceNotes} style={{minHeight:48,borderRadius:14,backgroundColor:recording?"#D94848":c.accent,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}><Ionicons name={recording?"stop":"mic"} size={18} color="#FFFFFF"/><Text style={{color:"#FFFFFF",fontSize:12,fontWeight:"900"}}>{recording?"Stop recording":"Start speaking"}</Text></Pressable>
+            <TextInput value={voiceNotes} onChangeText={setVoiceNotes} multiline textAlignVertical="top" placeholder="Your spoken notes will appear here…" placeholderTextColor={c.subtle} style={{minHeight:130,maxHeight:220,padding:14,borderRadius:15,borderWidth:1,borderColor:c.border,backgroundColor:c.input,color:c.text,fontSize:13,lineHeight:20}}/>
+            <Pressable onPress={()=>{if(recording)ExpoSpeechRecognitionModule.stop();void makeStudyFromText(voiceNotes);}} disabled={busy||voiceNotes.trim().length<20} style={{minHeight:48,borderRadius:14,backgroundColor:voiceNotes.trim().length>=20?c.accent:c.border,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}><Ionicons name="sparkles" size={17} color={voiceNotes.trim().length>=20?c.onAccent:c.muted}/><Text style={{color:voiceNotes.trim().length>=20?c.onAccent:c.muted,fontSize:12,fontWeight:"900"}}>Create study set</Text></Pressable>
+          </>:null}
         </View>
       </KeyboardLift>
     </Modal>
