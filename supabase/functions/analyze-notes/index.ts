@@ -165,6 +165,54 @@ async function run(p:P,images:any[],lang:string,notesText="",budgetMs=20000,maxT
  }
  throw new Error(errors.join(" | ")||"No model available");
 }
+
+function decodeXml(value:string):string {
+ return value.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n)));
+}
+function extractBalancedJson(source:string,start:number):string|null {
+ let depth=0,inString=false,escaped=false;
+ for(let i=start;i<source.length;i++){
+  const ch=source[i];
+  if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}
+  if(ch==='"'){inString=true;continue;}
+  if(ch==="{")depth++;
+  else if(ch==="}"&&--depth===0)return source.slice(start,i+1);
+ }
+ return null;
+}
+async function getYouTubeTranscript(input:string):Promise<{text:string;title:string}> {
+ let url:URL;
+ try{url=new URL(input);}catch{throw new Error("Enter a valid YouTube video URL.");}
+ const host=url.hostname.toLowerCase().replace(/^www\\./,"");
+ if(host!=="youtube.com"&&host!=="m.youtube.com"&&host!=="youtu.be"&&host!=="youtube-nocookie.com")throw new Error("Only YouTube video links are supported.");
+ const videoId=host==="youtu.be"?url.pathname.split("/").filter(Boolean)[0]:url.searchParams.get("v")||url.pathname.match(/\\/shorts\\/([^/?]+)/)?.[1]||url.pathname.match(/\\/embed\\/([^/?]+)/)?.[1];
+ if(!videoId||!/^[A-Za-z0-9_-]{11}$/.test(videoId))throw new Error("That YouTube link does not contain a valid video ID.");
+ const response=await fetch("https://www.youtube.com/watch?v="+videoId,{headers:{"User-Agent":"Mozilla/5.0 (compatible; SnapStudy/1.0)","Accept-Language":"en-US,en;q=0.8"}});
+ if(!response.ok)throw new Error("YouTube could not load this video. Check the link and try again.");
+ const html=await response.text();
+ const marker=html.indexOf("ytInitialPlayerResponse");
+ const equals=marker>=0?html.indexOf("=",marker):-1;
+ const jsonStart=equals>=0?html.indexOf("{",equals):-1;
+ const jsonText=jsonStart>=0?extractBalancedJson(html,jsonStart):null;
+ if(!jsonText)throw new Error("SnapStudy couldn't read this video's captions. Try a video with captions enabled.");
+ let player:any;
+ try{player=JSON.parse(jsonText);}catch{throw new Error("YouTube returned unreadable video information.");}
+ const tracks=player?.captions?.playerCaptionsTracklistRenderer?.captionTracks||[];
+ if(!tracks.length)throw new Error("This video has no available captions or transcript. Try another video with captions enabled.");
+ const track=tracks.find((item:any)=>item.kind!=="asr")||tracks[0];
+ const captionUrl=new URL(track.baseUrl);
+ captionUrl.searchParams.set("fmt","srv3");
+ const captionResponse=await fetch(captionUrl.toString(),{headers:{"User-Agent":"Mozilla/5.0"}});
+ if(!captionResponse.ok)throw new Error("YouTube's transcript is temporarily unavailable.");
+ const xml=await captionResponse.text();
+ const segments=[...xml.matchAll(/<(?:text|p)\\b[^>]*>([\\s\\S]*?)<\\/(?:text|p)>/gi)].map(match=>decodeXml(match[1].replace(/<[^>]+>/g," ")).replace(/\\s+/g," ").trim()).filter(Boolean);
+ const transcript=segments.join(" ").replace(/\\s+/g," ").trim();
+ if(transcript.length<80)throw new Error("This video's captions are empty or too short to build a useful study set.");
+ if(transcript.length>40000)throw new Error("This video has a very long transcript. Please use a shorter video (up to 40,000 transcript characters).");
+ const title=typeof player?.videoDetails?.title==="string"?player.videoDetails.title:"YouTube video";
+ return {text:"Video title: "+title+"\\nTranscript:\\n"+transcript,title};
+}
+
 serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return new Response("Method not allowed",{status:405,headers:cors});
@@ -180,14 +228,14 @@ serve(async(req)=>{
   quotaUserId=authData.user.id;
   adminClient=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const body=await req.json();
-  if(typeof body.action==="undefined"||body.action==="analyze"){
+  if(typeof body.action==="undefined"||body.action==="analyze"||body.action==="youtube"){
    const {data:quota,error:quotaError}=await quotaClient.rpc("consume_ai_quota",{p_kind:"study"});
    if(quotaError)throw new Error("Daily AI limits are temporarily unavailable. Please try again.");
    if(!quota?.allowed){const {data:usage}=await quotaClient.rpc("get_ai_usage");return new Response(JSON.stringify({error:"You've used all of today's SnapStudy AI credits. Your five free credits reset at midnight UTC.",code:"DAILY_LIMIT_REACHED",usage}),{status:429,headers:{...cors,"Content-Type":"application/json"}});}
    usagePlan=quota.plan==="pro"?"pro":quota.plan==="plus"?"plus":"free";
    studyReserved=true;
   }
-  const notesText=typeof body.notesText==="string"?body.notesText.trim():"",src=Array.isArray(body.images)&&body.images.length?body.images:body.imageBase64?[{imageBase64:body.imageBase64,mimeType:body.mimeType}]:[];
+  let notesText=typeof body.notesText==="string"?body.notesText.trim():"";if(body.action==="youtube"){const video=await getYouTubeTranscript(typeof body.videoUrl==="string"?body.videoUrl:"");notesText=video.text;}const src=Array.isArray(body.images)&&body.images.length?body.images:body.imageBase64?[{imageBase64:body.imageBase64,mimeType:body.mimeType}]:[];
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
   const ps=providers();const geminiKey=env("GEMINI_API_KEY");if(!ps.length&&!geminiKey)throw new Error("No supported AI provider API key was found in the Edge Function environment. Add at least one provider API key in Supabase → Edge Functions → Secrets.");
   const failures=[],deadline=Date.now()+110000;
