@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
 import StreakCard from "./StreakCard";
+import Mascot from "./Mascot";
 import { useReminders } from "../lib/reminders";
 import { useLanguage } from "../lib/language";
 import { getStreak, loadGamification, type GamificationState } from "../lib/gamification";
@@ -50,7 +50,7 @@ export default function SessionComplete({ title, result, summary, xp, onDone, on
   return (
     <View style={s.wrap}>
       <Animated.View style={[s.hero, { backgroundColor: c.surface, borderColor: c.border, opacity: enter, transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }]}>
-        <View style={[s.badge, { backgroundColor: c.accentSoft }]}><Ionicons name="checkmark" size={26} color={c.accent} /></View>
+        <Mascot pose="excited" size={132} celebrate />
         <Text style={[s.title, { color: c.text }]}>{title}</Text>
         {result ? <Text style={[s.result, { color: c.text }]}>{result}</Text> : null}
         <Text style={[s.summary, { color: c.muted }]}>{summary}</Text>
@@ -80,7 +80,6 @@ export default function SessionComplete({ title, result, summary, xp, onDone, on
 const s = StyleSheet.create({
   wrap: { gap: 14 },
   hero: { borderRadius: 22, borderWidth: 1, padding: 22, alignItems: "center", gap: 8 },
-  badge: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", marginBottom: 4 },
   title: { fontSize: 22, fontWeight: "800", textAlign: "center" },
   result: { fontSize: 44, fontWeight: "800", letterSpacing: -1 },
   summary: { fontSize: 14, textAlign: "center" },
