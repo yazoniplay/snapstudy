@@ -8,6 +8,7 @@ import SpringPressable from "./SpringPressable";
 import { springTo, useReducedMotion } from "../lib/motion";
 import type { ThemeColors } from "../lib/theme";
 import PlusUpsell from "./PlusUpsell";
+import Mascot from "./Mascot";
 
 export type HomeSession = { id: string; topic: string; summary?: string; createdAt: number };
 type IconName = keyof typeof Ionicons.glyphMap;
@@ -153,6 +154,12 @@ function MobileHomeView(p: Props) {
             <Text style={[s.levelXp, { color: c.subtle }]}>{p.level.progressXp} / {p.level.neededXp} {w.xp}</Text>
           </View>
           <Fill amount={p.level.progress} color={c.accent} track={c.border} height={4} delay={300} />
+        </View>
+      </Rise>
+
+      <Rise index={1}>
+        <View style={{ alignItems: "center", justifyContent: "center", minHeight: 150, paddingVertical: 4 }}>
+          <Mascot pose="cheer" size={140} />
         </View>
       </Rise>
 
