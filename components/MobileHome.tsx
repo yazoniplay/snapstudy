@@ -129,7 +129,11 @@ function MobileHomeView(p: Props) {
   return (
     <View style={s.root}>
       <Rise index={0}>
-        <View style={[s.card, s.goalCard, card]}>
+        <View style={{ position: "relative", marginTop: 48 }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: -54, left: 0, right: 0, zIndex: 2, alignItems: "center" }}>
+            <Mascot pose="reading" size={108} />
+          </View>
+          <View style={[s.card, s.goalCard, card]}>
           <View style={s.goalTop}>
             <View style={{ flex: 1 }}>
               <Text style={[s.caption, { color: c.muted }]}>{w.goal}</Text>
@@ -154,12 +158,7 @@ function MobileHomeView(p: Props) {
             <Text style={[s.levelXp, { color: c.subtle }]}>{p.level.progressXp} / {p.level.neededXp} {w.xp}</Text>
           </View>
           <Fill amount={p.level.progress} color={c.accent} track={c.border} height={4} delay={300} />
-        </View>
-      </Rise>
-
-      <Rise index={1}>
-        <View style={{ alignItems: "center", justifyContent: "center", minHeight: 150, paddingVertical: 4 }}>
-          <Mascot pose="cheer" size={140} />
+          </View>
         </View>
       </Rise>
 
@@ -277,7 +276,7 @@ const s = StyleSheet.create({
   headingInline: { flex: 1 },
   link: { paddingVertical: 4, paddingHorizontal: 2 },
   linkText: { fontSize: 13, fontWeight: "700" },
-  goalCard: { padding: 18, gap: 16 },
+  goalCard: { padding: 18, paddingTop: 48, gap: 16 },
   goalTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   goalNumbers: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
   goalBig: { fontSize: 44, fontWeight: "800", letterSpacing: -1.5, lineHeight: 50 },
