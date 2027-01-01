@@ -80,7 +80,7 @@ export async function evaluateWrittenAnswer(input:{
 
 export async function analyzeYouTubeVideo(videoUrl:string,language:OutputLanguage="auto"):Promise<StudyResult>{
  const url=videoUrl.trim();
- if(!/^https?:\\/\\/(?:www\\.)?(?:youtube\\.com|youtu\\.be)\\//i.test(url))throw new Error("Enter a valid YouTube video URL.");
+ if(!/^https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\//i.test(url))throw new Error("Enter a valid YouTube video URL.");
  const {data,error}=await supabase.functions.invoke("analyze-notes",{body:{action:"youtube",videoUrl:url,outputLanguage:language}});
  if(error){
   let message=error.message||"Could not create a study set from this video.";
