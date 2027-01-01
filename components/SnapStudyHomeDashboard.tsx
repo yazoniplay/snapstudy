@@ -236,7 +236,7 @@ export default function SnapStudyHomeDashboard({
             {!mobile ? <Text style={s.headerWelcome}>{welcomeLine || name}</Text> : null}
             <Text numberOfLines={1} style={s.greeting}>{mobile ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
           </View>
-          <Mascot pose="wave" size={mobile ? 58 : 76} />
+          <Mascot pose="bye" size={mobile ? 58 : 76} />
         </View>
         <View style={[s.headerActions, mobile && s.headerActionsCompact]}>
           {!mobile && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
