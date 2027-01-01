@@ -18,6 +18,17 @@ export default function LoadingScreen() {
   const mark = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   const name = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   const dots = useRef(Array.from({ length: DOT_COUNT }, () => new Animated.Value(0))).current;
+  const edgeGlow = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (reduced) { edgeGlow.setValue(0.35); return; }
+    const pulse = Animated.loop(Animated.sequence([
+      Animated.timing(edgeGlow, { toValue: 1, duration: 1500, useNativeDriver: true }),
+      Animated.timing(edgeGlow, { toValue: 0.22, duration: 1500, useNativeDriver: true }),
+    ]));
+    pulse.start();
+    return () => pulse.stop();
+  }, [edgeGlow, reduced]);
 
   useEffect(() => {
     if (reduced) { mark.setValue(1); name.setValue(1); return; }
@@ -48,6 +59,7 @@ export default function LoadingScreen() {
       accessibilityRole="progressbar"
       accessibilityLabel="Loading SnapStudy"
     >
+      <Animated.View pointerEvents="none" style={[s.edgeGlow, { borderColor: c.accent, shadowColor: c.accent, opacity: edgeGlow }]} />
       <View style={s.center}>
         <Animated.View style={{ opacity: mark, transform: [{ scale: markScale }] }}>
           <SnapStudyMark size={96} />
@@ -74,6 +86,7 @@ export default function LoadingScreen() {
 
 const s = StyleSheet.create({
   safe: { flex: 1, alignItems: "center", justifyContent: "center" },
+  edgeGlow: { position: "absolute", top: 5, right: 5, bottom: 5, left: 5, borderWidth: 2, borderRadius: 28, shadowOpacity: 0.9, shadowRadius: 22, shadowOffset: { width: 0, height: 0 }, elevation: 8 },
   center: { alignItems: "center", gap: 22 },
   brand: { fontSize: 28, fontWeight: "800", letterSpacing: -0.8 },
   dots: { position: "absolute", bottom: 96, flexDirection: "row", gap: 9, height: 20, alignItems: "flex-end" },
