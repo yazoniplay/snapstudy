@@ -130,7 +130,7 @@ function MobileHomeView(p: Props) {
     <View style={s.root}>
       <Rise index={0}>
         <View style={{ position: "relative", marginTop: 48 }}>
-          <View pointerEvents="none" style={{ position: "absolute", top: -54, left: 0, right: 0, zIndex: 2, alignItems: "center" }}>
+          <View pointerEvents="none" style={{ position: "absolute", top: -58, right: 14, zIndex: 2 }}>
             <Mascot pose="reading" size={108} />
           </View>
           <View style={[s.card, s.goalCard, card]}>
@@ -276,7 +276,7 @@ const s = StyleSheet.create({
   headingInline: { flex: 1 },
   link: { paddingVertical: 4, paddingHorizontal: 2 },
   linkText: { fontSize: 13, fontWeight: "700" },
-  goalCard: { padding: 18, paddingTop: 48, gap: 16 },
+  goalCard: { padding: 18, gap: 16 },
   goalTop: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   goalNumbers: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
   goalBig: { fontSize: 44, fontWeight: "800", letterSpacing: -1.5, lineHeight: 50 },
