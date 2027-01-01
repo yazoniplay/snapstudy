@@ -9,7 +9,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
 import {router, useLocalSearchParams} from "expo-router";
 import {takePendingImages} from "../lib/image";
-import {analyzeNotes, analyzeNotesText, evaluateWrittenAnswer, type WrittenAnswerEvaluation} from "../lib/api";
+import {analyzeNotes, analyzeNotesText, analyzeYouTubeVideo, evaluateWrittenAnswer, type WrittenAnswerEvaluation} from "../lib/api";
 import type {StudyLanguage, StudyResult} from "../lib/api";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
@@ -33,7 +33,7 @@ const MODES:Mode[]=["summary","flashcards","quiz","test","concepts","written","c
 
 export default function Study(){
  const { colors:c } = useTheme(); const {t,language}=useLanguage(); const studyLanguage: StudyLanguage = language === "sv" || language === "ar" ? language : "en"; const s=makeStyles(c,studyLanguage);
- const { id, mode: initialMode, due: dueParam, weak: weakParam, notes: notesParam } = useLocalSearchParams<{id?: string; mode?: string; due?: string; weak?: string; notes?: string}>();
+ const { id, mode: initialMode, due: dueParam, weak: weakParam, notes: notesParam, youtube: youtubeParam } = useLocalSearchParams<{id?: string; mode?: string; due?: string; weak?: string; notes?: string; youtube?: string}>();
  const [images]=useState(()=>takePendingImages());
   const [motionEnabled,setMotionEnabled]=useState(true);
  useEffect(()=>{AsyncStorage.getItem("snapstudy:motion").then(value=>{if(value==="off")setMotionEnabled(false);}).catch(()=>{});},[]);
@@ -70,7 +70,7 @@ export default function Study(){
  useEffect(()=>{if(mode!=="speed"||speedSeconds!==0||speedAwarded.current)return;speedAwarded.current=true;const today=localDate();awardXP("speed:"+today+":"+data?.topic,Math.min(30,speedScore),"speed","Speed round completed",{quizzesCompleted:1,tasksCompleted:1}).then(value=>setGameXP(value.totalXp)).catch(()=>{});},[mode,speedSeconds,speedScore,data?.topic]);
 
  useEffect(()=>{if(focusSeconds===0){setFocusRunning(false);if(!focusAwarded.current){focusAwarded.current=true;awardXP(focusRunId.current,40,"focus","25-minute focus session",{focusSessions:1,focusMinutes:25}).then(next=>setGameXP(next.totalXp)).catch(e=>console.warn("Could not award focus XP",e));}}},[focusSeconds]);
- const isGenerating=!id&&weakParam!=="1"&&(images.some(item=>item.base64)||notesParam==="1")&&!data&&!error;
+ const isGenerating=!id&&weakParam!=="1"&&(images.some(item=>item.base64)||notesParam==="1"||youtubeParam==="1")&&!data&&!error;
  const progressSteps=language==="sv"?["Läser anteckningarna","Hämtar viktiga begrepp","Bygger flashcards och quiz","Kontrollerar studiepaketet"]:language==="ar"?["نقرأ الملاحظات","نستخرج المفاهيم المهمة","نبني البطاقات والاختبار","نتحقق من مجموعة الدراسة"]:["Reading your notes","Extracting key concepts","Building flashcards and quiz","Validating your study set"];
  useEffect(()=>{if(!isGenerating){setProgressIndex(0);return;}const timer=setInterval(()=>setProgressIndex(v=>Math.min(progressSteps.length-1,v+1)),1900);return()=>clearInterval(timer);},[isGenerating,progressSteps.length]);
  useEffect(()=>{
@@ -117,10 +117,15 @@ export default function Study(){
       if(active)setData(original);
       return;
     }
-    if(images.some(item=>item.base64)||notesParam==="1"){
+    if(images.some(item=>item.base64)||notesParam==="1"||youtubeParam==="1"){
       let x:StudyResult;
       const generationLanguage = "auto" as const;
-      if(notesParam==="1"){
+      if(youtubeParam==="1"){
+        const videoUrl=await AsyncStorage.getItem("snapstudy:pending-youtube-url");
+        if(!videoUrl?.trim())throw new Error("Your YouTube link was missing. Go back and paste it again.");
+        x=await analyzeYouTubeVideo(videoUrl,generationLanguage);
+        await AsyncStorage.removeItem("snapstudy:pending-youtube-url");
+      }else if(notesParam==="1"){
         const pasted=await AsyncStorage.getItem("snapstudy:pending-notes");
         if(!pasted?.trim())throw new Error("Your pasted notes were empty. Go back and paste them again.");
         x=await analyzeNotesText(pasted,generationLanguage);
@@ -156,7 +161,7 @@ export default function Study(){
   }
   load();
   return()=>{active=false};
- },[images,id,language,weakParam,notesParam,retryCount]);
+ },[images,id,language,weakParam,notesParam,youtubeParam,retryCount]);
  const quizDone=!!data&&quizIndex>=data.quiz.length; const currentQuiz=data?.quiz[quizIndex];
  const speedQuiz=data?.quiz.length?data.quiz[speedIndex%data.quiz.length]:undefined;
  const keyConcepts=useMemo(()=>data?.flashcards.slice(0,8)||[],[data]);
