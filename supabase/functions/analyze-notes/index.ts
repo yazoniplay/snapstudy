@@ -1,5 +1,6 @@
 import { parseLesson as parse } from "../_shared/lesson-parser.ts";
 import { serializeStudyResponse } from "../_shared/study-response.ts";
+import { generateStudySummaryImage } from "../_shared/study-illustration.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 // Multi-provider study AI fallback
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
@@ -34,6 +35,7 @@ CONCEPT MAP AND ASSESSMENT DESIGN (mandatory):
 
 CONTENT REQUIREMENTS:
 1) SUMMARY: Write 5–8 concise, high-value bullet points. Each bullet should capture one important idea in a clear sentence. Do not write a long essay, introduction, or repetitive filler. Keep all bullets in the dominant source language.
+- EMOJI STYLE: Add one genuinely relevant emoji at the start of each summary bullet. Add a fitting emoji to the topic and, where it improves scanning, concept names. Keep emojis purposeful and restrained; never replace explanations with emojis, and do not put emojis in quiz answer options.
 2) FLASHCARDS: Generate 8–12 active-recall flashcards. Each front must be one short, focused question (preferably under 100 characters). Each back must give a clear explanation in 1–3 concise sentences; do not merely repeat the question or answer with a vague fragment. Cover different concepts across the full source.
 3) PRACTICE QUIZ: Generate 8–10 multiple-choice questions. Every question MUST contain exactly four non-empty options, exactly one unambiguous correct answer, a zero-based integer answer index (A=0, B=1, C=2, D=3), and an explanation of exactly one concise sentence explaining why the correct answer is right. Vary the correct answer position. Independently verify each answer index against its option.
 4) WRITTEN PRACTICE: Generate 5–8 open-ended questions with concise but useful model answers (normally 2–4 sentences). Include explain-in-your-own-words, compare, apply, and step-by-step questions when supported.
@@ -212,6 +214,15 @@ async function getYouTubeTranscript(input:string):Promise<{text:string;title:str
  const title=typeof player?.videoDetails?.title==="string"?player.videoDetails.title:"YouTube video";
  return {text:"Video title: "+title+"\nTranscript:\n"+transcript,title};
 }
+async function attachSummaryIllustration(result:any,userId:string,admin:any){
+ try{
+  const visual=await generateStudySummaryImage(result,userId,admin);
+  if(visual)Object.assign(result,visual);
+ }catch(error){
+  console.warn("Optional study summary illustration failed; keeping the study set usable:",error instanceof Error?error.message:String(error));
+ }
+ return result;
+}
 serve(async(req)=>{
  if(req.method==="OPTIONS")return new Response("ok",{headers:cors});
  if(req.method!=="POST")return new Response("Method not allowed",{status:405,headers:cors});
@@ -238,10 +249,10 @@ serve(async(req)=>{
   const images=src.filter((x:any)=>x?.imageBase64).slice(0,6);if(!images.length&&!notesText)throw new Error("Paste your notes or choose notes images.");if(notesText.length>40000)throw new Error("Notes are too long. Paste up to 40,000 characters.");
   const ps=providers();const geminiKey=env("GEMINI_API_KEY");if(!ps.length&&!geminiKey)throw new Error("No supported AI provider API key was found in the Edge Function environment. Add at least one provider API key in Supabase → Edge Functions → Secrets.");
   const failures=[],deadline=Date.now()+110000;
-  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),25000),usagePlan==="pro"?10000:usagePlan==="plus"?8000:6000);console.log("AI provider success","gemini");const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
+  if(geminiKey){try{const result=await runGemini(images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(deadline-Date.now(),25000),usagePlan==="pro"?10000:usagePlan==="plus"?8000:6000);console.log("AI provider success","gemini");await attachSummaryIllustration(result,quotaUserId!,adminClient);const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":"gemini"}});}catch(e){const m=e instanceof Error?e.message:String(e);failures.push("gemini: "+m.slice(0,160));console.warn("AI fallback","gemini",m.slice(0,220));}}
   for(const p of ps){
    const remaining=deadline-Date.now();if(remaining<4000){failures.push("remaining providers skipped: request time budget reached");break;}
-    try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,p.id==="tokenharbor"?25000:p.id==="nvidia"?25000:p.id==="groq"?20000:18000),usagePlan==="pro"?10000:usagePlan==="plus"?8000:6000);console.log("AI provider success",p.id);const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
+    try{const result=await run(p,images,typeof body.outputLanguage==="string"?body.outputLanguage:"auto",notesText,Math.min(remaining,p.id==="tokenharbor"?25000:p.id==="nvidia"?25000:p.id==="groq"?20000:18000),usagePlan==="pro"?10000:usagePlan==="plus"?8000:6000);console.log("AI provider success",p.id);await attachSummaryIllustration(result,quotaUserId!,adminClient);const {data:usage}=await quotaClient.rpc("get_ai_usage");const responseBody=serializeStudyResponse(result,usage,()=>{studyReserved=false;});return new Response(responseBody,{headers:{...cors,"Content-Type":"application/json","X-SnapStudy-AI-Provider":p.id}});}
    catch(e){const m=e instanceof Error?e.message:String(e);failures.push(p.id+": "+m.slice(0,160));console.warn("AI fallback",p.id,m.slice(0,220));}
   }
   throw new Error("Every configured AI provider failed: "+failures.join(" | ").slice(0,1400));
