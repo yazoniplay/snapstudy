@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import StreakFlame from "./StreakFlame";
+import Mascot from "./Mascot";
 import { ActivityIndicator, Animated, Image, Modal, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import GlassSurface from "./GlassSurface";
@@ -235,6 +236,7 @@ export default function SnapStudyHomeDashboard({
             {!mobile ? <Text style={s.headerWelcome}>{welcomeLine || name}</Text> : null}
             <Text numberOfLines={1} style={s.greeting}>{mobile ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
           </View>
+          <Mascot pose="wave" size={mobile ? 58 : 76} />
         </View>
         <View style={[s.headerActions, mobile && s.headerActionsCompact]}>
           {!mobile && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
