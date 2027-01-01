@@ -4,7 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useLanguage } from "../lib/language";
 import { useTheme } from "../lib/theme";
-import StreakFlame from "./StreakFlame";
+import Mascot from "./Mascot";
 import { subscribeStreakMilestones, type StreakMilestoneNotice } from "../lib/gamification";
 
 const PARTICLES = [
@@ -121,7 +121,7 @@ export default function StreakMilestoneSplash() {
           transform: [{ scale: burst.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0.45, 1.18, 1] }) }],
         }]}>
           <View style={styles.emblemGlow} />
-          <StreakFlame size={104} lit />
+          <Mascot pose="excited" size={116} celebrate />
         </Animated.View>
         <Text style={styles.milestone}>{notice.title}</Text>
         <Text style={styles.days}>{notice.days}</Text>
