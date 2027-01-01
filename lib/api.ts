@@ -2,7 +2,7 @@ import { supabase } from "./supabase";
 
 export type StudySkill="recall"|"explain"|"apply"|"transfer";
 export type StudyConcept={id:string;name:string;description:string;importance:number;prerequisiteIds:string[]};
-export type StudyResult={topic:string;sourceLanguage?:string;summary:string;partial?:boolean;issues?:string[];concepts?:StudyConcept[];flashcards:{question:string;answer:string;conceptIds?:string[];skill?:StudySkill}[];quiz:{question:string;options:string[];answer:number;explanation:string;topic?:string;conceptIds?:string[];skill?:StudySkill}[];practiceTest:{question:string;answer:string;conceptIds?:string[];skill?:StudySkill}[]};
+export type StudyResult={topic:string;sourceLanguage?:string;summary:string;summaryImagePath?:string;summaryImageUrl?:string;partial?:boolean;issues?:string[];concepts?:StudyConcept[];flashcards:{question:string;answer:string;conceptIds?:string[];skill?:StudySkill}[];quiz:{question:string;options:string[];answer:number;explanation:string;topic?:string;conceptIds?:string[];skill?:StudySkill}[];practiceTest:{question:string;answer:string;conceptIds?:string[];skill?:StudySkill}[]};
 export type StudyLanguage = "en" | "sv" | "ar";
 type OutputLanguage = StudyLanguage | "auto";
 type StudyImage={base64:string;mimeType:string};
@@ -90,4 +90,13 @@ export async function analyzeYouTubeVideo(videoUrl:string,language:OutputLanguag
  }
  if(!data||typeof data.topic!=="string"||typeof data.summary!=="string"||!Array.isArray(data.flashcards)||!Array.isArray(data.quiz)||!Array.isArray(data.practiceTest))throw new Error("The video did not produce a complete study set. Please try another video.");
  return data as StudyResult;
+}
+
+export async function refreshStudySummaryImage(path:string):Promise<string|null>{
+ const safePath=path.trim();
+ if(!safePath||safePath.length>180||safePath.includes(".."))return null;
+ const {data,error}=await supabase.functions.invoke("generate-image",{body:{action:"signed-urls",paths:[safePath]}});
+ if(error)throw new Error(error.message||"Could not refresh the study illustration.");
+ const url=data?.urls?.[safePath];
+ return typeof url==="string"&&url.length?url:null;
 }
