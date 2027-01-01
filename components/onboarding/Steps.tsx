@@ -4,6 +4,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import FlipCard from "../FlipCard";
 import SpringPressable from "../SpringPressable";
 import StreakFlame from "../StreakFlame";
+import Mascot from "../Mascot";
 import { LocalizedText as Text } from "../LocalizedText";
 import { GOALS, SUBJECTS, type Goal, type OnboardingCopy } from "../../lib/onboarding-content";
 import type { ThemeColors } from "../../lib/theme";
@@ -12,6 +13,7 @@ type Base = { copy: OnboardingCopy; colors: ThemeColors };
 
 function Heading({ title, sub, colors }: { title: string; sub: string; colors: ThemeColors }) {
   return <View style={s.heading}>
+    <Mascot pose="reading" size={104} />
     <Text accessibilityRole="header" style={[s.title, { color: colors.text }]}>{title}</Text>
     <Text style={[s.sub, { color: colors.muted }]}>{sub}</Text>
   </View>;
