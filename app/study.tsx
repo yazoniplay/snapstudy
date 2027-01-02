@@ -324,7 +324,7 @@ export default function Study(){
   <Pressable style={s.goPlus} onPress={()=>router.push("/plus")}><Text style={s.goPlusText}>SNAPSTUDY PLUS</Text><Text style={s.goPlusArrow}>↗</Text></Pressable>
   <AdBanner />
   <SlidingTabs accessibilityLabel="Study modes" active={mode} onPress={m=>m==="focus"?router.push("/focus"):setMode(m)} tabs={MODES.map(m=>({key:m,label:modeLabel(m),icon:modeIcons[m]}))}/>
-  {mode==="summary"&&<><View style={s.hero}><Text style={s.heading}>{t("summary")}</Text>{data.summaryImageUrl?<Image source={{uri:data.summaryImageUrl}} style={s.summaryImage} resizeMode="cover" accessibilityLabel={tr("AI-generated illustration for this summary")}/>:null}<View style={{gap:10}}><MarkdownText style={s.body}>{data.summary}</MarkdownText></View></View><View style={s.stats}><Stat n={data.flashcards.length} label={t("flashcards")}/><Stat n={data.quiz.length} label="Quiz"/><Stat n={data.flashcards.length} label={tr("Podcast topics")}/></View><Pressable style={[s.primaryBtn,{flexDirection:"row",gap:9,marginTop:14}]} onPress={exportStudyPack}><Ionicons name={hasPlusFeature(plusAccess,"export")?"download-outline":"lock-closed-outline"} size={17} color={c.onAccent}/><Text style={s.primaryText}>{hasPlusFeature(plusAccess,"export")?(tr("Export study pack")):(tr("Unlock study pack export · Pro"))}</Text></Pressable></>}
+  {mode==="summary"&&<><View style={s.hero}><Text style={s.heading}>{t("summary")}</Text>{data.summaryImageUrl?<Image source={{uri:data.summaryImageUrl}} style={s.summaryImage} resizeMode="cover" accessibilityLabel={tr("AI-generated illustration for this summary")}/>:null}<View style={{gap:10}}><MarkdownText style={s.body}>{data.summary}</MarkdownText></View></View><View style={s.stats}><Stat n={data.flashcards.length} label={t("flashcards")}/><Stat n={data.quiz.length} label="Quiz"/><Stat n={data.flashcards.length} label={t("flashcards")}/></View><Pressable style={[s.primaryBtn,{flexDirection:"row",gap:9,marginTop:14}]} onPress={exportStudyPack}><Ionicons name={hasPlusFeature(plusAccess,"export")?"download-outline":"lock-closed-outline"} size={17} color={c.onAccent}/><Text style={s.primaryText}>{hasPlusFeature(plusAccess,"export")?(tr("Export study pack")):(tr("Unlock study pack export · Pro"))}</Text></Pressable></>}
   {mode==="concepts"&&<View style={s.sectionStack}><Text style={s.heading}>{t("keyConcepts")}</Text><Text style={s.mutedLeft}>{t("keyConceptHint")}</Text>{keyConcepts.map((item,i)=><View style={s.conceptCard} key={i}><Text style={s.conceptNumber}>{String(i+1).padStart(2,"0")}</Text><View style={{flex:1}}><Text style={s.conceptQuestion}>{item.question}</Text><MarkdownText style={s.body}>{item.answer}</MarkdownText></View></View>)}</View>}
   {mode==="recall"&&<View style={s.sectionStack}>
    <Text style={s.heading}>{tr("Active recall")}</Text>
@@ -501,11 +501,11 @@ export default function Study(){
      <Text style={s.mutedLeft}>{tr("A guided explanation of the key ideas, with examples and a quick recap.")}</Text>
     </View>
     {podcastError?<Text style={s.error}>{podcastError}</Text>:null}
-    <Pressable disabled={podcastLoading} style={[s.primaryBtn,{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,marginTop:16,opacity:podcastLoading?.65:1}]} onPress={async()=>{
+    <Pressable disabled={podcastLoading} style={[s.primaryBtn,{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,marginTop:16,opacity:podcastLoading ? 0.65 : 1}]} onPress={async()=>{
       if(podcastSpeaking){await podcastSound.current?.stopAsync().catch(()=>{});setPodcastSpeaking(false);return;}
       setPodcastLoading(true);setPodcastError("");
       try{
-       const voiceId=await AsyncStorage.getItem("snapstudy:coachVoiceId");
+       const voiceId=await AsyncStorage.getItem("coachVoiceId");
        if(!voiceId)throw new Error(tr("Choose your Study Tutor voice first, then come back to your podcast."));
        const cards=data.flashcards.slice(0,8).map((item,i)=>"Idea "+(i+1)+": "+item.question+". "+item.answer).join("\n\n");
        const script=("Welcome to your SnapStudy podcast about "+data.topic+".\n\nLet's break down the topic.\n\n"+data.summary+"\n\nHere are some important ideas to remember.\n\n"+cards+"\n\nTo recap, review the main ideas and try explaining them in your own words. Thanks for listening.").slice(0,1800);
