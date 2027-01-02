@@ -86,7 +86,7 @@ serve(async (req: Request) => {
 
     const body = await req.json();
     // Podcast narration is available on the free plan; the Study Tutor remains Plus-only.
-    const isPodcast = body?.action === "podcast";
+    const isPodcast = body?.action === "podcast" || body?.action === "list-voices";
     if (!isPodcast) {
       const { data: usage, error: usageError } = await client.rpc("get_ai_usage");
       if (usageError) {
