@@ -84,13 +84,18 @@ serve(async (req: Request) => {
       return json({ error: "Your session is invalid. Sign in again." }, 401);
     }
 
-    const { data: usage, error: usageError } = await client.rpc("get_ai_usage");
-    if (usageError) {
-      console.error("coach-tts plan check failed", usageError.message);
-      return json({ error: "Could not verify your SnapStudy plan. Please retry." }, 503);
-    }
-    if (usage?.plan !== "plus") {
-      return json({ error: "AI Study Coach requires SnapStudy Plus.", code: "PLUS_REQUIRED" }, 403);
+    const body = await req.json();
+    // Podcast narration is available on the free plan; the Study Tutor remains Plus-only.
+    const isPodcast = body?.action === "podcast";
+    if (!isPodcast) {
+      const { data: usage, error: usageError } = await client.rpc("get_ai_usage");
+      if (usageError) {
+        console.error("coach-tts plan check failed", usageError.message);
+        return json({ error: "Could not verify your SnapStudy plan. Please retry." }, 503);
+      }
+      if (usage?.plan !== "plus") {
+        return json({ error: "AI Study Coach requires SnapStudy Plus.", code: "PLUS_REQUIRED" }, 403);
+      }
     }
 
     const { data: consent, error: consentError } = await client.rpc("get_ai_coach_consent");
@@ -102,7 +107,6 @@ serve(async (req: Request) => {
       return json({ error: "Accept the current AI Study Coach privacy notice before using voice features.", code: "CONSENT_REQUIRED" }, 403);
     }
 
-    const body = await req.json();
     if (body?.action === "list-voices") {
       const [feminine, masculine] = await Promise.all([
         listVoices(cartesiaKey, "feminine"),
