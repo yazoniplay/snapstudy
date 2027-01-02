@@ -19,7 +19,7 @@ import { planReminders, setRemindersOn, syncReminders } from "../../lib/reminder
 
 const morning = () => { const d = new Date(); d.setHours(9, 0, 0, 0); return d; };
 const studied = (...daysAgo: number[]): GamificationState => ({
-  totalXp: 0, achievements: [], streakFreezes: 0, streakFreezeDates: [], stats: {} as GamificationState["stats"],
+  totalXp: 0, achievements: [], coins: 0, buddies: [], streakFreezes: 0, streakFreezeDates: [], stats: {} as GamificationState["stats"],
   events: daysAgo.map(n => { const d = new Date(); d.setDate(d.getDate() - n); return { id: "c" + n, xp: 5, kind: "card", title: "Card", date: localDate(d) }; }),
 });
 

@@ -1,4 +1,5 @@
 import { loadStudyData, saveStudyData } from "./cloud-study-data";
+import { msg } from "./i18n/translate";
 
 export type XPKind = "card" | "quiz" | "focus" | "task" | "achievement" | "speed" | "matching" | "study";
 export type XPEvent = { id: string; xp: number; kind: XPKind; title: string; date: string };
@@ -9,6 +10,10 @@ export type GamificationState = {
   achievements: string[];
   streakFreezes: number;
   streakFreezeDates: string[];
+  coins: number;
+  /** Mascot looks bought in the shop, and the one shown on Challenges and Home. */
+  buddies: string[];
+  buddy?: string;
 };
 export type XPRewardNotice = { xp: number; title: string; level: number; previousLevel: number; leveledUp: boolean };
 export type StreakMilestoneNotice = {
@@ -49,7 +54,7 @@ function publishXPReward(notice: XPRewardNotice) {
 export const EMPTY_GAMIFICATION: GamificationState = {
   totalXp: 0, events: [],
   stats: { cardsReviewed: 0, quizzesCompleted: 0, focusSessions: 0, focusMinutes: 0, tasksCompleted: 0, studySetsCreated: 0, perfectQuizzes: 0 },
-  achievements: [], streakFreezes: 0, streakFreezeDates: [],
+  achievements: [], streakFreezes: 0, streakFreezeDates: [], coins: 0, buddies: [],
 };
 const KEY = "gamification:v1";
 export function localDate(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
@@ -97,7 +102,7 @@ export function autoFreeze(state: GamificationState, today = localDate()): Gamif
 }
 export async function loadGamification(): Promise<GamificationState> {
   const value = await loadStudyData<GamificationState>(KEY, EMPTY_GAMIFICATION);
-  return autoFreeze({ ...EMPTY_GAMIFICATION, ...value, stats: { ...EMPTY_GAMIFICATION.stats, ...(value?.stats || {}) }, events: Array.isArray(value?.events) ? value.events : [], achievements: Array.isArray(value?.achievements) ? value.achievements : [], streakFreezes: value?.streakFreezes===undefined?(Array.isArray(value?.achievements)&&value.achievements.includes("streak-7")?1:0):Math.max(0,Number(value.streakFreezes)||0), streakFreezeDates: Array.isArray(value?.streakFreezeDates) ? value.streakFreezeDates : [] });
+  return autoFreeze({ ...EMPTY_GAMIFICATION, ...value, stats: { ...EMPTY_GAMIFICATION.stats, ...(value?.stats || {}) }, events: Array.isArray(value?.events) ? value.events : [], achievements: Array.isArray(value?.achievements) ? value.achievements : [], streakFreezes: value?.streakFreezes===undefined?(Array.isArray(value?.achievements)&&value.achievements.includes("streak-7")?1:0):Math.max(0,Number(value.streakFreezes)||0), streakFreezeDates: Array.isArray(value?.streakFreezeDates) ? value.streakFreezeDates : [], coins: Math.max(0, Math.floor(Number(value?.coins) || 0)), buddies: Array.isArray(value?.buddies) ? value.buddies : [] });
 }
 export function getLevel(totalXp: number) {
   const xp = Math.max(0, Math.floor(totalXp || 0));
@@ -105,12 +110,24 @@ export function getLevel(totalXp: number) {
   while (xp >= nextXp && level < 1000) { level++; floorXp = nextXp; nextXp = level * level * 100; }
   return { level, floorXp, nextXp, progressXp: xp - floorXp, neededXp: nextXp - floorXp, progress: Math.max(0, Math.min(1, (xp - floorXp) / Math.max(1, nextXp - floorXp))) };
 }
-export async function awardXP(id: string, amount: number, kind: XPKind, title: string, extra?: Partial<GamificationState["stats"]>): Promise<GamificationState> {
+let writes: Promise<unknown> = Promise.resolve();
+/** Runs state changes one at a time, so a double tap can't pay a reward or take a price twice. */
+function serialized<T>(work: () => Promise<T>): Promise<T> {
+  const next = writes.then(work, work);
+  writes = next.catch(() => {});
+  return next;
+}
+export function awardXP(id: string, amount: number, kind: XPKind, title: string, extra?: Partial<GamificationState["stats"]>): Promise<GamificationState> {
+  return serialized(() => applyXP(id, amount, kind, title, extra));
+}
+async function applyXP(id: string, amount: number, kind: XPKind, title: string, extra?: Partial<GamificationState["stats"]>): Promise<GamificationState> {
   const state = await loadGamification();
   if (state.events.some(event => event.id === id)) return state;
   const previousTotalXp = state.totalXp;
   const previousLevel = getLevel(previousTotalXp).level;
   const streakBefore = getStreak(state);
+  const readyBefore = new Set(getChallenges(state).filter(item => item.completed).map(item => item.claimId));
+  const achievementsBefore = new Set(state.achievements);
   const date = localDate();
   const event: XPEvent = { id, xp: Math.max(0, Math.floor(amount)), kind, title, date };
   state.events = [event, ...state.events].slice(0, 1500);
@@ -143,7 +160,14 @@ export async function awardXP(id: string, amount: number, kind: XPKind, title: s
   const weekEvents=state.events.filter(e=>e.date>=weekStart&&e.date<=date&&e.xp>0&&!e.id.startsWith("quest:"));
   const weekly=[{id:"weekly-cards",title:"Review 50 flashcards",progress:weekEvents.filter(e=>e.kind==="card").length,goal:50,xp:120},{id:"weekly-quiz",title:"Complete 5 quizzes",progress:weekEvents.filter(e=>e.kind==="quiz").length,goal:5,xp:150},{id:"weekly-focus",title:"Complete 120 focus minutes",progress:weekEvents.filter(e=>e.kind==="focus").reduce((n,e)=>n+(Number(e.title.match(/(\d+)-minute/)?.[1])||25),0),goal:120,xp:180},{id:"weekly-days",title:"Study on 5 different days",progress:new Set(weekEvents.map(e=>e.date)).size,goal:5,xp:200}];
   for(const q of weekly){const qid="quest:"+weekStart+":"+q.id;if(q.progress>=q.goal&&!state.events.some(e=>e.id===qid)){state.totalXp+=q.xp;state.events.unshift({id:qid,xp:q.xp,kind:"achievement",title:"Weekly quest: "+q.title,date});}}
+  const levelNow = getLevel(state.totalXp).level;
+  const unlocked = ACHIEVEMENTS.filter(item => state.achievements.includes(item.id) && !achievementsBefore.has(item.id));
+  state.coins += unlocked.length * COINS.achievement + (levelNow - previousLevel) * COINS.levelUp;
   await saveStudyData(KEY, state);
+  for (const item of unlocked) publishCelebration({ kind: "achievement", title: item.title, coins: COINS.achievement });
+  for (const item of getChallenges(state)) {
+    if (item.completed && !readyBefore.has(item.claimId)) publishCelebration({ kind: "challenge", title: item.title, coins: item.coins, claimId: item.claimId });
+  }
   if (event.xp > 0 && !streakBefore.activeToday) {
     const streakAfter = getStreak(state);
     const milestone = STREAK_MILESTONES.find(item => item.days === streakAfter.current);
@@ -170,4 +194,97 @@ export function getWeeklyQuestProgress(state:GamificationState){
   {id:"weekly-focus",title:"Complete 120 focus minutes",progress:events.filter(e=>e.kind==="focus").reduce((n,e)=>n+(Number(e.title.match(/(\d+)-minute/)?.[1])||25),0),goal:120,xp:180},
   {id:"weekly-days",title:"Study on 5 different days",progress:new Set(events.map(e=>e.date)).size,goal:5,xp:200},
  ].map(q=>({...q,progress:Math.min(q.goal,q.progress),completed:q.progress>=q.goal}));
+}
+
+export const COINS = { achievement: 25, levelUp: 50, dailyChest: 50, freeze: 200, maxFreezes: 2 } as const;
+const DAILY_COINS: Record<string, number> = { cards: 15, quiz: 20, focus: 25, study: 20 };
+const WEEKLY_COINS: Record<string, number> = { "weekly-cards": 60, "weekly-quiz": 75, "weekly-focus": 90, "weekly-days": 100 };
+
+export type Celebration = { kind: "challenge" | "achievement" | "claimed" | "purchase"; title: string; coins?: number; claimId?: string };
+const celebrationListeners = new Set<(notice: Celebration) => void>();
+export function subscribeCelebrations(listener: (notice: Celebration) => void) {
+  celebrationListeners.add(listener);
+  return () => { celebrationListeners.delete(listener); };
+}
+function publishCelebration(notice: Celebration) {
+  for (const listener of celebrationListeners) listener(notice);
+}
+
+export type Challenge = {
+  claimId: string; period: "daily" | "weekly" | "chest"; id: string; title: string;
+  progress: number; goal: number; coins: number; completed: boolean; claimed: boolean;
+};
+function weekStartOf(today: string) {
+  return shiftDate(today, -((new Date(today + "T12:00:00").getDay() + 6) % 7));
+}
+/** Today's and this week's challenges, plus the chest for finishing every daily one. */
+export function getChallenges(state: GamificationState): Challenge[] {
+  const today = localDate();
+  const claimed = new Set(state.events.map(event => event.id));
+  const make = (period: Challenge["period"], id: string, title: string, progress: number, goal: number, coins: number): Challenge => {
+    const claimId = "claim:" + (period === "weekly" ? weekStartOf(today) : today) + ":" + id;
+    return { claimId, period, id, title, progress, goal, coins, completed: progress >= goal, claimed: claimed.has(claimId) };
+  };
+  const daily = getDailyQuestProgress(state).map(quest => make("daily", quest.id, quest.title, quest.progress, quest.goal, DAILY_COINS[quest.id]));
+  const chest = make("chest", "chest", msg("Daily chest"), daily.filter(item => item.completed).length, daily.length, COINS.dailyChest);
+  const weekly = getWeeklyQuestProgress(state).map(quest => make("weekly", quest.id, quest.title, quest.progress, quest.goal, WEEKLY_COINS[quest.id]));
+  return [...daily, chest, ...weekly];
+}
+
+export function claimChallenge(claimId: string): Promise<GamificationState> {
+  return serialized(async () => {
+    const state = await loadGamification();
+    const challenge = getChallenges(state).find(item => item.claimId === claimId);
+    if (!challenge || !challenge.completed || challenge.claimed) return state;
+    state.coins += challenge.coins;
+    state.events = [{ id: claimId, xp: 0, kind: "achievement" as XPKind, title: challenge.title, date: localDate() }, ...state.events].slice(0, 1500);
+    await saveStudyData(KEY, state);
+    publishCelebration({ kind: "claimed", title: challenge.title, coins: challenge.coins });
+    return state;
+  });
+}
+
+export function buyStreakFreeze(): Promise<GamificationState> {
+  return serialized(async () => {
+    const state = await loadGamification();
+    if (state.coins < COINS.freeze || state.streakFreezes >= COINS.maxFreezes) return state;
+    state.coins -= COINS.freeze;
+    state.streakFreezes += 1;
+    await saveStudyData(KEY, state);
+    publishCelebration({ kind: "purchase", title: msg("Streak freeze") });
+    return state;
+  });
+}
+
+export const BUDDIES = [
+  { pose: "reading", name: msg("Bookworm"), price: 0 },
+  { pose: "wink", name: msg("Cheeky"), price: 100 },
+  { pose: "glasses", name: msg("Professor"), price: 150 },
+  { pose: "love", name: msg("Sweetheart"), price: 150 },
+  { pose: "focused", name: msg("Locked in"), price: 200 },
+  { pose: "sleep", name: msg("Nap time"), price: 200 },
+  { pose: "phone", name: msg("Scroller"), price: 250 },
+  { pose: "excited", name: msg("Hyped"), price: 300 },
+] as const;
+export type BuddyPose = (typeof BUDDIES)[number]["pose"];
+export function currentBuddy(state: GamificationState | null | undefined): BuddyPose {
+  return BUDDIES.find(item => item.pose === state?.buddy)?.pose ?? "reading";
+}
+/** Buys the look if needed (when affordable) and puts it on. */
+export function chooseBuddy(pose: BuddyPose): Promise<GamificationState> {
+  return serialized(async () => {
+    const state = await loadGamification();
+    const buddy = BUDDIES.find(item => item.pose === pose);
+    if (!buddy) return state;
+    const owned = buddy.price === 0 || state.buddies.includes(pose);
+    if (!owned) {
+      if (state.coins < buddy.price) return state;
+      state.coins -= buddy.price;
+      state.buddies = [...state.buddies, pose];
+    }
+    state.buddy = pose;
+    await saveStudyData(KEY, state);
+    if (!owned) publishCelebration({ kind: "purchase", title: buddy.name });
+    return state;
+  });
 }

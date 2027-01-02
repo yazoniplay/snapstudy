@@ -13,6 +13,8 @@ const make = (studied: number[], freezes = 0): GamificationState => ({
   totalXp: 0,
   events: studied.map(n => ({ id: "card:" + n, xp: 5, kind: "card", title: "Flashcard reviewed", date: daysAgo(n) })),
   stats: {} as GamificationState["stats"],
+  coins: 0,
+  buddies: [],
   achievements: [],
   streakFreezes: freezes,
   streakFreezeDates: [],
