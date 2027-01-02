@@ -46,7 +46,7 @@ async function listVoices(apiKey: string, gender: "feminine" | "masculine") {
     throw new Error("Cartesia returned an unreadable voice catalogue response.");
   }
   return (Array.isArray(result?.data) ? result.data : [])
-    .filter((voice: any) => voice?.id && voice?.status === "active")
+    .filter((voice: any) => voice?.id)
     .slice(0, 2)
     .map((voice: any) => ({
       id: voice.id,
@@ -112,10 +112,11 @@ serve(async (req: Request) => {
         listVoices(cartesiaKey, "feminine"),
         listVoices(cartesiaKey, "masculine"),
       ]);
-      if (feminine.length < 2 || masculine.length < 2) {
-        return json({ error: "Cartesia returned fewer than four active English voices." }, 502);
+      const voices = [...feminine, ...masculine];
+      if (voices.length === 0) {
+        return json({ error: "Cartesia did not return any usable voices. Check the Cartesia API key and voice catalogue access." }, 502);
       }
-      return json({ voices: [...feminine, ...masculine] });
+      return json({ voices });
     }
 
     const transcript = typeof body?.text === "string" ? body.text.trim() : "";
