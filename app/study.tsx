@@ -48,9 +48,10 @@ export default function Study(){
  const [reviewSchedule,setReviewSchedule]=useState<Record<string,{dueAt:number;intervalDays:number;repetitions:number;lastRating:string}>>({});
  const [dueOnly,setDueOnly]=useState(dueParam==="1");
  const [teachText,setTeachText]=useState("");
- const [podcastLoading,setPodcastLoading]=useState(false),[podcastSpeaking,setPodcastSpeaking]=useState(false),[podcastError,setPodcastError]=useState("");
+ const [podcastLoading,setPodcastLoading]=useState(false),[podcastSpeaking,setPodcastSpeaking]=useState(false),[podcastPaused,setPodcastPaused]=useState(false),[podcastPosition,setPodcastPosition]=useState(0),[podcastDuration,setPodcastDuration]=useState(0),[podcastBarWidth,setPodcastBarWidth]=useState(1),[podcastError,setPodcastError]=useState("");
  const podcastSound=useRef<Audio.Sound|null>(null);
  useEffect(()=>()=>{podcastSound.current?.unloadAsync().catch(()=>{});},[]);
+ const formatPodcastTime=(ms:number)=>{const total=Math.max(0,Math.floor(ms/1000));return Math.floor(total/60)+":"+String(total%60).padStart(2,"0")};
  const [writtenIndex,setWrittenIndex]=useState(0),[writtenText,setWrittenText]=useState(""),[writtenReveal,setWrittenReveal]=useState(false),[writtenEvaluation,setWrittenEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[writtenEvaluating,setWrittenEvaluating]=useState(false),[writtenError,setWrittenError]=useState("");
  const [flashRecallText,setFlashRecallText]=useState(""),[flashRecallEvaluation,setFlashRecallEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[flashRecallEvaluating,setFlashRecallEvaluating]=useState(false),[flashRecallError,setFlashRecallError]=useState("");
  const [recallIndex,setRecallIndex]=useState(0),[recallText,setRecallText]=useState(""),[recallEvaluation,setRecallEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[recallEvaluating,setRecallEvaluating]=useState(false),[recallError,setRecallError]=useState("");
@@ -481,8 +482,20 @@ export default function Study(){
      <Text style={s.mutedLeft}>{tr("A guided explanation of the key ideas, with examples and a quick recap.")}</Text>
     </View>
     {podcastError?<Text style={s.error}>{podcastError}</Text>:null}
+    {podcastDuration>0&&<View style={{marginTop:17,gap:10}}>
+     <Pressable onLayout={event=>setPodcastBarWidth(Math.max(1,event.nativeEvent.layout.width))} onPress={event=>{const target=Math.max(0,Math.min(1,event.nativeEvent.locationX/podcastBarWidth));void podcastSound.current?.setPositionAsync(target*podcastDuration);setPodcastPosition(target*podcastDuration);}} style={{height:24,justifyContent:"center"}} accessibilityRole="adjustable" accessibilityLabel={tr("Podcast playback position")}>
+      <View style={{height:4,backgroundColor:c.border,borderRadius:99,overflow:"hidden"}}><View style={{height:4,width:percentWidth(Math.min(100,podcastPosition/Math.max(1,podcastDuration)*100)),backgroundColor:c.accent,borderRadius:99}}/></View>
+      <View style={{position:"absolute",left:Math.max(0,Math.min(podcastBarWidth-12,podcastPosition/Math.max(1,podcastDuration)*podcastBarWidth-6)),width:12,height:12,borderRadius:6,backgroundColor:c.accent,borderWidth:2,borderColor:c.surface}}/>
+     </Pressable>
+     <View style={{flexDirection:"row",justifyContent:"space-between"}}><Text style={{color:c.muted,fontSize:11,fontVariant:["tabular-nums"]}}>{formatPodcastTime(podcastPosition)}</Text><Text style={{color:c.muted,fontSize:11,fontVariant:["tabular-nums"]}}>-{formatPodcastTime(Math.max(0,podcastDuration-podcastPosition))}</Text></View>
+     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:28}}>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("Back 15 seconds")} onPress={()=>{const next=Math.max(0,podcastPosition-15000);setPodcastPosition(next);void podcastSound.current?.setPositionAsync(next);}}><Ionicons name="play-back" size={23} color={c.text}/><Text style={{color:c.muted,fontSize:9,textAlign:"center"}}>15</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={podcastPaused?tr("Resume podcast"):tr("Pause podcast")} onPress={async()=>{if(!podcastSound.current)return;if(podcastPaused){await podcastSound.current.playAsync();setPodcastPaused(false);setPodcastSpeaking(true);}else{await podcastSound.current.pauseAsync();setPodcastPaused(true);setPodcastSpeaking(false);}}} style={{width:54,height:54,borderRadius:27,backgroundColor:c.accent,alignItems:"center",justifyContent:"center"}}><Ionicons name={podcastPaused?"play":"pause"} size={25} color={c.onAccent}/></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("Forward 15 seconds")} onPress={()=>{const next=Math.min(podcastDuration,podcastPosition+15000);setPodcastPosition(next);void podcastSound.current?.setPositionAsync(next);}}><Ionicons name="play-forward" size={23} color={c.text}/><Text style={{color:c.muted,fontSize:9,textAlign:"center"}}>15</Text></Pressable>
+     </View>
+    </View>}
     <Pressable disabled={podcastLoading} style={[s.primaryBtn,{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,marginTop:16,opacity:podcastLoading ? 0.65 : 1}]} onPress={async()=>{
-      if(podcastSpeaking){await podcastSound.current?.stopAsync().catch(()=>{});setPodcastSpeaking(false);return;}
+      if(podcastSound.current){await podcastSound.current.stopAsync().catch(()=>{});await podcastSound.current.unloadAsync().catch(()=>{});podcastSound.current=null;setPodcastSpeaking(false);setPodcastPaused(false);setPodcastPosition(0);setPodcastDuration(0);return;}
       setPodcastLoading(true);setPodcastError("");
       try{
        const voiceId=PODCAST_VOICE_ID;
@@ -493,15 +506,15 @@ export default function Study(){
        if(audioError)throw new Error(audioError.message||tr("Podcast audio could not be created."));
        if(typeof audioData?.audioBase64!=="string")throw new Error(audioData?.error||tr("Podcast audio was not returned."));
        await podcastSound.current?.unloadAsync().catch(()=>{});
-       await Audio.setAudioModeAsync({playsInSilentModeIOS:true,shouldDuckAndroid:true,staysActiveInBackground:false});
-       const created=await Audio.Sound.createAsync({uri:"data:audio/mp3;base64,"+audioData.audioBase64},{shouldPlay:true});
-       podcastSound.current=created.sound;setPodcastSpeaking(true);
-       created.sound.setOnPlaybackStatusUpdate(status=>{if(status.isLoaded&&status.didJustFinish){setPodcastSpeaking(false);created.sound.unloadAsync().catch(()=>{});if(podcastSound.current===created.sound)podcastSound.current=null;}});
+       await Audio.setAudioModeAsync({playsInSilentModeIOS:true,shouldDuckAndroid:true,staysActiveInBackground:true});
+       const created=await Audio.Sound.createAsync({uri:"data:audio/mp3;base64,"+audioData.audioBase64},{shouldPlay:true,progressUpdateIntervalMillis:500});
+       podcastSound.current=created.sound;setPodcastSpeaking(true);setPodcastPaused(false);setPodcastPosition(0);
+       created.sound.setOnPlaybackStatusUpdate(status=>{if(status.isLoaded){setPodcastPosition(status.positionMillis);setPodcastDuration(status.durationMillis||0);if(status.didJustFinish){setPodcastSpeaking(false);setPodcastPaused(false);setPodcastPosition(0);created.sound.unloadAsync().catch(()=>{});if(podcastSound.current===created.sound)podcastSound.current=null;}}});
       }catch(e:any){setPodcastError(e?.message||tr("Could not create the podcast."));}
       finally{setPodcastLoading(false);}
     }}>
-     {podcastLoading?<Ionicons name="hourglass-outline" size={18} color={c.onAccent}/>:<Ionicons name={podcastSpeaking?"stop-circle-outline":"play-circle-outline"} size={19} color={c.onAccent}/>}
-     <Text style={s.primaryText}>{podcastLoading?tr("Creating podcast…"):podcastSpeaking?tr("Stop podcast"):tr("Generate podcast")}</Text>
+     {podcastLoading?<Ionicons name="hourglass-outline" size={18} color={c.onAccent}/>:<Ionicons name={podcastSound.current?"stop-circle-outline":"play-circle-outline"} size={19} color={c.onAccent}/>}
+     <Text style={s.primaryText}>{podcastLoading?tr("Creating podcast…"):podcastSound.current?tr("Stop podcast"):tr("Generate podcast")}</Text>
     </Pressable>
    </View>
   </View>}
