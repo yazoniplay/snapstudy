@@ -52,7 +52,7 @@ export default function AnswerSheet({ correct, turn, inARow, children, actionLab
         <Ionicons name={correct ? "checkmark-circle" : "close-circle"} size={26} color={tone} />
         <Text style={[s.title, { color: tone }]}>{correct ? (onStreak ? tr("{n} in a row!", { n: inARow }) : PRAISE[turn % PRAISE.length]) : "Not quite"}</Text>
       </View>
-      {children ? <ScrollView style={s.body} showsVerticalScrollIndicator={false}>{children}</ScrollView> : null}
+      {children ? <View style={s.explanation}><View style={s.explanationHeading}><Ionicons name="school-outline" size={16} color={c.text} /><Text style={[s.explanationTitle, { color: c.text }]}>{tr("Why this answer?")}</Text></View><ScrollView style={s.body} showsVerticalScrollIndicator={false}>{children}</ScrollView></View> : null}
       <SpringPressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onContinue} style={[s.button, { backgroundColor: tone }]}>
         <Text style={s.buttonText}>{actionLabel}</Text>
       </SpringPressable>
@@ -66,6 +66,9 @@ const s = StyleSheet.create({
   mascot: { position: "absolute", right: 12, top: -92 },
   head: { flexDirection: "row", alignItems: "center", gap: 9, paddingRight: 112 },
   title: { fontSize: 21, fontWeight: "900", flexShrink: 1 },
+  explanation: { gap: 7 },
+  explanationHeading: { flexDirection: "row", alignItems: "center", gap: 7 },
+  explanationTitle: { fontSize: 13, fontWeight: "900" },
   body: { maxHeight: 130 },
   button: { minHeight: 52, borderRadius: 16, alignItems: "center", justifyContent: "center", marginTop: 4 },
   buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "900" },
