@@ -115,6 +115,9 @@
     },
     "ios": {
       "bundleIdentifier": "com.yazoniplay.snapstudy",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"]
+      },
       "supportsTablet": true
     },
     "icon": "./assets/icon.png"
