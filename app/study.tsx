@@ -49,6 +49,9 @@ export default function Study(){
  const [dueOnly,setDueOnly]=useState(dueParam==="1");
  const [teachText,setTeachText]=useState("");
  const [podcastLoading,setPodcastLoading]=useState(false),[podcastSpeaking,setPodcastSpeaking]=useState(false),[podcastPaused,setPodcastPaused]=useState(false),[podcastPosition,setPodcastPosition]=useState(0),[podcastDuration,setPodcastDuration]=useState(0),[podcastBarWidth,setPodcastBarWidth]=useState(1),[podcastError,setPodcastError]=useState("");
+ const [podcastAudioBase64,setPodcastAudioBase64]=useState<string|null>(null),[podcastCacheLoading,setPodcastCacheLoading]=useState(false);
+ const podcastCacheKey=useMemo(()=>{const raw=String(data?.topic||"")+"\\n"+String(data?.summary||"");let hash=2166136261;for(let i=0;i<raw.length;i++){hash^=raw.charCodeAt(i);hash=Math.imul(hash,16777619);}return "podcast-audio:"+(hash>>>0).toString(36);},[data?.topic,data?.summary]);
+ useEffect(()=>{if(!data)return;let active=true;setPodcastCacheLoading(true);setPodcastAudioBase64(null);loadStudyData<string|null>(podcastCacheKey,null).then(saved=>{if(active)setPodcastAudioBase64(saved);}).catch(error=>console.warn("Could not load saved podcast:",error)).finally(()=>{if(active)setPodcastCacheLoading(false);});return()=>{active=false;};},[data,podcastCacheKey]);
  const podcastSound=useRef<Audio.Sound|null>(null);
  useEffect(()=>()=>{podcastSound.current?.unloadAsync().catch(()=>{});},[]);
  const formatPodcastTime=(ms:number)=>{const total=Math.max(0,Math.floor(ms/1000));return Math.floor(total/60)+":"+String(total%60).padStart(2,"0")};
@@ -508,7 +511,7 @@ export default function Study(){
       <Pressable accessibilityRole="button" accessibilityLabel={tr("Forward 15 seconds")} onPress={()=>{const next=Math.min(podcastDuration,podcastPosition+15000);setPodcastPosition(next);void podcastSound.current?.setPositionAsync(next);}}><Ionicons name="play-forward" size={23} color={c.text}/><Text style={{color:c.muted,fontSize:9,textAlign:"center"}}>15</Text></Pressable>
      </View>
     </View>}
-    <Pressable disabled={podcastLoading} style={[s.primaryBtn,{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,marginTop:16,opacity:podcastLoading ? 0.65 : 1}]} onPress={async()=>{
+    <Pressable disabled={podcastLoading||podcastCacheLoading} style={[s.primaryBtn,{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,marginTop:16,opacity:podcastLoading||podcastCacheLoading ? 0.65 : 1}]} onPress={async()=>{
       if(podcastSound.current){await podcastSound.current.stopAsync().catch(()=>{});await podcastSound.current.unloadAsync().catch(()=>{});podcastSound.current=null;setPodcastSpeaking(false);setPodcastPaused(false);setPodcastPosition(0);setPodcastDuration(0);return;}
       setPodcastLoading(true);setPodcastError("");
       try{
@@ -516,19 +519,25 @@ export default function Study(){
        await AsyncStorage.removeItem("podcastVoiceId").catch(()=>{});
        const cards=data.flashcards.slice(0,8).map((item,i)=>"Idea "+(i+1)+": "+item.question+". "+item.answer).join("\n\n");
        const script=("Welcome to your SnapStudy podcast about "+data.topic+".\n\nLet's break down the topic.\n\n"+data.summary+"\n\nHere are some important ideas to remember.\n\n"+cards+"\n\nTo recap, review the main ideas and try explaining them in your own words. Thanks for listening.").slice(0,1800);
-       const {data:audioData,error:audioError}=await supabase.functions.invoke("podcast-tts",{body:{action:"podcast",text:script,language:studyLanguage,voiceId}});
-       if(audioError)throw new Error(audioError.message||tr("Podcast audio could not be created."));
-       if(typeof audioData?.audioBase64!=="string")throw new Error(audioData?.error||tr("Podcast audio was not returned."));
+       let audioBase64=podcastAudioBase64;
+       if(!audioBase64){
+        const {data:audioData,error:audioError}=await supabase.functions.invoke("podcast-tts",{body:{action:"podcast",text:script,language:studyLanguage,voiceId}});
+        if(audioError)throw new Error(audioError.message||tr("Podcast audio could not be created."));
+        if(typeof audioData?.audioBase64!=="string")throw new Error(audioData?.error||tr("Podcast audio was not returned."));
+        audioBase64=audioData.audioBase64;
+        setPodcastAudioBase64(audioBase64);
+        await saveStudyData(podcastCacheKey,audioBase64);
+       }
        await podcastSound.current?.unloadAsync().catch(()=>{});
        await Audio.setAudioModeAsync({playsInSilentModeIOS:true,shouldDuckAndroid:true,staysActiveInBackground:true});
-       const created=await Audio.Sound.createAsync({uri:"data:audio/mp3;base64,"+audioData.audioBase64},{shouldPlay:true,progressUpdateIntervalMillis:500});
+       const created=await Audio.Sound.createAsync({uri:"data:audio/mp3;base64,"+audioBase64},{shouldPlay:true,progressUpdateIntervalMillis:500});
        podcastSound.current=created.sound;setPodcastSpeaking(true);setPodcastPaused(false);setPodcastPosition(0);
        created.sound.setOnPlaybackStatusUpdate(status=>{if(status.isLoaded){setPodcastPosition(status.positionMillis);setPodcastDuration(status.durationMillis||0);if(status.didJustFinish){setPodcastSpeaking(false);setPodcastPaused(false);setPodcastPosition(0);created.sound.unloadAsync().catch(()=>{});if(podcastSound.current===created.sound)podcastSound.current=null;}}});
       }catch(e:any){setPodcastError(e?.message||tr("Could not create the podcast."));}
       finally{setPodcastLoading(false);}
     }}>
-     {podcastLoading?<Ionicons name="hourglass-outline" size={18} color={c.onAccent}/>:<Ionicons name={podcastSound.current?"stop-circle-outline":"play-circle-outline"} size={19} color={c.onAccent}/>}
-     <Text style={s.primaryText}>{podcastLoading?tr("Creating podcast…"):podcastSound.current?tr("Stop podcast"):tr("Generate podcast")}</Text>
+     {podcastLoading||podcastCacheLoading?<Ionicons name="hourglass-outline" size={18} color={c.onAccent}/>:<Ionicons name={podcastSound.current?"stop-circle-outline":"play-circle-outline"} size={19} color={c.onAccent}/>}
+     <Text style={s.primaryText}>{podcastLoading?tr("Creating podcast…"):podcastCacheLoading?tr("Loading saved podcast…"):podcastSound.current?tr("Stop podcast"):podcastAudioBase64?tr("Play saved podcast"):tr("Generate podcast")}</Text>
     </Pressable>
    </View>
   </View>}
