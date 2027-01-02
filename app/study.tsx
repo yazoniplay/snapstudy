@@ -4,6 +4,7 @@ import { addMasteryEvidence, type MasteryEvidence } from "../lib/knowledge-maste
 import { LocalizedText as Text, LocalizedTextInput as TextInput } from "../components/LocalizedText";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Animated,Image,Pressable,SafeAreaView,ScrollView,Share,StyleSheet,View} from "react-native";
+import {Audio} from "expo-av";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { loadStudyData, saveStudyData } from "../lib/cloud-study-data";
@@ -30,8 +31,8 @@ import DailyAIUsage from "../components/DailyAIUsage";
 import { hasPlusFeature, loadPlusEntitlement, NO_PLUS_ENTITLEMENT, type PlusEntitlement } from "../lib/plus";
 
 const percentWidth = (value: number): `${number}%` => `${value}%` as `${number}%`;
-type Mode="summary"|"flashcards"|"recall"|"quiz"|"test"|"concepts"|"written"|"cloze"|"matching"|"speed"|"plan"|"teach"|"focus";
-const MODES:Mode[]=["summary","flashcards","recall","quiz","test","concepts","written","plan","teach","focus"];
+type Mode="summary"|"flashcards"|"recall"|"quiz"|"podcast"|"concepts"|"written"|"cloze"|"matching"|"speed"|"plan"|"teach"|"focus";
+const MODES:Mode[]=["summary","flashcards","recall","quiz","podcast","concepts","written","plan","teach","focus"];
 
 export default function Study(){
  const { colors:c } = useTheme(); const {t,language}=useLanguage(); const studyLanguage: StudyLanguage = language === "sv" || language === "ar" ? language : "en"; const s=makeStyles(c,studyLanguage);
@@ -42,10 +43,13 @@ export default function Study(){
  const [plusAccess,setPlusAccess]=useState<PlusEntitlement>(NO_PLUS_ENTITLEMENT);
  const [data,setData]=useState<StudyResult|null>(null),[error,setError]=useState(""),[retryCount,setRetryCount]=useState(0),[progressIndex,setProgressIndex]=useState(0),[mode,setMode]=useState<Mode>(()=>MODES.includes(initialMode as Mode)?initialMode as Mode:"summary");
  const [inARow,setInARow]=useState(0);
- const [flashDone,setFlashDone]=useState(false),[card,setCard]=useState(0),[showAnswer,setShowAnswer]=useState(false),[quizIndex,setQuizIndex]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState<number|null>(null),[quizConfidence,setQuizConfidence]=useState<1|2|3>(2),[testIndex,setTestIndex]=useState(0),[showTestAnswer,setShowTestAnswer]=useState(false);
+ const [flashDone,setFlashDone]=useState(false),[card,setCard]=useState(0),[showAnswer,setShowAnswer]=useState(false),[quizIndex,setQuizIndex]=useState(0),[score,setScore]=useState(0),[selected,setSelected]=useState<number|null>(null),[quizConfidence,setQuizConfidence]=useState<1|2|3>(2);
  const [reviewSchedule,setReviewSchedule]=useState<Record<string,{dueAt:number;intervalDays:number;repetitions:number;lastRating:string}>>({});
  const [dueOnly,setDueOnly]=useState(dueParam==="1");
  const [teachText,setTeachText]=useState("");
+ const [podcastLoading,setPodcastLoading]=useState(false),[podcastSpeaking,setPodcastSpeaking]=useState(false),[podcastError,setPodcastError]=useState("");
+ const podcastSound=useRef<Audio.Sound|null>(null);
+ useEffect(()=>()=>{podcastSound.current?.unloadAsync().catch(()=>{});},[]);
  const [writtenIndex,setWrittenIndex]=useState(0),[writtenText,setWrittenText]=useState(""),[writtenReveal,setWrittenReveal]=useState(false),[writtenEvaluation,setWrittenEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[writtenEvaluating,setWrittenEvaluating]=useState(false),[writtenError,setWrittenError]=useState("");
  const [flashRecallText,setFlashRecallText]=useState(""),[flashRecallEvaluation,setFlashRecallEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[flashRecallEvaluating,setFlashRecallEvaluating]=useState(false),[flashRecallError,setFlashRecallError]=useState("");
  const [recallIndex,setRecallIndex]=useState(0),[recallText,setRecallText]=useState(""),[recallEvaluation,setRecallEvaluation]=useState<WrittenAnswerEvaluation|null>(null),[recallEvaluating,setRecallEvaluating]=useState(false),[recallError,setRecallError]=useState("");
@@ -287,8 +291,8 @@ export default function Study(){
    await saveStudyData("masteryEvidence",evidence);
   }catch(e){console.warn("Could not save evaluated mastery evidence",e);}
  }
- const modeIcons:Record<Mode,React.ComponentProps<typeof Ionicons>["name"]>={speed:"flash-outline",matching:"git-compare-outline",summary:"sparkles-outline",flashcards:"copy-outline",recall:"bulb-outline",quiz:"checkmark-circle-outline",test:"document-text-outline",concepts:"bulb-outline",written:"create-outline",cloze:"text-outline",plan:"calendar-outline",teach:"chatbubble-ellipses-outline",focus:"timer-outline"};
- const modeLabel=(m:Mode)=>m==="recall"?(tr("Active recall")):m==="test"?t("practiceTest"):m==="concepts"?t("keyConcepts"):m==="written"?(tr("Written practice")):m==="cloze"?(tr("Fill the blanks")):m==="matching"?(tr("Match pairs")):m==="speed"?(tr("Speed round")):m==="plan"?t("studyPlan"):m==="teach"?t("teachBack"):m==="focus"?t("focusTimer"):m==="summary"?t("summary"):m==="flashcards"?t("flashcards"):m==="quiz"?t("quiz"):m;
+ const modeIcons:Record<Mode,React.ComponentProps<typeof Ionicons>["name"]>={speed:"flash-outline",matching:"git-compare-outline",summary:"sparkles-outline",flashcards:"copy-outline",recall:"bulb-outline",quiz:"checkmark-circle-outline",podcast:"headset-outline",concepts:"bulb-outline",written:"create-outline",cloze:"text-outline",plan:"calendar-outline",teach:"chatbubble-ellipses-outline",focus:"timer-outline"};
+ const modeLabel=(m:Mode)=>m==="recall"?(tr("Active recall")):m==="podcast"?(tr("Podcast")):m==="concepts"?t("keyConcepts"):m==="written"?(tr("Written practice")):m==="cloze"?(tr("Fill the blanks")):m==="matching"?(tr("Match pairs")):m==="speed"?(tr("Speed round")):m==="plan"?t("studyPlan"):m==="teach"?t("teachBack"):m==="focus"?t("focusTimer"):m==="summary"?t("summary"):m==="flashcards"?t("flashcards"):m==="quiz"?t("quiz"):m;
  if(error)return <SafeAreaView style={s.safe}><View style={s.center}><Text style={s.title}>{t("couldntAnalyze")}</Text><Text style={s.error}>{error}</Text><Text style={s.muted}>{t("checkConnection")}</Text><DailyAIUsage key={usageVersion}/><Pressable style={s.button} onPress={()=>{setError("");setData(null);setRetryCount(v=>v+1);}}><Ionicons name="refresh" size={16} color={c.onAccent}/><Text style={s.buttonText}>{tr("Retry")}</Text></Pressable><Pressable style={s.secondaryBtn} onPress={()=>router.replace("/history")}><Text style={s.btnText}>{t("backHome")}</Text></Pressable></View></SafeAreaView>;
  if(!data)return <StudyBuildScreen steps={progressSteps} index={progressIndex} language={language} hint={t("readingNotes")}/>;
  return <SafeAreaView style={[s.safe,{direction:language==="ar"?"rtl":"ltr"}]}><View style={{paddingHorizontal:16,paddingTop:8}}><DailyAIUsage key={usageVersion} /></View><Animated.ScrollView style={{flex:1,opacity:modeMotion,transform:[{translateY:modeMotion.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} contentContainerStyle={[s.container, mode === "quiz" && selected !== null && s.sheetSpace]} showsVerticalScrollIndicator={false}>
@@ -320,7 +324,7 @@ export default function Study(){
   <Pressable style={s.goPlus} onPress={()=>router.push("/plus")}><Text style={s.goPlusText}>SNAPSTUDY PLUS</Text><Text style={s.goPlusArrow}>↗</Text></Pressable>
   <AdBanner />
   <SlidingTabs accessibilityLabel="Study modes" active={mode} onPress={m=>m==="focus"?router.push("/focus"):setMode(m)} tabs={MODES.map(m=>({key:m,label:modeLabel(m),icon:modeIcons[m]}))}/>
-  {mode==="summary"&&<><View style={s.hero}><Text style={s.heading}>{t("summary")}</Text>{data.summaryImageUrl?<Image source={{uri:data.summaryImageUrl}} style={s.summaryImage} resizeMode="cover" accessibilityLabel={tr("AI-generated illustration for this summary")}/>:null}<View style={{gap:10}}><MarkdownText style={s.body}>{data.summary}</MarkdownText></View></View><View style={s.stats}><Stat n={data.flashcards.length} label={t("flashcards")}/><Stat n={data.quiz.length} label="Quiz"/><Stat n={data.practiceTest.length} label={t("practiceTest")}/></View><Pressable style={[s.primaryBtn,{flexDirection:"row",gap:9,marginTop:14}]} onPress={exportStudyPack}><Ionicons name={hasPlusFeature(plusAccess,"export")?"download-outline":"lock-closed-outline"} size={17} color={c.onAccent}/><Text style={s.primaryText}>{hasPlusFeature(plusAccess,"export")?(tr("Export study pack")):(tr("Unlock study pack export · Pro"))}</Text></Pressable></>}
+  {mode==="summary"&&<><View style={s.hero}><Text style={s.heading}>{t("summary")}</Text>{data.summaryImageUrl?<Image source={{uri:data.summaryImageUrl}} style={s.summaryImage} resizeMode="cover" accessibilityLabel={tr("AI-generated illustration for this summary")}/>:null}<View style={{gap:10}}><MarkdownText style={s.body}>{data.summary}</MarkdownText></View></View><View style={s.stats}><Stat n={data.flashcards.length} label={t("flashcards")}/><Stat n={data.quiz.length} label="Quiz"/><Stat n={data.flashcards.length} label={tr("Podcast topics")}/></View><Pressable style={[s.primaryBtn,{flexDirection:"row",gap:9,marginTop:14}]} onPress={exportStudyPack}><Ionicons name={hasPlusFeature(plusAccess,"export")?"download-outline":"lock-closed-outline"} size={17} color={c.onAccent}/><Text style={s.primaryText}>{hasPlusFeature(plusAccess,"export")?(tr("Export study pack")):(tr("Unlock study pack export · Pro"))}</Text></Pressable></>}
   {mode==="concepts"&&<View style={s.sectionStack}><Text style={s.heading}>{t("keyConcepts")}</Text><Text style={s.mutedLeft}>{t("keyConceptHint")}</Text>{keyConcepts.map((item,i)=><View style={s.conceptCard} key={i}><Text style={s.conceptNumber}>{String(i+1).padStart(2,"0")}</Text><View style={{flex:1}}><Text style={s.conceptQuestion}>{item.question}</Text><MarkdownText style={s.body}>{item.answer}</MarkdownText></View></View>)}</View>}
   {mode==="recall"&&<View style={s.sectionStack}>
    <Text style={s.heading}>{tr("Active recall")}</Text>
@@ -486,7 +490,41 @@ export default function Study(){
       )}
     </View>
   )}
-  {mode==="test"&&<View><Text style={s.progress}>{t("questionProgress")} {testIndex+1} {t("of")} {data.practiceTest.length}</Text><View style={s.progressTrack}><View style={[s.progressFill,{width:percentWidth((testIndex+1)/Math.max(1,data.practiceTest.length)*100)}]}/></View><Animated.View style={{opacity:questionMotion,transform:[{translateX:questionMotion.interpolate({inputRange:[0,1],outputRange:[18,0]})}]}}><View style={s.card}><Text style={s.q}>{data.practiceTest[testIndex].question}</Text>{showTestAnswer&&<Animated.View style={{opacity:revealMotion,transform:[{translateY:revealMotion.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}><View style={s.answerBox}><Text style={s.flashLabel}>{t("answer").toUpperCase()}</Text><MarkdownText style={s.body}>{data.practiceTest[testIndex].answer}</MarkdownText></View></Animated.View>}<Pressable style={s.secondaryBtn} onPress={()=>setShowTestAnswer(!showTestAnswer)}><Text style={s.btnText}>{showTestAnswer?t("hideAnswer"):t("tapReveal")}</Text></Pressable><Pressable style={s.primaryBtn} onPress={()=>{setTestIndex(v=>v===data.practiceTest.length-1?0:v+1);setShowTestAnswer(false)}}><Text style={s.primaryText}>{testIndex===data.practiceTest.length-1?t("restartTest"):t("next")}</Text></Pressable></View></Animated.View></View>}
+
+  {mode==="podcast"&&<View style={s.sectionStack}>
+   <View style={s.card}>
+    <View style={{width:54,height:54,borderRadius:17,backgroundColor:c.accentSoft,alignItems:"center",justifyContent:"center",marginBottom:14}}><Ionicons name="headset-outline" size={27} color={c.accent}/></View>
+    <Text style={s.heading}>{tr("Your study podcast")}</Text>
+    <Text style={s.mutedLeft}>{tr("Turn this study set into a narrated episode with your Study Tutor voice.")}</Text>
+    <View style={{marginTop:16,padding:13,borderRadius:13,backgroundColor:c.input,gap:5}}>
+     <Text style={s.flashLabel}>{tr("EPISODE")}</Text><Text style={s.conceptQuestion}>{data.topic}</Text>
+     <Text style={s.mutedLeft}>{tr("A guided explanation of the key ideas, with examples and a quick recap.")}</Text>
+    </View>
+    {podcastError?<Text style={s.error}>{podcastError}</Text>:null}
+    <Pressable disabled={podcastLoading} style={[s.primaryBtn,{flexDirection:"row",alignItems:"center",justifyContent:"center",gap:9,marginTop:16,opacity:podcastLoading?.65:1}]} onPress={async()=>{
+      if(podcastSpeaking){await podcastSound.current?.stopAsync().catch(()=>{});setPodcastSpeaking(false);return;}
+      setPodcastLoading(true);setPodcastError("");
+      try{
+       const voiceId=await AsyncStorage.getItem("snapstudy:coachVoiceId");
+       if(!voiceId)throw new Error(tr("Choose your Study Tutor voice first, then come back to your podcast."));
+       const cards=data.flashcards.slice(0,8).map((item,i)=>"Idea "+(i+1)+": "+item.question+". "+item.answer).join("\n\n");
+       const script=("Welcome to your SnapStudy podcast about "+data.topic+".\n\nLet's break down the topic.\n\n"+data.summary+"\n\nHere are some important ideas to remember.\n\n"+cards+"\n\nTo recap, review the main ideas and try explaining them in your own words. Thanks for listening.").slice(0,1800);
+       const {data:audioData,error:audioError}=await supabase.functions.invoke("coach-tts",{body:{text:script,language:studyLanguage,voiceId}});
+       if(audioError)throw new Error(audioError.message||tr("Podcast audio could not be created."));
+       if(typeof audioData?.audioBase64!=="string")throw new Error(audioData?.error||tr("Podcast audio was not returned."));
+       await podcastSound.current?.unloadAsync().catch(()=>{});
+       await Audio.setAudioModeAsync({playsInSilentModeIOS:true,shouldDuckAndroid:true,staysActiveInBackground:false});
+       const created=await Audio.Sound.createAsync({uri:"data:audio/mp3;base64,"+audioData.audioBase64},{shouldPlay:true});
+       podcastSound.current=created.sound;setPodcastSpeaking(true);
+       created.sound.setOnPlaybackStatusUpdate(status=>{if(status.isLoaded&&status.didJustFinish){setPodcastSpeaking(false);created.sound.unloadAsync().catch(()=>{});if(podcastSound.current===created.sound)podcastSound.current=null;}});
+      }catch(e:any){setPodcastError(e?.message||tr("Could not create the podcast."));}
+      finally{setPodcastLoading(false);}
+    }}>
+     {podcastLoading?<Ionicons name="hourglass-outline" size={18} color={c.onAccent}/>:<Ionicons name={podcastSpeaking?"stop-circle-outline":"play-circle-outline"} size={19} color={c.onAccent}/>}
+     <Text style={s.primaryText}>{podcastLoading?tr("Creating podcast…"):podcastSpeaking?tr("Stop podcast"):tr("Generate podcast")}</Text>
+    </Pressable>
+   </View>
+  </View>}
   <Pressable style={s.plusCard} onPress={()=>router.push("/plus")}><Text style={s.plusEyebrow}>SNAPSTUDY PLUS</Text><Text style={s.plusTitle}>{t("plusHeroTitle")}</Text><Text style={s.plusText}>{t("plusHeroSub")}</Text><Text style={s.plusLink}>{tr("Explore Plus →")}</Text></Pressable>
  </Animated.ScrollView>
  {mode === "quiz" && !quizDone && selected !== null && (
