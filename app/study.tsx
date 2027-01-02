@@ -504,11 +504,16 @@ export default function Study(){
       if(podcastSpeaking){await podcastSound.current?.stopAsync().catch(()=>{});setPodcastSpeaking(false);return;}
       setPodcastLoading(true);setPodcastError("");
       try{
-       const voiceId=await AsyncStorage.getItem("coachVoiceId");
-       if(!voiceId)throw new Error(tr("Choose your Study Tutor voice first, then come back to your podcast."));
+       let voiceId=await AsyncStorage.getItem("coachVoiceId");
+       if(!voiceId){
+        const {data:voiceData,error:voiceError}=await supabase.functions.invoke("coach-tts",{body:{action:"list-voices"}});
+        if(voiceError||!Array.isArray(voiceData?.voices)||!voiceData.voices[0]?.id)throw new Error(voiceData?.error||tr("Podcast voices are temporarily unavailable. Please try again."));
+        voiceId=voiceData.voices[0].id;
+        await AsyncStorage.setItem("coachVoiceId",voiceId);
+       }
        const cards=data.flashcards.slice(0,8).map((item,i)=>"Idea "+(i+1)+": "+item.question+". "+item.answer).join("\n\n");
        const script=("Welcome to your SnapStudy podcast about "+data.topic+".\n\nLet's break down the topic.\n\n"+data.summary+"\n\nHere are some important ideas to remember.\n\n"+cards+"\n\nTo recap, review the main ideas and try explaining them in your own words. Thanks for listening.").slice(0,1800);
-       const {data:audioData,error:audioError}=await supabase.functions.invoke("coach-tts",{body:{text:script,language:studyLanguage,voiceId}});
+       const {data:audioData,error:audioError}=await supabase.functions.invoke("coach-tts",{body:{action:"podcast",text:script,language:studyLanguage,voiceId}});
        if(audioError)throw new Error(audioError.message||tr("Podcast audio could not be created."));
        if(typeof audioData?.audioBase64!=="string")throw new Error(audioData?.error||tr("Podcast audio was not returned."));
        await podcastSound.current?.unloadAsync().catch(()=>{});
