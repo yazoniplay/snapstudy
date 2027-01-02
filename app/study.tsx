@@ -33,6 +33,7 @@ import { hasPlusFeature, loadPlusEntitlement, NO_PLUS_ENTITLEMENT, type PlusEnti
 const percentWidth = (value: number): `${number}%` => `${value}%` as `${number}%`;
 type Mode="summary"|"flashcards"|"recall"|"quiz"|"podcast"|"concepts"|"written"|"cloze"|"matching"|"speed"|"plan"|"teach"|"focus";
 const MODES:Mode[]=["summary","flashcards","recall","quiz","podcast","concepts","written","plan","teach","focus"];
+const PODCAST_VOICE_ID = "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4";
 
 export default function Study(){
  const { colors:c } = useTheme(); const {t,language}=useLanguage(); const studyLanguage: StudyLanguage = language === "sv" || language === "ar" ? language : "en"; const s=makeStyles(c,studyLanguage);
@@ -484,13 +485,8 @@ export default function Study(){
       if(podcastSpeaking){await podcastSound.current?.stopAsync().catch(()=>{});setPodcastSpeaking(false);return;}
       setPodcastLoading(true);setPodcastError("");
       try{
-       let voiceId=await AsyncStorage.getItem("podcastVoiceId");
-       if(!voiceId){
-        const {data:voiceData,error:voiceError}=await supabase.functions.invoke("podcast-tts",{body:{action:"list-voices"}});
-        if(voiceError||!Array.isArray(voiceData?.voices)||!voiceData.voices[0]?.id)throw new Error(voiceData?.error||tr("Podcast voices are temporarily unavailable. Please try again."));
-        voiceId=voiceData.voices[0].id;
-        await AsyncStorage.setItem("podcastVoiceId",voiceId);
-       }
+       const voiceId=PODCAST_VOICE_ID;
+       await AsyncStorage.removeItem("podcastVoiceId").catch(()=>{});
        const cards=data.flashcards.slice(0,8).map((item,i)=>"Idea "+(i+1)+": "+item.question+". "+item.answer).join("\n\n");
        const script=("Welcome to your SnapStudy podcast about "+data.topic+".\n\nLet's break down the topic.\n\n"+data.summary+"\n\nHere are some important ideas to remember.\n\n"+cards+"\n\nTo recap, review the main ideas and try explaining them in your own words. Thanks for listening.").slice(0,1800);
        const {data:audioData,error:audioError}=await supabase.functions.invoke("podcast-tts",{body:{action:"podcast",text:script,language:studyLanguage,voiceId}});
