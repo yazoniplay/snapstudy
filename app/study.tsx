@@ -297,26 +297,6 @@ export default function Study(){
  return <SafeAreaView style={[s.safe,{direction:language==="ar"?"rtl":"ltr"}]}><View style={{paddingHorizontal:16,paddingTop:8}}><DailyAIUsage key={usageVersion} /></View><Animated.ScrollView style={{flex:1,opacity:modeMotion,transform:[{translateY:modeMotion.interpolate({inputRange:[0,1],outputRange:[8,0]})}]}} contentContainerStyle={[s.container, mode === "quiz" && selected !== null && s.sheetSpace]} showsVerticalScrollIndicator={false}>
   <Pressable onPress={()=>router.replace("/")}><Text style={s.back}>{t("newScan")}</Text></Pressable>
   <Text style={s.eyebrow}>{t("studySession")}</Text><Text style={s.title}>{data.topic}</Text>
-  <View style={{marginTop:10,marginBottom:10,padding:14,borderRadius:17,backgroundColor:c.surface,borderWidth:1,borderColor:c.border,gap:10}}>
-   <View style={{gap:3}}>
-    <Text style={{color:c.accent,fontSize:10,fontWeight:"900",letterSpacing:1.2}}>{tr("YOUR LEARNING PATH")}</Text>
-    <Text style={{color:c.text,fontSize:13,fontWeight:"800"}}>{tr("Understand first. Recall it yourself. Then use what you know.")}</Text>
-   </View>
-   <View style={{flexDirection:"row",gap:7}}>
-    {([
-     {mode:"summary" as Mode,icon:"book-outline" as const,label:msg("Understand")},
-     {mode:"flashcards" as Mode,icon:"albums-outline" as const,label:msg("Recall")},
-     {mode:"quiz" as Mode,icon:"checkmark-circle-outline" as const,label:msg("Practice")},
-     {mode:"written" as Mode,icon:"create-outline" as const,label:msg("Explain")},
-    ]).map(step=>{
-     const active=mode===step.mode;
-     return <Pressable key={step.mode} onPress={()=>setMode(step.mode)} accessibilityRole="button" accessibilityState={{selected:active}} style={{flex:1,minWidth:0,minHeight:65,paddingVertical:9,paddingHorizontal:3,borderRadius:12,alignItems:"center",justifyContent:"center",gap:5,backgroundColor:active?c.accent:c.input,borderWidth:1,borderColor:active?c.accent:c.border}}>
-      <Ionicons name={step.icon} size={17} color={active?c.onAccent:c.muted}/>
-      <Text numberOfLines={1} style={{fontSize:9,fontWeight:"900",color:active?c.onAccent:c.muted}}>{tr(step.label)}</Text>
-     </Pressable>;
-    })}
-   </View>
-  </View>
   {data.partial?<View style={{flexDirection:"row",alignItems:"flex-start",gap:10,padding:13,marginTop:10,marginBottom:4,borderRadius:14,backgroundColor:c.accentSoft,borderWidth:1,borderColor:c.border}}><Ionicons name="information-circle-outline" size={19} color={c.accent}/><View style={{flex:1,gap:4}}><Text style={{color:c.text,fontSize:12,fontWeight:"900"}}>{tr("Partial study set")}</Text><Text style={{color:c.muted,fontSize:11,lineHeight:17}}>{tr("We generated {cards} flashcards, {quiz} quiz questions and {written} written questions. You can use the material that is ready.",{cards:data.flashcards.length,quiz:data.quiz.length,written:data.practiceTest.length})}</Text></View></View>:null}
   <Pressable onPress={()=>router.push("/progress")} style={{backgroundColor:c.surface,borderWidth:1,borderColor:c.border,borderRadius:14,padding:12,marginTop:9,marginBottom:10,flexDirection:"row",alignItems:"center",gap:10}}><View style={{flex:1}}><Text style={{color:c.accent,fontSize:11,fontWeight:"900"}}>{tr("LEVEL {level}",{level:getLevel(gameXP).level})} · {gameXP.toLocaleString()} XP</Text><View style={{height:6,backgroundColor:c.border,borderRadius:6,overflow:"hidden",marginTop:8}}><View style={{height:"100%",width:percentWidth(getLevel(gameXP).progress*100),backgroundColor:c.accent}}/></View><Text style={{color:c.muted,fontSize:10,marginTop:5}}>{tr("{xp} XP to next level",{xp:getLevel(gameXP).nextXp-gameXP})}</Text></View><Ionicons name="trophy-outline" size={20} color={c.accent}/></Pressable>
   <Pressable onPress={()=>router.push("/mastery")} style={{backgroundColor:c.surface,borderWidth:1,borderColor:c.border,borderRadius:14,padding:12,marginBottom:10,flexDirection:"row",alignItems:"center",gap:10}}><Ionicons name="school-outline" size={19} color={c.accent}/><View style={{flex:1}}><Text style={{color:c.text,fontSize:12,fontWeight:"900"}}>{tr("Your mastery map")}</Text><Text style={{color:c.muted,fontSize:10,marginTop:3}}>{tr("See what you can genuinely demonstrate")}</Text></View><Ionicons name="chevron-forward" size={17} color={c.muted}/></Pressable>
