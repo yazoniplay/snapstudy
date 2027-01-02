@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, ScrollView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
@@ -32,6 +32,7 @@ type Props = {
 export default function AnswerSheet({ correct, turn, inARow, children, actionLabel, onContinue }: Props) {
   useLanguage(); // redraw when the language changes
   const { colors: c } = useTheme();
+  const [explanationOpen, setExplanationOpen] = useState(false);
   const reduced = useReducedMotion();
   const slide = useRef(new Animated.Value(reduced ? 1 : 0)).current;
   const onStreak = correct && inARow >= 3;
@@ -52,7 +53,7 @@ export default function AnswerSheet({ correct, turn, inARow, children, actionLab
         <Ionicons name={correct ? "checkmark-circle" : "close-circle"} size={26} color={tone} />
         <Text style={[s.title, { color: tone }]}>{correct ? (onStreak ? tr("{n} in a row!", { n: inARow }) : PRAISE[turn % PRAISE.length]) : "Not quite"}</Text>
       </View>
-      {children ? <View style={s.explanation}><View style={s.explanationHeading}><Ionicons name="school-outline" size={16} color={c.text} /><Text style={[s.explanationTitle, { color: c.text }]}>{tr("Why this answer?")}</Text></View><ScrollView style={s.body} showsVerticalScrollIndicator={false}>{children}</ScrollView></View> : null}
+      {children ? <><SpringPressable accessibilityRole="button" accessibilityLabel={tr("Explain my answer")} onPress={() => setExplanationOpen(value => !value)} style={[s.explainButton, { borderColor: c.border, backgroundColor: c.input }]}><Ionicons name="bulb-outline" size={16} color={c.accent} /><Text style={[s.explainButtonText, { color: c.text }]}>{tr("Explain my answer")}</Text><Ionicons name={explanationOpen ? "chevron-up" : "chevron-down"} size={16} color={c.muted} /></SpringPressable>{explanationOpen ? <View style={s.explanation}><View style={s.explanationHeading}><Ionicons name="school-outline" size={16} color={c.text} /><Text style={[s.explanationTitle, { color: c.text }]}>{tr("Why this answer?")}</Text></View><ScrollView style={s.body} showsVerticalScrollIndicator={false}>{children}</ScrollView></View> : null}</> : null}
       <SpringPressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onContinue} style={[s.button, { backgroundColor: tone }]}>
         <Text style={s.buttonText}>{actionLabel}</Text>
       </SpringPressable>
@@ -66,6 +67,8 @@ const s = StyleSheet.create({
   mascot: { position: "absolute", right: 12, top: -92 },
   head: { flexDirection: "row", alignItems: "center", gap: 9, paddingRight: 112 },
   title: { fontSize: 21, fontWeight: "900", flexShrink: 1 },
+  explainButton: { minHeight: 42, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8 },
+  explainButtonText: { flex: 1, fontSize: 12, fontWeight: "900" },
   explanation: { gap: 7 },
   explanationHeading: { flexDirection: "row", alignItems: "center", gap: 7 },
   explanationTitle: { fontSize: 13, fontWeight: "900" },
