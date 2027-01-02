@@ -68,8 +68,7 @@ export default function Study(){
  useEffect(()=>{modeMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(modeMotion,{toValue:1,friction:8,tension:100,useNativeDriver:true}).start();},[mode,modeMotion,motionEnabled]);
  useEffect(()=>{matchMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(matchMotion,{toValue:1,friction:7,tension:130,useNativeDriver:true}).start();},[matchSelected,matchSolved,matchMotion,motionEnabled]);
  useEffect(()=>{flashMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(flashMotion,{toValue:1,friction:8,tension:120,useNativeDriver:true}).start();},[card,flashMotion,motionEnabled]);
- useEffect(()=>{questionMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(questionMotion,{toValue:1,friction:8,tension:110,useNativeDriver:true}).start();},[quizIndex,testIndex,questionMotion,motionEnabled]);
- useEffect(()=>{revealMotion.setValue(motionEnabled?0:1);if(motionEnabled&&showTestAnswer)Animated.spring(revealMotion,{toValue:1,friction:7,tension:115,useNativeDriver:true}).start();},[showTestAnswer,revealMotion,motionEnabled]);
+ useEffect(()=>{questionMotion.setValue(motionEnabled?0:1);if(motionEnabled)Animated.spring(questionMotion,{toValue:1,friction:8,tension:110,useNativeDriver:true}).start();},[quizIndex,questionMotion,motionEnabled]);
  useEffect(()=>{let active=true;loadPlusEntitlement().then(value=>{if(active)setPlusAccess(value)}).catch(()=>{});return()=>{active=false};},[]);
  useEffect(()=>{if(!focusRunning)return;const timer=setInterval(()=>setFocusSeconds(v=>Math.max(0,v-1)),1000);return()=>clearInterval(timer);},[focusRunning]);
  useEffect(()=>{if(mode!=="speed"||!speedRunning)return;const timer=setInterval(()=>setSpeedSeconds(v=>{if(v<=1){setSpeedRunning(false);return 0;}return v-1;}),1000);return()=>clearInterval(timer);},[mode,speedRunning]);
@@ -213,7 +212,7 @@ export default function Study(){
   setPlusAccess(entitlement);
   if(!hasPlusFeature(entitlement,"export")){router.push({pathname:"/pro-feature",params:{feature:"export"}});return;}
   if(!data)return;
-  const parts=[data.topic,"","SUMMARY",data.summary,"","FLASHCARDS",...data.flashcards.flatMap((item,index)=>[`${index+1}. ${item.question}`,item.answer,""]),"QUIZ",...data.quiz.flatMap((item,index)=>[`${index+1}. ${item.question}`,...item.options.map((option,i)=>`${String.fromCharCode(65+i)}. ${option}`),`Answer: ${item.options[item.answer]}`,item.explanation,""]),"PRACTICE TEST",...data.practiceTest.flatMap((item,index)=>[`${index+1}. ${item.question}`,item.answer,""])];
+  const parts=[data.topic,"","SUMMARY",data.summary,"","FLASHCARDS",...data.flashcards.flatMap((item,index)=>[`${index+1}. ${item.question}`,item.answer,""]),"QUIZ",...data.quiz.flatMap((item,index)=>[`${index+1}. ${item.question}`,...item.options.map((option,i)=>`${String.fromCharCode(65+i)}. ${option}`),`Answer: ${item.options[item.answer]}`,item.explanation,""])];
   try{await Share.share({title:`${data.topic} · SnapStudy`,message:parts.join("\n")});}catch(error){console.warn("Study pack export failed",error);}
  }
  const planSteps=[t("planStep1"),t("planStep2"),t("planStep3"),t("planStep4")];
