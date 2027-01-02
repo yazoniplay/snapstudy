@@ -2,7 +2,8 @@ import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useLanguage, type AppLanguage } from "../lib/language";
+import { useLanguage } from "../lib/language";
+import { type AppLanguage, tr } from "../lib/i18n/translate";
 import { loadPlusEntitlement, loadPlusTrialStatus, PLUS_PLAN_PREVIEW } from "../lib/plus";
 import { LocalizedText as Text } from "./LocalizedText";
 import SpringPressable from "./SpringPressable";
@@ -12,61 +13,20 @@ export type UpsellContext = "credits" | "history" | "insights" | "exam";
 
 type Offer = "trial" | "trialRunning" | "subscribe";
 
-type Copy = {
-  title: Record<Offer, string>;
-  body: Record<UpsellContext, string>;
-  from: (price: number) => string;
-  tryFree: string;
-};
 
 // The 48 hour preview unlocks features on this device but not extra AI credits,
 // which are enforced by the server. The credits line must not promise them for free.
-const COPY: Partial<Record<AppLanguage, Copy>> & { en: Copy } = {
-  en: {
-    title: { trial: "Get more with Plus or Pro", trialRunning: "Keep Pro after your preview", subscribe: "Upgrade to Plus or Pro" },
-    body: {
-      credits: "60 or 150 AI credits a day instead of 5.",
-      history: "Keep up to 200 study sessions instead of 50.",
-      insights: "Smart Insights shows what to revise next.",
-      exam: "Pro turns your exam date into a daily plan.",
-    },
-    from: price => `From ${price} kr/month`,
-    tryFree: "Try Pro free for 2 days",
+const copyFor = () => ({
+  title: { trial: tr("Get more with Plus or Pro"), trialRunning: tr("Keep Pro after your preview"), subscribe: tr("Upgrade to Plus or Pro") },
+  body: {
+    credits: tr("60 or 150 AI credits a day instead of 5."),
+    history: tr("Keep up to 200 study sessions instead of 50."),
+    insights: tr("Smart Insights shows what to revise next."),
+    exam: tr("Pro turns your exam date into a daily plan."),
   },
-  sv: {
-    title: { trial: "Få mer med Plus eller Pro", trialRunning: "Behåll Pro efter testperioden", subscribe: "Uppgradera till Plus eller Pro" },
-    body: {
-      credits: "60 eller 150 AI-krediter per dag i stället för 5.",
-      history: "Spara upp till 200 studiepass i stället för 50.",
-      insights: "Smarta insikter visar vad du ska repetera.",
-      exam: "Pro gör ditt provdatum till en daglig plan.",
-    },
-    from: price => `Från ${price} kr/månad`,
-    tryFree: "Testa Pro gratis i 2 dagar",
-  },
-  ar: {
-    title: { trial: "احصل على المزيد مع Plus أو Pro", trialRunning: "احتفظ بـ Pro بعد الفترة التجريبية", subscribe: "الترقية إلى Plus أو Pro" },
-    body: {
-      credits: "60 أو 150 رصيد ذكاء اصطناعي يوميًا بدلًا من 5.",
-      history: "احتفظ بما يصل إلى 200 جلسة دراسة بدلًا من 50.",
-      insights: "توضح لك التحليلات الذكية ما تراجعه تاليًا.",
-      exam: "يحوّل Pro موعد امتحانك إلى خطة يومية.",
-    },
-    from: price => `ابتداءً من ${price} كرونة شهريًا`,
-    tryFree: "جرّب Pro مجانًا لمدة يومين",
-  },
-  tr: {
-    title: { trial: "Plus veya Pro ile daha fazlası", trialRunning: "Denemeden sonra Pro'da kal", subscribe: "Plus veya Pro'ya yükselt" },
-    body: {
-      credits: "Günde 5 yerine 60 veya 150 yapay zekâ kredisi.",
-      history: "50 yerine 200 çalışma oturumuna kadar sakla.",
-      insights: "Akıllı analiz sırada neyi tekrar edeceğini gösterir.",
-      exam: "Pro sınav tarihini günlük plana dönüştürür.",
-    },
-    from: price => `Aylık ${price} kr'dan başlar`,
-    tryFree: "Pro'yu 2 gün ücretsiz dene",
-  },
-};
+  from: (price: number) => tr("From {price} kr/month", { price }),
+  tryFree: tr("Try Pro free for 2 days"),
+});
 
 /**
  * Upgrade prompt for people without a paid plan. It stays hidden until the
@@ -92,7 +52,7 @@ export default function PlusUpsell({ context = "credits" }: { context?: UpsellCo
   }, []));
 
   if (!offer) return null;
-  const copy = COPY[language] ?? COPY.en;
+  const copy = copyFor();
   const action = offer === "trial" && context !== "credits" ? copy.tryFree : copy.from(PLUS_PLAN_PREVIEW.monthlyPriceSEK);
 
   return (

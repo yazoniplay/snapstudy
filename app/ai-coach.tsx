@@ -14,7 +14,8 @@ import {loadStudyData,saveStudyData} from "../lib/cloud-study-data";
 import {springTo,useReducedMotion} from "../lib/motion";
 import {supabase} from "../lib/supabase";
 import {useTheme,type ThemeColors} from "../lib/theme";
-import {useLanguage} from "../lib/language";
+import { useLanguage } from "../lib/language";
+import { tr, locale } from "../lib/i18n/translate";
 import {hasPlusFeature,loadPlusEntitlement} from "../lib/plus";
 
 type Message={role:"user"|"assistant";content:string};
@@ -112,16 +113,16 @@ export default function AICoach(){
  const [voices,setVoices]=useState<CoachVoice[]>([]);const [voicesLoading,setVoicesLoading]=useState(true);const [voiceLoadError,setVoiceLoadError]=useState("");const [selectedVoice,setSelectedVoice]=useState("");const [voiceModal,setVoiceModal]=useState(false);const [voiceConfirmed,setVoiceConfirmed]=useState(false);const [previewing,setPreviewing]=useState<string|null>(null);
  const sound=useRef<Audio.Sound|null>(null);const messagesRef=useRef<Message[]>([]);const scrollRef=useRef<ScrollView>(null);
  useEffect(()=>{messagesRef.current=messages;},[messages]);
- const progressMessages=sv?["Läser ditt studiepaket…","Förklarar huvudidén…","Kontrollerar att du förstått…"]:["Reading your study set…","Explaining the key idea…","Checking your understanding…"];
+ const progressMessages=[tr("Reading your study set…"),tr("Explaining the key idea…"),tr("Checking your understanding…")];
  useEffect(()=>{if(!busy){setProgressIndex(0);return;}const timer=setInterval(()=>setProgressIndex(v=>Math.min(progressMessages.length-1,v+1)),1700);return()=>clearInterval(timer);},[busy,progressMessages.length]);
  useEffect(()=>{const timer=setTimeout(()=>scrollRef.current?.scrollToEnd({animated:true}),80);return()=>clearTimeout(timer);},[messages.length,busy,heard]);
  useEffect(()=>{let alive=true;(async()=>{const [w,h,voice,userResult]=await Promise.all([loadStudyData<any[]>("weakTopics",[]),loadStudyData<any[]>("sessions",[]),loadStudyData<string>("coachVoiceId",""),supabase.auth.getUser()]);if(!alive)return;setWeak(Array.isArray(w)?w.filter(item=>!item.mastered&&(item.misses||0)>0).slice(0,20):[]);const sessionRows=Array.isArray(h)?h.slice(0,8).filter(item=>item?.id&&item?.topic).map(item=>({id:item.id,topic:item.topic})):[];setSessions(sessionRows);setSelectedSessionId(sessionRows[0]?.id||"");setSelectedVoice(voice||"");const user=userResult.data.user;if(user){const {data:profile,error:profileError}=await supabase.rpc("get_ai_coach_consent");if(profileError)throw profileError;if(!alive)return;const accepted=profile?.accepted===true&&profile?.version===COACH_CONSENT_VERSION;setConsentAccepted(accepted);setIncludeSessionTopics(accepted&&profile?.sessionTopicsOptIn===true);}setConsentLoaded(true);})().catch((e:any)=>{if(alive){setConsentError(e?.message||"Could not load privacy settings. Please retry.");setConsentLoaded(true);}});return()=>{alive=false;ExpoSpeechRecognitionModule.abort();sound.current?.unloadAsync().catch(()=>{});};},[]);
  useEffect(()=>{if(!consentAccepted)return;let alive=true;(async()=>{setVoicesLoading(true);const {data,error}=await supabase.functions.invoke("coach-tts",{body:{action:"list-voices"}});if(!alive)return;const catalog=Array.isArray(data?.voices)?data.voices:[];const mapped:CoachVoice[]=catalog.slice(0,4).map((v:any,i:number)=>({id:v.id,name:v.name,style:v.style||"Natural voice",gender:v.gender==="feminine"?"Feminine":"Masculine",initials:String(v.name||"V").charAt(0).toUpperCase(),accent:VOICE_ACCENTS[i]||"#79C9B6"}));setVoices(mapped);setVoicesLoading(false);if(error||data?.error||mapped.length!==4){const detail=error?await getFunctionErrorMessage(error,"Voice catalogue request failed."):data?.error;setVoiceLoadError(detail||"Voice service did not return four available voices.");setVoiceModal(true);}else if(mapped.some(v=>v.id===selectedVoice)){setVoiceConfirmed(true);}else{setSelectedVoice(mapped[0].id);setVoiceModal(true);}})();return()=>{alive=false;};// eslint-disable-next-line react-hooks/exhaustive-deps -- only reload the catalogue when consent changes
  },[consentAccepted]);
- const startListening=useCallback(async()=>{if(!consentAccepted||!voiceConfirmed)return;try{const permission=await ExpoSpeechRecognitionModule.requestPermissionsAsync();if(!permission.granted){setError(permission.canAskAgain?"Microphone permission is needed to speak with the Study Coach. You can still type your questions.":"Microphone access is disabled for SnapStudy. Enable it in device settings, or keep using text chat.");return;}setError("");setHeard("");ExpoSpeechRecognitionModule.start({lang:language==="sv"?"sv-SE":language==="ar"?"ar-SA":"en-US",interimResults:true,continuous:false,addsPunctuation:true});setListening(true);}catch(e:any){setError(e?.message||"Speech recognition is unavailable on this device.");}},[language,voiceConfirmed,consentAccepted]);
+ const startListening=useCallback(async()=>{if(!consentAccepted||!voiceConfirmed)return;try{const permission=await ExpoSpeechRecognitionModule.requestPermissionsAsync();if(!permission.granted){setError(permission.canAskAgain?"Microphone permission is needed to speak with the Study Coach. You can still type your questions.":"Microphone access is disabled for SnapStudy. Enable it in device settings, or keep using text chat.");return;}setError("");setHeard("");ExpoSpeechRecognitionModule.start({lang:locale(),interimResults:true,continuous:false,addsPunctuation:true});setListening(true);}catch(e:any){setError(e?.message||"Speech recognition is unavailable on this device.");}},[language,voiceConfirmed,consentAccepted]);
  const speakText=useCallback(async(text:string,voiceId:string,autoListen=false)=>{const {data,error}=await supabase.functions.invoke("coach-tts",{body:{text,language,voiceId}});if(error)throw new Error(await getFunctionErrorMessage(error,"Voice synthesis request failed."));if(!data?.audioBase64)throw new Error(data?.error||"Cartesia did not return audio.");await sound.current?.unloadAsync().catch(()=>{});await Audio.setAudioModeAsync({playsInSilentModeIOS:true,shouldDuckAndroid:true,staysActiveInBackground:false});const created=await Audio.Sound.createAsync({uri:"data:audio/mp3;base64,"+data.audioBase64},{shouldPlay:true});sound.current=created.sound;setSpeaking(true);created.sound.setOnPlaybackStatusUpdate(status=>{if(status.isLoaded&&status.didJustFinish){setSpeaking(false);created.sound.unloadAsync().catch(()=>{});if(sound.current===created.sound)sound.current=null;if(autoListen)void startListening();}});},[language,startListening]);
  const chooseVoice=async(id:string)=>{if(!voices.some(v=>v.id===id))return;setSelectedVoice(id);await saveStudyData("coachVoiceId",id);setVoiceConfirmed(true);setVoiceModal(false);setError("");setVoiceLoadError("");};
- const previewVoice=async(id:string)=>{try{setPreviewing(id);setError("");await speakText(sv?"Hej! Jag är din studiecoach. Vi kan lära oss det här tillsammans.":"Hey! I'm your study coach. Let's work through this together.",id);}catch(e:any){setError(e?.message||"Voice preview failed.");}finally{setPreviewing(null);}};
+ const previewVoice=async(id:string)=>{try{setPreviewing(id);setError("");await speakText(tr("Hey! I'm your study coach. Let's work through this together."),id);}catch(e:any){setError(e?.message||"Voice preview failed.");}finally{setPreviewing(null);}};
  /** `spoken` is true for questions asked by voice: the coach answers aloud and then listens again. Typed questions get a written answer only. */
  const ask=useCallback(async(text:string,spoken=true)=>{if(!text.trim()||busy||!consentAccepted||(spoken&&!voiceConfirmed))return;const next=[...messagesRef.current,{role:"user" as const,content:text.trim()}];messagesRef.current=next;setMessages(next);setHeard("");setLastPrompt(text.trim());setBusy(true);setError("");try{
   const weakTopics=weak.filter(item=>!item?.mastered&&(item?.misses||0)>0).map(item=>typeof item==="string"?item:item?.topic||item?.title).filter(Boolean).slice(0,20);
@@ -145,17 +146,17 @@ export default function AICoach(){
  const orbState:OrbState=listening?"listening":busy?"thinking":speaking?"speaking":"idle";
  const lastReply=[...messages].reverse().find(m=>m.role==="assistant")?.content||"";
  const lastQuestion=[...messages].reverse().find(m=>m.role==="user")?.content||"";
- const stateLabel={idle:messages.length?(sv?"Tryck för att fråga igen":"Tap to ask another question"):(sv?"Tryck på mikrofonen och fråga vad som helst":"Tap the mic and ask anything"),listening:sv?"Jag lyssnar":"Listening",thinking:sv?"Tänker":"Thinking",speaking:sv?"Coachen pratar":"Coach is speaking"}[orbState];
- const stateHint=listening?(heard||(sv?"Säg din fråga":"Say your question")):busy?progressMessages[progressIndex]:speaking?"":lastQuestion;
+ const stateLabel={idle:messages.length?(tr("Tap to ask another question")):(tr("Tap the mic and ask anything")),listening:tr("Listening"),thinking:tr("Thinking"),speaking:tr("Coach is speaking")}[orbState];
+ const stateHint=listening?(heard||(tr("Say your question"))):busy?progressMessages[progressIndex]:speaking?"":lastQuestion;
  return <SafeAreaView edges={Platform.OS==="ios"?["top","left","right","bottom"]:["left","right","bottom"]} style={s.safe}>
   <View style={s.header}>
-   <SpringPressable onPress={()=>router.back()} accessibilityRole="button" accessibilityLabel={sv?"Tillbaka":"Back"} style={s.iconButton}><Ionicons name="chevron-back" size={22} color={c.text}/></SpringPressable>
+   <SpringPressable onPress={()=>router.back()} accessibilityRole="button" accessibilityLabel={tr("Back")} style={s.iconButton}><Ionicons name="chevron-back" size={22} color={c.text}/></SpringPressable>
    <View style={s.headerTitleWrap}>
-    <Text style={s.headerTitle}>{sv?"Studiecoach":"Study coach"}</Text>
-    <Text numberOfLines={1} style={s.headerSub}>{selectedTopic||(sv?"Prata eller skriv":"Talk it through or type")}</Text>
+    <Text style={s.headerTitle}>{tr("Study coach")}</Text>
+    <Text numberOfLines={1} style={s.headerSub}>{selectedTopic||(tr("Talk it through or type"))}</Text>
    </View>
-   <SpringPressable onPress={()=>setVoiceModal(true)} accessibilityRole="button" accessibilityLabel={sv?"Välj röst":"Choose voice"} style={s.voiceChip}>
-    <Ionicons name="volume-medium-outline" size={17} color={c.accent}/><Text numberOfLines={1} style={s.voiceChipText}>{activeVoice?.name||(sv?"Röst":"Voice")}</Text>
+   <SpringPressable onPress={()=>setVoiceModal(true)} accessibilityRole="button" accessibilityLabel={tr("Choose voice")} style={s.voiceChip}>
+    <Ionicons name="volume-medium-outline" size={17} color={c.accent}/><Text numberOfLines={1} style={s.voiceChipText}>{activeVoice?.name||(tr("Voice"))}</Text>
    </SpringPressable>
   </View>
 
@@ -171,44 +172,44 @@ export default function AICoach(){
 
   {lastReply?<ScrollView ref={scrollRef} style={s.captionScroll} contentContainerStyle={s.captionContent} showsVerticalScrollIndicator={false}><View style={[s.caption,busy&&{opacity:.5}]}><MarkdownText>{lastReply}</MarkdownText></View></ScrollView>:null}
 
-  {error?<View style={s.errorBox}><Ionicons name="alert-circle-outline" size={17} color={c.danger}/><View style={{flex:1}}><Text style={s.errorText}>{error}</Text>{lastPrompt&&!busy?<SpringPressable onPress={()=>void ask(lastPrompt)} style={s.retry}><Ionicons name="refresh" size={14} color={c.accent}/><Text style={s.retryText}>{sv?"Försök igen":"Try again"}</Text></SpringPressable>:null}</View></View>:null}
+  {error?<View style={s.errorBox}><Ionicons name="alert-circle-outline" size={17} color={c.danger}/><View style={{flex:1}}><Text style={s.errorText}>{error}</Text>{lastPrompt&&!busy?<SpringPressable onPress={()=>void ask(lastPrompt)} style={s.retry}><Ionicons name="refresh" size={14} color={c.accent}/><Text style={s.retryText}>{tr("Try again")}</Text></SpringPressable>:null}</View></View>:null}
 
   <View style={s.controls}>
-   <SpringPressable onPress={()=>void toggleMic()} disabled={busy} accessibilityRole="button" accessibilityLabel={listening?(sv?"Sluta lyssna":"Stop listening"):speaking?(sv?"Stoppa coachen":"Stop the coach"):(sv?"Prata med coachen":"Speak to your coach")} style={[s.micButton,busy&&{opacity:.5}]}><Ionicons name={listening||speaking?"stop":"mic"} size={28} color={c.onAccent}/></SpringPressable>
+   <SpringPressable onPress={()=>void toggleMic()} disabled={busy} accessibilityRole="button" accessibilityLabel={listening?(tr("Stop listening")):speaking?(tr("Stop the coach")):(tr("Speak to your coach"))} style={[s.micButton,busy&&{opacity:.5}]}><Ionicons name={listening||speaking?"stop":"mic"} size={28} color={c.onAccent}/></SpringPressable>
   </View>
 
   <Modal visible={voiceModal} transparent animationType="fade" onRequestClose={()=>{if(voiceConfirmed)setVoiceModal(false);}}>
    <View style={s.modalBackdrop}><SpringPressable style={s.modalOutside} pressScale={1} onPress={()=>{if(voiceConfirmed)setVoiceModal(false);}}><View style={StyleSheet.absoluteFill}/></SpringPressable><View style={s.sheet}>
     <View style={s.sheetHandle}/>
-    <View style={s.sheetHeader}><View style={{flex:1}}><Text style={s.sheetTitle}>{sv?"Välj en röst":"Choose a voice"}</Text><Text style={s.sheetSub}>{sv?"Lyssna på rösterna och välj din coach.":"Preview the voices and choose your coach."}</Text></View>{voiceConfirmed?<SpringPressable onPress={()=>setVoiceModal(false)} accessibilityRole="button" accessibilityLabel={sv?"Stäng":"Close"} style={s.iconButton}><Ionicons name="close" size={20} color={c.text}/></SpringPressable>:null}</View>
+    <View style={s.sheetHeader}><View style={{flex:1}}><Text style={s.sheetTitle}>{tr("Choose a voice")}</Text><Text style={s.sheetSub}>{tr("Preview the voices and choose your coach.")}</Text></View>{voiceConfirmed?<SpringPressable onPress={()=>setVoiceModal(false)} accessibilityRole="button" accessibilityLabel={tr("Close")} style={s.iconButton}><Ionicons name="close" size={20} color={c.text}/></SpringPressable>:null}</View>
     <ScrollView style={s.voiceList} contentContainerStyle={{gap:9}} showsVerticalScrollIndicator={false}>
      {voices.map(v=>{const selected=selectedVoice===v.id;return <SpringPressable key={v.id} onPress={()=>setSelectedVoice(v.id)} pressScale={0.98} style={[s.voiceOption,selected&&s.voiceOptionSelected]}>
       <View style={[s.voiceAvatar,{backgroundColor:v.accent+"25",borderColor:v.accent+"70"}]}><Text style={[s.voiceInitial,{color:v.accent}]}>{v.initials}</Text></View>
-      <View style={s.voiceInfo}><Text style={s.voiceName}>{v.name}</Text><Text numberOfLines={1} style={s.voiceStyle}>{v.style} · {v.gender==="Feminine"?(sv?"kvinnlig":"feminine"):(sv?"manlig":"masculine")}</Text></View>
-      <SpringPressable onPress={()=>void previewVoice(v.id)} disabled={previewing!==null} accessibilityRole="button" accessibilityLabel={sv?"Lyssna":"Preview"} style={s.previewButton}>{previewing===v.id?<ActivityIndicator size="small" color={c.accent}/>:<Ionicons name="play" size={15} color={c.accent}/>}</SpringPressable>
+      <View style={s.voiceInfo}><Text style={s.voiceName}>{v.name}</Text><Text numberOfLines={1} style={s.voiceStyle}>{v.style} · {v.gender==="Feminine"?(tr("feminine")):(tr("masculine"))}</Text></View>
+      <SpringPressable onPress={()=>void previewVoice(v.id)} disabled={previewing!==null} accessibilityRole="button" accessibilityLabel={tr("Preview")} style={s.previewButton}>{previewing===v.id?<ActivityIndicator size="small" color={c.accent}/>:<Ionicons name="play" size={15} color={c.accent}/>}</SpringPressable>
       <View style={[s.radioOuter,selected&&s.radioSelected]}>{selected?<View style={s.radioInner}/>:null}</View>
      </SpringPressable>;})}
     </ScrollView>
-    {voicesLoading?<View style={s.voiceLoading}><ActivityIndicator color={c.accent}/><Text style={s.sheetSub}>{sv?"Hämtar röster…":"Loading voices…"}</Text></View>:null}
+    {voicesLoading?<View style={s.voiceLoading}><ActivityIndicator color={c.accent}/><Text style={s.sheetSub}>{tr("Loading voices…")}</Text></View>:null}
     {voiceLoadError?<Text style={s.modalError}>{voiceLoadError}</Text>:null}{error?<Text style={s.modalError}>{error}</Text>:null}
-    <SpringPressable disabled={!voices.length||voicesLoading} onPress={()=>void chooseVoice(selectedVoice)} accessibilityRole="button" style={[s.primaryButton,(!voices.length||voicesLoading)&&{opacity:.45}]}><Text style={s.primaryText}>{sv?"Använd den här rösten":"Use this voice"}</Text></SpringPressable>
+    <SpringPressable disabled={!voices.length||voicesLoading} onPress={()=>void chooseVoice(selectedVoice)} accessibilityRole="button" style={[s.primaryButton,(!voices.length||voicesLoading)&&{opacity:.45}]}><Text style={s.primaryText}>{tr("Use this voice")}</Text></SpringPressable>
    </View></View>
   </Modal>
 
   <Modal visible={!consentLoaded||!consentAccepted} animationType="fade" onRequestClose={()=>router.back()}>
    <SafeAreaView style={s.consentScreen}>
-    {!consentLoaded?<View style={{alignItems:"center",gap:12}}><ActivityIndicator color={c.accent}/><Text style={s.consentBody}>{sv?"Laddar integritetsinställningar…":"Loading privacy settings…"}</Text></View>:<ScrollView contentContainerStyle={s.consentContent}>
+    {!consentLoaded?<View style={{alignItems:"center",gap:12}}><ActivityIndicator color={c.accent}/><Text style={s.consentBody}>{tr("Loading privacy settings…")}</Text></View>:<ScrollView contentContainerStyle={s.consentContent}>
      <View style={s.emptyMark}><Ionicons name="shield-checkmark-outline" size={24} color={c.accent}/></View>
-     <Text style={s.consentTitle}>{sv?"Innan du börjar":"Before your first session"}</Text>
-     <Text style={s.consentBody}>{sv?"Svaga ämnen skickas till AI-leverantören för att anpassa handledningen. Om du aktiverar valet nedan delas även det valda studiepaketets sammanfattning, ett urval flashcards och quizfrågor. Coachens svarstext skickas till en extern rösttjänst om du använder uppläsning. Vissa leverantörer kan behandla data utanför EU/EES.":"Weak-topic names are sent to the AI provider to personalize tutoring. If you enable the optional choice below, the selected study set's summary, a small selection of flashcards and quiz questions are also shared. The Coach's reply text is sent to an external voice service if you use speech output. Some providers may process data outside the EU/EEA."}</Text>
-     <Text style={s.consentBody}>{sv?"Dela inte namn eller känsliga personuppgifter i dina anteckningar. Du kan tacka nej och fortsätta använda resten av SnapStudy.":"Avoid including names or sensitive personal information in study notes. You can decline and continue using every other part of SnapStudy."}</Text>
+     <Text style={s.consentTitle}>{tr("Before your first session")}</Text>
+     <Text style={s.consentBody}>{tr("Weak-topic names are sent to the AI provider to personalize tutoring. If you enable the optional choice below, the selected study set's summary, a small selection of flashcards and quiz questions are also shared. The Coach's reply text is sent to an external voice service if you use speech output. Some providers may process data outside the EU/EEA.")}</Text>
+     <Text style={s.consentBody}>{tr("Avoid including names or sensitive personal information in study notes. You can decline and continue using every other part of SnapStudy.")}</Text>
      <SpringPressable onPress={()=>setIncludeSessionTopics(v=>!v)} pressScale={0.98} accessibilityRole="button" style={s.consentOption}>
       <Ionicons name={includeSessionTopics?"checkbox":"square-outline"} size={22} color={c.accent}/>
-      <View style={{flex:1}}><Text style={s.consentOptionTitle}>{sv?"Dela valt studiepaket med coachen":"Share the selected study set with Coach"}</Text><Text style={s.consentOptionSub}>{sv?"Delar sammanfattning, upp till åtta flashcards och fem quizfrågor.":"Shares its summary, up to eight flashcards and five quiz questions—not your entire study history."}</Text></View>
+      <View style={{flex:1}}><Text style={s.consentOptionTitle}>{tr("Share the selected study set with Coach")}</Text><Text style={s.consentOptionSub}>{tr("Shares its summary, up to eight flashcards and five quiz questions—not your entire study history.")}</Text></View>
      </SpringPressable>
      {!!consentError&&<Text style={s.modalError}>{consentError}</Text>}
-     <SpringPressable disabled={consentSaving} onPress={()=>void saveCoachConsent(true,includeSessionTopics)} accessibilityRole="button" style={s.primaryButton}>{consentSaving?<ActivityIndicator color={c.onAccent}/>:<Text style={s.primaryText}>{sv?"Jag godkänner":"Agree and continue"}</Text>}</SpringPressable>
-     <SpringPressable disabled={consentSaving} onPress={()=>void saveCoachConsent(false,false)} accessibilityRole="button" style={s.secondaryButton}><Text style={s.secondaryText}>{sv?"Nej tack – tillbaka":"Decline and go back"}</Text></SpringPressable>
+     <SpringPressable disabled={consentSaving} onPress={()=>void saveCoachConsent(true,includeSessionTopics)} accessibilityRole="button" style={s.primaryButton}>{consentSaving?<ActivityIndicator color={c.onAccent}/>:<Text style={s.primaryText}>{tr("Agree and continue")}</Text>}</SpringPressable>
+     <SpringPressable disabled={consentSaving} onPress={()=>void saveCoachConsent(false,false)} accessibilityRole="button" style={s.secondaryButton}><Text style={s.secondaryText}>{tr("Decline and go back")}</Text></SpringPressable>
     </ScrollView>}
    </SafeAreaView>
   </Modal>

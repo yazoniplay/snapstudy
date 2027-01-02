@@ -3,6 +3,7 @@ import { AppState, Platform, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import { useTheme } from "../lib/theme";
 import { syncPendingStudyData } from "../lib/cloud-study-data";
 
@@ -67,11 +68,11 @@ export default function ConnectivityNotice() {
   if (status === "online") return null;
   const offline = status === "offline";
   const title = offline
-    ? language === "sv" ? "Du är offline" : language === "ar" ? "أنت غير متصل بالإنترنت" : "You're offline"
-    : language === "sv" ? "Långsam anslutning" : language === "ar" ? "الاتصال بطيء" : "Slow connection";
+    ? tr("You're offline")
+    : tr("Slow connection");
   const message = offline
-    ? language === "sv" ? "Du kan fortsätta med innehåll som redan har laddats. Onlinefunktioner väntar på anslutning." : language === "ar" ? "يمكنك متابعة المحتوى الذي تم تحميله. تحتاج الميزات المتصلة إلى الإنترنت." : "You can keep using content already loaded. Online features need a connection."
-    : language === "sv" ? "Vissa saker kan ta längre tid. Behåll appen öppen medan ändringar synkas." : language === "ar" ? "قد تستغرق بعض العمليات وقتًا أطول. اترك التطبيق مفتوحًا حتى تتم المزامنة." : "Some actions may take longer. Keep the app open while changes sync.";
+    ? tr("You can keep using content already loaded. Online features need a connection.")
+    : tr("Some actions may take longer. Keep the app open while changes sync.");
   return (
     <View accessibilityRole="alert" style={[styles.banner, { backgroundColor: c.surfaceAlt, borderColor: offline ? c.dangerBorder : c.border }]}>
       <Ionicons name={offline ? "cloud-offline-outline" : "cellular-outline"} size={18} color={offline ? c.danger : c.accent} />
@@ -79,7 +80,7 @@ export default function ConnectivityNotice() {
         <Text style={[styles.title, { color: c.text }]}>{title}</Text>
         <Text style={[styles.message, { color: c.muted }]}>{message}</Text>
       </View>
-      <Pressable onPress={() => { void checkConnection(); }} accessibilityRole="button" accessibilityLabel={language === "sv" ? "Försök igen" : language === "ar" ? "إعادة المحاولة" : "Retry"} style={styles.retry}>
+      <Pressable onPress={() => { void checkConnection(); }} accessibilityRole="button" accessibilityLabel={tr("Retry")} style={styles.retry}>
         <Ionicons name="refresh" size={17} color={c.accent} />
       </Pressable>
     </View>

@@ -1,3 +1,5 @@
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import { useEffect, useRef, useState } from "react";
 import { Animated, SafeAreaView, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -15,20 +17,15 @@ type Props = {
 
 const STEP_ICONS = ["document-text-outline", "bulb-outline", "albums-outline", "checkmark-done-outline"] as const;
 const LINE_WIDTHS = ["100%", "84%", "62%"] as const;
-const copy = {
-  en: { title: "Building your study set", step: (n: number, total: number) => `Step ${n} of ${total}` },
-  sv: { title: "Bygger ditt studiepaket", step: (n: number, total: number) => `Steg ${n} av ${total}` },
-  ar: { title: "نبني مجموعتك الدراسية", step: (n: number, total: number) => `الخطوة ${n} من ${total}` },
-} as const;
-
 /**
  * Shown while a study set is generated. Each stage is dealt as a flashcard:
  * the card flips to the next stage, its text lines fill in, and the progress bar advances.
  */
 export default function StudyBuildScreen({ steps, index, language, hint }: Props) {
+  useLanguage(); // redraw when the language changes
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
-  const words = language === "sv" ? copy.sv : language === "ar" ? copy.ar : copy.en;
+  const words = { title: tr("Building your study set"), step: (n: number, total: number) => tr("Step {n} of {total}", { n, total }) };
   const total = Math.max(1, steps.length);
   const [shown, setShown] = useState(index);
 

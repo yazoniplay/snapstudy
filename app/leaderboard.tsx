@@ -9,6 +9,8 @@ import { springTo, useReducedMotion } from "../lib/motion";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import PlusUpsell from "../components/PlusUpsell";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 type Entry = {
   id: string;
@@ -43,6 +45,7 @@ function Rise({ index, children }: { index: number; children: ReactNode }) {
 }
 
 export default function Leaderboard() {
+  useLanguage(); // redraw when the language changes
   const { colors: c } = useTheme();
   const s = makeStyles(c);
   const [rows, setRows] = useState<Entry[]>([]);
@@ -86,7 +89,7 @@ export default function Leaderboard() {
           <Text style={s.back}>‹ Account</Text>
         </SpringPressable>
         <Text style={s.title}>Weekly leaderboard</Text>
-        <Text style={s.sub}>{weekRange()}{league ? " · " + league + " league" : ""}. Ranked by XP earned this week; resets every Monday.</Text>
+        <Text style={s.sub}>{weekRange()}{league ? " · " + tr("{league} league", { league: tr(league) }) : ""}. {tr("Ranked by XP earned this week; resets every Monday.")}</Text>
 
         {!loading && !error && !me.joined ? (
           <View style={s.notice}>
@@ -121,7 +124,7 @@ export default function Leaderboard() {
               const name = entry.display_name || "Student";
               return (
                 <Rise key={entry.id} index={index}>
-                  <View style={[s.row, mine && s.myRow]} accessible accessibilityLabel={`${index + 1}. ${name}${mine ? ", you" : ""}${hasStats ? `, ${entry.weekly_xp} XP` : ", stats hidden"}`}>
+                  <View style={[s.row, mine && s.myRow]} accessible accessibilityLabel={`${index + 1}. ${name}${mine ? `, ${tr("you")}` : ""}, ${hasStats ? `${entry.weekly_xp} XP` : tr("stats hidden")}`}>
                     <View style={[s.rank, index < 3 && s.topRank]}><Text style={[s.rankText, index < 3 && s.topRankText]}>{index + 1}</Text></View>
                     <View style={s.avatar}>
                       {entry.avatar_url ? <Image source={{ uri: entry.avatar_url }} style={s.avatarImage} /> : <Text style={s.avatarText}>{name[0].toUpperCase()}</Text>}
@@ -133,7 +136,7 @@ export default function Leaderboard() {
                     {hasStats ? (
                       <View style={s.stats}>
                         <View style={s.statLine}><Ionicons name="flash" size={14} color={c.accent} /><Text style={s.xp}>{entry.weekly_xp} XP</Text></View>
-                        {entry.current_streak ? <View style={s.statLine}><Ionicons name="flame" size={14} color="#E8833A" /><Text style={s.streak}>{entry.current_streak} day streak</Text></View> : null}
+                        {entry.current_streak ? <View style={s.statLine}><Ionicons name="flame" size={14} color="#E8833A" /><Text style={s.streak}>{tr("{n} day streak",{n:entry.current_streak})}</Text></View> : null}
                       </View>
                     ) : <Text style={s.hidden}>Stats hidden</Text>}
                   </View>

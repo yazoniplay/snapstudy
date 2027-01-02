@@ -5,7 +5,8 @@ import {router,useLocalSearchParams} from "expo-router";
 import {LocalizedText as Text} from "../components/LocalizedText";
 import {hasPlusFeature,loadPlusEntitlement,NO_PLUS_ENTITLEMENT,type PlusEntitlement,type PlusFeature} from "../lib/plus";
 import {useTheme} from "../lib/theme";
-import {useLanguage} from "../lib/language";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 const DETAILS:Record<string,{feature:PlusFeature;icon:string;title:string;subtitle:string;description:string;benefits:string[];example:string;why:string}> = {
  "ai-coach":{feature:"ai_coach",icon:"chatbubbles",title:"AI Study Coach",subtitle:"A tutor that works with your learning history",description:"The AI Study Coach uses your saved difficult questions and recent study sessions to give explanations that connect to what you are actually learning. Instead of only returning an answer, it helps you understand the idea, break it into smaller steps and test your understanding.",benefits:["Explanations adapted to your recent study topics","Guided help with questions you find difficult","Active-recall questions after explanations","Context from your saved weak topics and study sessions"],example:"You ask why a chemical reaction happens. The coach can connect the explanation to your recent chemistry material, explain the key idea, then ask you a short question to check whether it clicked.",why:"A general chatbot starts from a blank page. The Study Coach can use your SnapStudy learning context, so the session can be more relevant."},
@@ -24,7 +25,7 @@ export default function ProFeature(){
  const unlocked=hasPlusFeature(ent,detail.feature);
  const s=styles(c);
  return <SafeAreaView style={s.safe}><ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
-  <Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={17} color={c.muted}/><Text style={s.backText}>{sv?"Tillbaka":"Back"}</Text></Pressable>
+  <Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={17} color={c.muted}/><Text style={s.backText}>{tr("Back")}</Text></Pressable>
   <View style={s.hero}>
    <View style={s.heroGlow}/><View style={s.heroTop}><View style={s.proPill}><Ionicons name="diamond" size={12} color="#FFFFFF"/><Text style={s.proPillText}>SNAPSTUDY PRO</Text></View><View style={s.heroIcon}><Ionicons name={detail.icon as any} size={29} color="#FFFFFF"/></View></View>
    <View style={s.artStage}>
@@ -32,16 +33,16 @@ export default function ProFeature(){
     <View style={s.artCardFront}><View style={s.artCardIcon}><Ionicons name={detail.icon as any} size={18} color="#167FA6"/></View><View style={s.artTextLine}/><View style={s.artTextLineShort}/><View style={s.artProgress}><View style={s.artProgressFill}/></View><View style={s.artMiniRow}><View style={s.artMiniDot}/><View style={s.artMiniLine}/></View></View>
     <View style={s.floatBadge}><Ionicons name="sparkles" size={13} color="#167FA6"/><Text style={s.floatBadgeText}>AI POWERED</Text></View>
    </View>
-   <Text style={s.heroEyebrow}>{sv?"EN SNAPSTUDY PRO-FUNKTION":"A SNAPSTUDY PRO FEATURE"}</Text>
+   <Text style={s.heroEyebrow}>{tr("A SNAPSTUDY PRO FEATURE")}</Text>
    <Text style={s.title}>{detail.title}</Text><Text style={s.subtitle}>{detail.subtitle}</Text>
   </View>
-  <View style={s.status}><View style={[s.statusDot,{backgroundColor:unlocked?"#36B88A":"#E3A34C"}]}/><Text style={s.statusText}>{loading?(sv?"Kontrollerar åtkomst…":"Checking access…"):unlocked?(sv?"Tillgänglig med ditt Pro-konto":"Available with your Pro access"):(sv?"Ingår i SnapStudy Pro":"Included with SnapStudy Pro")}</Text></View>
-  <View style={s.section}><Text style={s.sectionEyebrow}>{sv?"VAD DEN GÖR":"WHAT THIS FEATURE DOES"}</Text><Text style={s.sectionTitle}>{detail.title}</Text><Text style={s.body}>{detail.description}</Text></View>
-  <View style={s.section}><Text style={s.sectionEyebrow}>{sv?"DET HÄR INGÅR":"WHAT YOU GET"}</Text>{detail.benefits.map((item,i)=><View key={item} style={s.benefit}><View style={s.check}><Ionicons name="checkmark" size={13} color="#FFFFFF"/></View><Text style={s.benefitText}>{item}</Text></View>)}</View>
-  <View style={s.example}><View style={s.exampleHead}><Ionicons name="bulb-outline" size={17} color={c.accent}/><Text style={s.exampleLabel}>{sv?"EXEMPEL":"HOW YOU MIGHT USE IT"}</Text></View><Text style={s.exampleText}>{detail.example}</Text></View>
-  <View style={s.why}><Text style={s.whyTitle}>{sv?"Varför Pro?":"Why Pro?"}</Text><Text style={s.whyText}>{detail.why}</Text></View>
-  {loading?<ActivityIndicator color={c.accent} style={{marginTop:16}}/>:unlocked?<Pressable style={s.primary} onPress={()=>router.back()}><Text style={s.primaryText}>{sv?"Fortsätt":"Continue"}</Text><Ionicons name="arrow-forward" size={17} color="#FFFFFF"/></Pressable>:<Pressable style={s.primary} onPress={()=>router.push({pathname:"/plus",params:{feature:key}})}><Ionicons name="diamond" size={16} color="#FFFFFF"/><Text style={s.primaryText}>{sv?"Se alla Pro-fördelar":"Explore Pro plans and benefits"}</Text><Ionicons name="arrow-forward" size={16} color="#FFFFFF"/></Pressable>}
-  <Text style={s.footnote}>{sv?"Pro-åtkomst verifieras av SnapStudy. En provperiod kan ge tillfällig åtkomst till berättigade funktioner.":"Pro access is checked by SnapStudy. A preview trial may temporarily unlock eligible features; paid-only benefits remain subject to verified billing."}</Text>
+  <View style={s.status}><View style={[s.statusDot,{backgroundColor:unlocked?"#36B88A":"#E3A34C"}]}/><Text style={s.statusText}>{loading?(tr("Checking access…")):unlocked?(tr("Available with your Pro access")):(tr("Included with SnapStudy Pro"))}</Text></View>
+  <View style={s.section}><Text style={s.sectionEyebrow}>{tr("WHAT THIS FEATURE DOES")}</Text><Text style={s.sectionTitle}>{detail.title}</Text><Text style={s.body}>{detail.description}</Text></View>
+  <View style={s.section}><Text style={s.sectionEyebrow}>{tr("WHAT YOU GET")}</Text>{detail.benefits.map((item,i)=><View key={item} style={s.benefit}><View style={s.check}><Ionicons name="checkmark" size={13} color="#FFFFFF"/></View><Text style={s.benefitText}>{item}</Text></View>)}</View>
+  <View style={s.example}><View style={s.exampleHead}><Ionicons name="bulb-outline" size={17} color={c.accent}/><Text style={s.exampleLabel}>{tr("HOW YOU MIGHT USE IT")}</Text></View><Text style={s.exampleText}>{detail.example}</Text></View>
+  <View style={s.why}><Text style={s.whyTitle}>{tr("Why Pro?")}</Text><Text style={s.whyText}>{detail.why}</Text></View>
+  {loading?<ActivityIndicator color={c.accent} style={{marginTop:16}}/>:unlocked?<Pressable style={s.primary} onPress={()=>router.back()}><Text style={s.primaryText}>{tr("Continue")}</Text><Ionicons name="arrow-forward" size={17} color="#FFFFFF"/></Pressable>:<Pressable style={s.primary} onPress={()=>router.push({pathname:"/plus",params:{feature:key}})}><Ionicons name="diamond" size={16} color="#FFFFFF"/><Text style={s.primaryText}>{tr("Explore Pro plans and benefits")}</Text><Ionicons name="arrow-forward" size={16} color="#FFFFFF"/></Pressable>}
+  <Text style={s.footnote}>{tr("Pro access is checked by SnapStudy. A preview trial may temporarily unlock eligible features; paid-only benefits remain subject to verified billing.")}</Text>
  </ScrollView></SafeAreaView>;
 }
 const styles=(c:any)=>StyleSheet.create({

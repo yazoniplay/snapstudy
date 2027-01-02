@@ -1,3 +1,4 @@
+import { tr } from "../lib/i18n/translate";
 import { memo, useEffect, useRef, type ReactNode } from "react";
 import StreakFlame from "./StreakFlame";
 import { Animated, StyleSheet, View } from "react-native";
@@ -36,38 +37,31 @@ type Props = {
 
 type Tool = { icon: IconName; title: string; desc: string; route: string };
 
-const words = {
-  en: {
-    goal: "Today's goal", reached: "Goal reached", left: (n: number) => `${n} ${n === 1 ? "session" : "sessions"} left`,
-    streak: (n: number) => `${n} day streak`, level: "Level", xp: "XP",
-    lastStudied: "Last studied", continueStudying: "Continue studying", sets: (n: number) => `${n} study ${n === 1 ? "set" : "sets"}`,
-    firstTitle: "Create your first study set", firstDesc: "Add notes, text or photos and SnapStudy turns them into flashcards, a summary and a quiz.",
-    addNotes: "Add notes", scan: "Scan notes", scanDesc: "Capture pages with the camera", paste: "Paste text", photos: "Choose photos",
-    tools: "Study tools", practice: "Practice", plan: "Plan", understand: "Understand", recent: "Recent study sets", all: "View all",
-    t: {
-      flashcards: ["Flashcards", "Turn a topic into memory cards"], quiz: ["Quiz generator", "Check what you know"],
-      adaptive: ["Adaptive practice", "Questions that target your gaps"], checker: ["Answer checker", "Get feedback on your answers"],
-      exam: ["Exam prep", "Build a plan for your exam date"], planner: ["Study planner", "Break goals into steps"],
-      revision: ["Smart revision", "A revision plan that adapts"], coach: ["Study coach", "Step-by-step explanations"],
-      explain: ["Explain simply", "Make hard ideas click"], map: ["Knowledge map", "See how concepts connect"],
-    },
-  },
-  sv: {
-    goal: "Dagens mål", reached: "Målet är klart", left: (n: number) => `${n} ${n === 1 ? "pass" : "pass"} kvar`,
-    streak: (n: number) => `${n} dagars streak`, level: "Nivå", xp: "XP",
-    lastStudied: "Senast pluggat", continueStudying: "Fortsätt plugga", sets: (n: number) => `${n} studiepaket`,
-    firstTitle: "Skapa ditt första studiepaket", firstDesc: "Lägg till anteckningar, text eller bilder så gör SnapStudy om dem till flashcards, sammanfattning och quiz.",
-    addNotes: "Lägg till anteckningar", scan: "Skanna anteckningar", scanDesc: "Fota dina sidor med kameran", paste: "Klistra in text", photos: "Välj bilder",
-    tools: "Studieverktyg", practice: "Öva", plan: "Planera", understand: "Förstå", recent: "Senaste studiepaket", all: "Visa alla",
-    t: {
-      flashcards: ["Flashcards", "Gör ett ämne till minneskort"], quiz: ["Quizgenerator", "Testa vad du kan"],
-      adaptive: ["Adaptiv övning", "Frågor som tar dina luckor"], checker: ["Svarskontroll", "Få feedback på dina svar"],
-      exam: ["Provförberedelse", "Plan fram till provdagen"], planner: ["Studieplan", "Dela upp målen i steg"],
-      revision: ["Smart repetition", "En repetitionsplan som anpassas"], coach: ["Studiecoach", "Förklaringar steg för steg"],
-      explain: ["Förklara enkelt", "Gör svåra idéer tydliga"], map: ["Kunskapskarta", "Se hur begrepp hänger ihop"],
-    },
-  },
-} as const;
+const words = () => ({
+  goal: tr("Today's goal"),
+  reached: tr("Goal reached"),
+  left: (n: number) => n === 1 ? tr("1 session left") : tr("{n} sessions left", { n }),
+  streak: (n: number) => tr("{n} day streak", { n }),
+  level: tr("Level"),
+  xp: tr("XP"),
+  lastStudied: tr("Last studied"),
+  continueStudying: tr("Continue studying"),
+  sets: (n: number) => n === 1 ? tr("1 study set") : tr("{n} study sets", { n }),
+  firstTitle: tr("Create your first study set"),
+  firstDesc: tr("Add notes, text or photos and SnapStudy turns them into flashcards, a summary and a quiz."),
+  addNotes: tr("Add notes"),
+  scan: tr("Scan notes"),
+  scanDesc: tr("Capture pages with the camera"),
+  paste: tr("Paste text"),
+  photos: tr("Choose photos"),
+  tools: tr("Study tools"),
+  practice: tr("Practice"),
+  plan: tr("Plan"),
+  understand: tr("Understand"),
+  recent: tr("Recent study sets"),
+  all: tr("View all"),
+  t: {flashcards: [tr("Flashcards"), tr("Turn a topic into memory cards")], quiz: [tr("Quiz generator"), tr("Check what you know")], adaptive: [tr("Adaptive practice"), tr("Questions that target your gaps")], checker: [tr("Answer checker"), tr("Get feedback on your answers")], exam: [tr("Exam prep"), tr("Build a plan for your exam date")], planner: [tr("Study planner"), tr("Break goals into steps")], revision: [tr("Smart revision"), tr("A revision plan that adapts")], coach: [tr("Study coach"), tr("Step-by-step explanations")], explain: [tr("Explain simply"), tr("Make hard ideas click")], map: [tr("Knowledge map"), tr("See how concepts connect")]},
+});
 
 /** Fades and springs a section up. Index staggers the entrance so the page assembles top to bottom once. */
 function Rise({ index, children }: { index: number; children: ReactNode }) {
@@ -99,7 +93,7 @@ function Fill({ amount, color, track, height = 6, delay = 0 }: { amount: number;
 
 function MobileHomeView(p: Props) {
   const { c } = p;
-  const w = p.language === "sv" ? words.sv : words.en;
+  const w = words();
   const latest = p.sessions[0];
   const goal = Math.max(1, Math.min(5, p.dailyGoal));
   const done = Math.min(p.todaySessions, goal);

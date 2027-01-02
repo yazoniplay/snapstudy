@@ -7,6 +7,7 @@ import { evaluateConceptMastery, type ConceptMastery, type MasteryEvidence } fro
 import type { StudyConcept } from "../lib/api";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr, msg } from "../lib/i18n/translate";
 import PlusUpsell from "../components/PlusUpsell";
 
 type MasteryItem = StudyConcept & { result: ConceptMastery };
@@ -65,42 +66,38 @@ export default function MasteryScreen() {
     due: items.filter((item) => item.result.reviewDue).length,
   }), [items]);
 
-  const statusLabel = (status: ConceptMastery["status"]) => {
-    if (sv) return ({ mastered: "Behärskat", strong: "Stark förståelse", familiar: "Bekant", learning: "Under utveckling", unassessed: "Inte bedömt" } as const)[status];
-    return ({ mastered: "Mastered", strong: "Strong", familiar: "Familiar", learning: "Learning", unassessed: "Not assessed" } as const)[status];
-  };
+  const statusLabel = (status: ConceptMastery["status"]) =>
+    tr(({ mastered: msg("Mastered"), strong: msg("Strong"), familiar: msg("Familiar"), learning: msg("Learning"), unassessed: msg("Not assessed") } as const)[status]);
 
   return (
     <SafeAreaView style={s.safe}>
       <ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
-        <Pressable onPress={() => router.back()}><Text style={s.back}>‹ {sv ? "Tillbaka" : "Back"}</Text></Pressable>
+        <Pressable onPress={() => router.back()}><Text style={s.back}>‹ {tr("Back")}</Text></Pressable>
         <Text style={s.eyebrow}>SNAPSTUDY · KNOWLEDGE</Text>
-        <Text style={s.title}>{sv ? "Din kunskapskarta" : "Your mastery map"}</Text>
+        <Text style={s.title}>{tr("Your mastery map")}</Text>
         <Text style={s.subtitle}>
-          {sv
-            ? "Förståelse bedöms genom flera sätt att använda kunskap – inte ett enskilt provsvar."
-            : "Understanding is built from different ways of using knowledge—not one quiz answer."}
+          {tr("Understanding is built from different ways of using knowledge—not one quiz answer.")}
         </Text>
 
         <View style={s.summary}>
-          <View style={s.stat}><Text style={s.statNumber}>{summary.mastered}</Text><Text style={s.statLabel}>{sv ? "Behärskade" : "Mastered"}</Text></View>
-          <View style={s.stat}><Text style={s.statNumber}>{summary.total}</Text><Text style={s.statLabel}>{sv ? "Begrepp" : "Concepts"}</Text></View>
-          <View style={s.stat}><Text style={s.statNumber}>{summary.due}</Text><Text style={s.statLabel}>{sv ? "Att fräscha upp" : "Refresh due"}</Text></View>
+          <View style={s.stat}><Text style={s.statNumber}>{summary.mastered}</Text><Text style={s.statLabel}>{tr("Mastered")}</Text></View>
+          <View style={s.stat}><Text style={s.statNumber}>{summary.total}</Text><Text style={s.statLabel}>{tr("Concepts")}</Text></View>
+          <View style={s.stat}><Text style={s.statNumber}>{summary.due}</Text><Text style={s.statLabel}>{tr("Refresh due")}</Text></View>
         </View>
 
         {loading ? (
-          <View style={s.loading}><ActivityIndicator color={c.accent} /><Text style={s.muted}>{sv ? "Bygger din kunskapskarta…" : "Building your mastery map…"}</Text></View>
+          <View style={s.loading}><ActivityIndicator color={c.accent} /><Text style={s.muted}>{tr("Building your mastery map…")}</Text></View>
         ) : error ? (
-          <View style={s.empty}><Text style={s.cardTitle}>{sv ? "Kunde inte läsa in kunskapskartan" : "Couldn't load your mastery map"}</Text><Text style={s.muted}>{error}</Text></View>
+          <View style={s.empty}><Text style={s.cardTitle}>{tr("Couldn't load your mastery map")}</Text><Text style={s.muted}>{error}</Text></View>
         ) : items.length === 0 ? (
           <View style={s.empty}>
-            <Text style={s.cardTitle}>{sv ? "Din kunskapskarta börjar här" : "Your mastery map starts here"}</Text>
-            <Text style={s.muted}>{sv ? "Skapa ett studiepaket från dina anteckningar. SnapStudy delar upp materialet i begrepp som du kan förstå, tillämpa och behärska över tid." : "Create a study set from your notes. SnapStudy will break it into concepts you can understand, apply and master over time."}</Text>
-            <Pressable style={s.primary} onPress={() => router.replace("/")}><Text style={s.primaryText}>{sv ? "Skapa studiepaket" : "Create a study set"}</Text></Pressable>
+            <Text style={s.cardTitle}>{tr("Your mastery map starts here")}</Text>
+            <Text style={s.muted}>{tr("Create a study set from your notes. SnapStudy will break it into concepts you can understand, apply and master over time.")}</Text>
+            <Pressable style={s.primary} onPress={() => router.replace("/")}><Text style={s.primaryText}>{tr("Create a study set")}</Text></Pressable>
           </View>
         ) : (
           <View style={s.list}>
-            <Text style={s.sectionTitle}>{sv ? "Begrepp från dina studier" : "Concepts from your studies"}</Text>
+            <Text style={s.sectionTitle}>{tr("Concepts from your studies")}</Text>
             {items.map((item) => (
               <View key={item.id} style={s.card}>
                 <View style={s.cardTop}>
@@ -113,26 +110,18 @@ export default function MasteryScreen() {
                   </View>
                 </View>
                 <View style={s.meta}>
-                  <Text style={s.metaText}>{item.result.demonstratedCount} {sv ? "oberoende bevis" : "unassisted demonstrations"}</Text>
-                  <Text style={s.metaText}>{item.result.skillCoverage.length}/4 {sv ? "förmågor" : "skills"}</Text>
-                  <Text style={s.metaText}>{item.result.studyDayCount} {sv ? "dagar" : "days"}</Text>
+                  <Text style={s.metaText}>{item.result.demonstratedCount} {tr("unassisted demonstrations")}</Text>
+                  <Text style={s.metaText}>{item.result.skillCoverage.length}/4 {tr("skills")}</Text>
+                  <Text style={s.metaText}>{item.result.studyDayCount} {tr("days")}</Text>
                 </View>
                 <View style={s.guidance}>
-                  <Text style={s.guidanceTitle}>{sv ? "Nästa steg" : "What builds mastery next"}</Text>
-                  {item.result.guidance.map((line, index) => <Text key={index} style={s.guidanceText}>• {sv ? ({
-                    "Show the concept correctly in more than one activity.": "Visa att du kan begreppet i fler än en aktivitet.",
-                    "Demonstrate it through at least three different skills.": "Visa det genom minst tre olika förmågor.",
-                    "Apply the idea to a new example or situation.": "Tillämpa idén på ett nytt exempel eller en ny situation.",
-                    "Recall it from memory or explain it in your own words.": "Återkalla det ur minnet eller förklara med egna ord.",
-                    "Show it again in a separate study session.": "Visa det igen under ett separat studietillfälle.",
-                    "Return on another day to check that it has stuck.": "Återkom en annan dag för att kontrollera att kunskapen sitter.",
-                    "The concept has broad evidence across skills, sessions, and days.": "Begreppet har bred evidens över flera förmågor, pass och dagar."
-                  } as Record<string, string>)[line] || line : line}</Text>)}
+                  <Text style={s.guidanceTitle}>{tr("What builds mastery next")}</Text>
+                  {item.result.guidance.map((line, index) => <Text key={index} style={s.guidanceText}>• {tr(line)}</Text>)}
                 </View>
                 {item.result.reviewIntervalDays !== null ? <Text style={s.note}>{item.result.reviewDue
-                  ? (sv ? "Repetition rekommenderas nu." : "A refresher is due now.")
-                  : (sv ? "Nästa repetition om cirka " : "Next refresher in about ") + item.result.reviewIntervalDays + (sv ? " dagar efter senaste visade kunskap." : " days after your last demonstrated recall.")}</Text> : null}
-                {item.result.possibleMisconception ? <Text style={s.note}>{sv ? "Vi har upptäckt ett möjligt missförstånd. En förklarande fråga kan hjälpa till att reda ut det." : "There may be a misconception here. An explanation question can help clarify it."}</Text> : null}
+                  ? (tr("A refresher is due now."))
+                  : tr("Next refresher in about {count} days after your last demonstrated recall.", { count: item.result.reviewIntervalDays })}</Text> : null}
+                {item.result.possibleMisconception ? <Text style={s.note}>{tr("There may be a misconception here. An explanation question can help clarify it.")}</Text> : null}
               </View>
             ))}
           </View>

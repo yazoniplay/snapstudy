@@ -3,6 +3,7 @@ import { Animated, Pressable, StyleSheet, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import { useTheme } from "../lib/theme";
 import Mascot from "./Mascot";
 import { subscribeStreakMilestones, type StreakMilestoneNotice } from "../lib/gamification";
@@ -81,17 +82,14 @@ export default function StreakMilestoneSplash() {
 
   if (!notice) return null;
   const styles = makeStyles(c);
-  const title = sv ? "STREAK-MILSTOLPE!" : ar ? "إنجاز سلسلة الدراسة!" : "STREAK MILESTONE!";
-  const subtitle = sv
-    ? "Du bygger något riktigt bra. Fortsätt så."
-    : ar ? "أنت تبني عادة رائعة. استمر!" : "You're building something great. Keep it going.";
-  const dayLabel = sv ? (notice.days === 1 ? "DAG I RAD" : "DAGAR I RAD")
-    : ar ? "أيام متتالية" : (notice.days === 1 ? "DAY STREAK" : "DAY STREAK");
-  const buttonLabel = sv ? "FORTSÄTT" : ar ? "متابعة" : "LET'S GO";
+  const title = tr("STREAK MILESTONE!");
+  const subtitle = tr("You're building something great. Keep it going.");
+  const dayLabel = tr("DAY STREAK");
+  const buttonLabel = tr("LET'S GO");
 
   return (
     <Animated.View pointerEvents="auto" style={[styles.host, { opacity: motion }]}>
-      <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel={sv ? "Stäng firandet" : "Dismiss celebration"} />
+      <Pressable style={StyleSheet.absoluteFill} onPress={dismiss} accessibilityLabel={tr("Dismiss celebration")} />
       <View style={styles.particleField} pointerEvents="none">
         {PARTICLES.map((particle, index) => (
           <Animated.View key={index} style={[styles.particle, {

@@ -4,6 +4,7 @@ import { router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { supabase } from "../lib/supabase";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import { useTheme } from "../lib/theme";
 import { LocalizedText as Text } from "./LocalizedText";
 import Mascot from "./Mascot";
@@ -45,9 +46,9 @@ export default function DailyAIUsage() {
   const resetLabel = Number.isNaN(reset.getTime()) ? "00:00 UTC" : reset.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";
   return <>
     <Pressable onPress={() => usage.plan==="free" && remaining===0 ? setUpgradeOpen(true) : router.push("/plus")} style={[styles.wrap,{borderColor:c.border,backgroundColor:c.surfaceAlt}]}>
-      <View style={styles.top}><View style={[styles.icon,{backgroundColor:c.accentSoft}]}><Ionicons name="sparkles" size={14} color={c.accent}/></View><View style={{flex:1}}><Text style={[styles.label,{color:c.muted}]}>{sv?"DAGLIGA AI-KREDITER":ar?"رصيد الذكاء الاصطناعي اليومي":"DAILY AI CREDITS"}</Text><Text style={[styles.value,{color:c.text}]}>{remaining} / {usage.creditsLimit} {sv?"kvar idag":ar?"متبقية اليوم":"remaining today"}</Text></View><Ionicons name="chevron-forward" size={15} color={c.subtle}/></View>
+      <View style={styles.top}><View style={[styles.icon,{backgroundColor:c.accentSoft}]}><Ionicons name="sparkles" size={14} color={c.accent}/></View><View style={{flex:1}}><Text style={[styles.label,{color:c.muted}]}>{tr("DAILY AI CREDITS")}</Text><Text style={[styles.value,{color:c.text}]}>{remaining} / {usage.creditsLimit} {tr("remaining today")}</Text></View><Ionicons name="chevron-forward" size={15} color={c.subtle}/></View>
       <View style={[styles.track,{backgroundColor:c.border}]}><View style={[styles.fill,{backgroundColor:remaining===0?c.danger:c.accent,width:(Math.min(100,usage.creditsUsed/Math.max(1,usage.creditsLimit)*100)+"%") as any}]}/></View>
-      <Text style={[styles.reset,{color:c.subtle}]}>{sv?"Återställs":"Resets"} {resetLabel}</Text>
+      <Text style={[styles.reset,{color:c.subtle}]}>{tr("Resets")} {resetLabel}</Text>
     </Pressable>
     <Modal visible={upgradeOpen} transparent animationType="fade" onRequestClose={()=>setUpgradeOpen(false)}>
       <View style={styles.overlay}>
@@ -56,11 +57,11 @@ export default function DailyAIUsage() {
           <Pressable onPress={()=>setUpgradeOpen(false)} style={styles.close}><Ionicons name="close" size={19} color={c.muted}/></Pressable>
           <View style={styles.mascotStage}><Mascot pose="sad" size={116}/></View>
           <Text style={[styles.modalEyebrow,{color:c.accent}]}>SNAPSTUDY PLUS</Text>
-          <Text style={[styles.modalTitle,{color:c.text}]}>{sv?"Dina AI-krediter är slut":ar?"انتهى رصيد الذكاء الاصطناعي":"You're out of AI credits"}</Text>
-          <Text style={[styles.modalBody,{color:c.muted}]}>{sv?"Du har använt dagens fem gratis AI-krediter. De återställs vid midnatt UTC. Uppgradera för högre dagliga gränser.":ar?"لقد استخدمت رصيدك المجاني اليومي. يتجدد عند منتصف الليل UTC. قم بالترقية للحصول على حدود يومية أعلى.":"You've used today's five free AI credits. They reset at midnight UTC. Upgrade for a much higher daily allowance."}</Text>
-          <View style={[styles.creditLine,{backgroundColor:c.surfaceAlt,borderColor:c.border}]}><Text style={[styles.creditLabel,{color:c.muted}]}>{sv?"Nästa återställning":"Next reset"}</Text><Text style={[styles.creditValue,{color:c.text}]}>{resetLabel}</Text></View>
-          <Pressable style={[styles.primary,{backgroundColor:c.accent}]} onPress={()=>{setUpgradeOpen(false);router.push("/plus");}}><Text style={[styles.primaryText,{color:c.onAccent}]}>{sv?"Uppgradera till SnapStudy Plus":ar?"الترقية إلى SnapStudy Plus":"Upgrade to SnapStudy Plus"}</Text><Ionicons name="arrow-forward" size={17} color={c.onAccent}/></Pressable>
-          <Pressable style={styles.secondary} onPress={()=>setUpgradeOpen(false)}><Text style={[styles.secondaryText,{color:c.muted}]}>{sv?"Inte nu":ar?"ليس الآن":"Not now"}</Text></Pressable>
+          <Text style={[styles.modalTitle,{color:c.text}]}>{tr("You're out of AI credits")}</Text>
+          <Text style={[styles.modalBody,{color:c.muted}]}>{tr("You've used today's five free AI credits. They reset at midnight UTC. Upgrade for a much higher daily allowance.")}</Text>
+          <View style={[styles.creditLine,{backgroundColor:c.surfaceAlt,borderColor:c.border}]}><Text style={[styles.creditLabel,{color:c.muted}]}>{tr("Next reset")}</Text><Text style={[styles.creditValue,{color:c.text}]}>{resetLabel}</Text></View>
+          <Pressable style={[styles.primary,{backgroundColor:c.accent}]} onPress={()=>{setUpgradeOpen(false);router.push("/plus");}}><Text style={[styles.primaryText,{color:c.onAccent}]}>{tr("Upgrade to SnapStudy Plus")}</Text><Ionicons name="arrow-forward" size={17} color={c.onAccent}/></Pressable>
+          <Pressable style={styles.secondary} onPress={()=>setUpgradeOpen(false)}><Text style={[styles.secondaryText,{color:c.muted}]}>{tr("Not now")}</Text></Pressable>
         </Animated.View>
       </View>
     </Modal>

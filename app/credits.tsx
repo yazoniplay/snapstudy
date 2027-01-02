@@ -5,6 +5,7 @@ import { router } from "expo-router";
 import SnapStudyMark from "../components/SnapStudyMark";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 export default function Credits() {
   const { colors: c } = useTheme();
@@ -13,27 +14,27 @@ export default function Credits() {
   const sv = language === "sv";
   const ar = language === "ar";
   const copy = {
-    title: sv ? "Om SnapStudy" : ar ? "حول SnapStudy" : "About SnapStudy",
-    subtitle: sv ? "En studieprodukt från OpenMinde AI." : ar ? "منتج تعليمي من OpenMinde AI." : "An AI-powered learning product from OpenMinde AI.",
-    introTitle: sv ? "Built for better learning." : ar ? "مصمم لتعلّم أفضل." : "Built for better learning.",
-    intro: sv ? "SnapStudy kombinerar AI med beprövade studiemetoder för att hjälpa elever att förstå, öva och komma ihåg mer." : ar ? "يجمع SnapStudy بين الذكاء الاصطناعي وأساليب الدراسة لمساعدة الطلاب على الفهم والتدرب والتذكر." : "SnapStudy combines AI with practical study methods to help students understand, practise and remember more.",
-    product: sv ? "PRODUKT OCH DESIGN" : ar ? "المنتج والتصميم" : "PRODUCT & DESIGN",
-    productBody: sv ? "SnapStudy är OpenMinde AI:s studieplattform för anteckningar, aktiv repetition, AI-handledning och studieplanering." : ar ? "SnapStudy هي منصة الدراسة من OpenMinde AI للملاحظات والمراجعة النشطة والتوجيه بالذكاء الاصطناعي والتخطيط." : "SnapStudy is OpenMinde AI’s study platform for notes, active recall, AI tutoring and study planning.",
-    learning: sv ? "LÄRANDE OCH INNEHÅLL" : ar ? "التعلّم والمحتوى" : "LEARNING & CONTENT",
-    learningBody: sv ? "Studieverktygen skapas utifrån anteckningarna du väljer. Jämför alltid viktiga fakta med ditt kursmaterial." : ar ? "تُعدّ أدوات الدراسة من الملاحظات التي تختارها. قارن دائمًا المعلومات المهمة بموادك الدراسية." : "Study tools are prepared from the notes you choose. Always compare important facts with your class materials.",
-    sponsored: sv ? "SPONSRAT INNEHÅLL" : ar ? "المحتوى المدعوم" : "SPONSORED CONTENT",
-    sponsoredBody: sv ? "Sponsrat innehåll märks tydligt och hålls separat från dina studiefrågor och svar." : ar ? "يُوضَع المحتوى المدعوم بعلامة واضحة ويظل منفصلًا عن أسئلة الدراسة وإجاباتها." : "Sponsored content is clearly labeled and kept separate from your study questions and answers.",
-    thanks: sv ? "TACK" : ar ? "شكرًا" : "ACKNOWLEDGEMENTS",
-    thanksBody: sv ? "Till elever, lärare och kreatörer som delar idéer och hjälper till att göra digitalt lärande mer användbart." : ar ? "إلى الطلاب والمعلمين والمبدعين الذين يشاركون الأفكار ويساعدون في جعل التعلّم الرقمي أكثر فائدة." : "To students, teachers, and creators who share ideas and help make digital learning more useful.",
-    technology: sv ? "TEKNIK OCH ÖPPEN KÄLLKOD" : ar ? "التقنيات والمصدر المفتوح" : "TECHNOLOGY & OPEN SOURCE",
-    technologyBody: sv ? "Byggt med Expo, React Native, Expo Router, Supabase och Ionicons. Tack till teamen och bidragsgivarna bakom dessa verktyg." : ar ? "تم بناء التطبيق باستخدام Expo وReact Native وExpo Router وSupabase وIonicons. شكرًا للفرق والمساهمين في هذه الأدوات." : "Built with Expo, React Native, Expo Router, Supabase, and Ionicons. Thanks to the teams and open-source contributors behind these tools.",
-    ai: sv ? "AI-STÖD" : ar ? "خدمات الذكاء الاصطناعي" : "AI SERVICES",
-    aiBody: sv ? "SnapStudy AI och AI-funktionerna anropas via Supabase Edge Functions och använder de modellleverantörer som projektet har konfigurerat." : ar ? "تُستدعى SnapStudy AI وميزات الذكاء الاصطناعي عبر Supabase Edge Functions وتستخدم مزوّدي النماذج المُعدّين للمشروع." : "SnapStudy AI and study AI features are called through Supabase Edge Functions and use the model providers configured for the project.",
-    creator: sv ? "GRUNDARE OCH SKAPARE" : ar ? "المؤسس والمبتكر" : "FOUNDER & CREATOR",
-    creatorRole: sv ? "Oberoende utvecklare · Sverige" : ar ? "مطوّر مستقل · السويد" : "Independent developer · Sweden",
-    creatorBody: sv ? "OpenMinde AI grundades för att bygga användbara AI-produkter med tydlig design och verkligt värde. SnapStudy är den första produkten." : ar ? "تأسست OpenMinde AI لبناء منتجات ذكاء اصطناعي مفيدة بتصميم واضح وقيمة حقيقية. SnapStudy هو المنتج الأول." : "OpenMinde AI is being built around useful AI products, clear design and real-world value. SnapStudy is its first product.",
-    work: sv ? "Fler projekt" : ar ? "المزيد من المشاريع" : "Explore more work",
-    back: sv ? "Tillbaka" : ar ? "رجوع" : "Back",
+    title: tr("About SnapStudy"),
+    subtitle: tr("An AI-powered learning product from OpenMinde AI."),
+    introTitle: tr("Built for better learning."),
+    intro: tr("SnapStudy combines AI with practical study methods to help students understand, practise and remember more."),
+    product: tr("PRODUCT & DESIGN"),
+    productBody: tr("SnapStudy is OpenMinde AI’s study platform for notes, active recall, AI tutoring and study planning."),
+    learning: tr("LEARNING & CONTENT"),
+    learningBody: tr("Study tools are prepared from the notes you choose. Always compare important facts with your class materials."),
+    sponsored: tr("SPONSORED CONTENT"),
+    sponsoredBody: tr("Sponsored content is clearly labeled and kept separate from your study questions and answers."),
+    thanks: tr("ACKNOWLEDGEMENTS"),
+    thanksBody: tr("To students, teachers, and creators who share ideas and help make digital learning more useful."),
+    technology: tr("TECHNOLOGY & OPEN SOURCE"),
+    technologyBody: tr("Built with Expo, React Native, Expo Router, Supabase, and Ionicons. Thanks to the teams and open-source contributors behind these tools."),
+    ai: tr("AI SERVICES"),
+    aiBody: tr("SnapStudy AI and study AI features are called through Supabase Edge Functions and use the model providers configured for the project."),
+    creator: tr("FOUNDER & CREATOR"),
+    creatorRole: tr("Independent developer · Sweden"),
+    creatorBody: tr("OpenMinde AI is being built around useful AI products, clear design and real-world value. SnapStudy is its first product."),
+    work: tr("Explore more work"),
+    back: tr("Back"),
   };
   const sections = [
     { icon: "color-palette-outline" as const, title: copy.product, body: copy.productBody, tint: "#20BFC0" },
@@ -63,7 +64,7 @@ export default function Credits() {
           <Text style={s.introTitle}>{copy.introTitle}</Text>
           <Text style={s.body}>{copy.intro}</Text>
         </View>
-        <Text style={s.sectionLabel}>{sv ? "CREDITS" : ar ? "الشكر والتقدير" : "CREDITS"}</Text>
+        <Text style={s.sectionLabel}>{tr("CREDITS")}</Text>
         {sections.map(item => (
           <View key={item.title} style={s.creditCard}>
             <View style={[s.iconBox, { backgroundColor: item.tint + "20" }]}>
@@ -89,16 +90,16 @@ export default function Credits() {
           <View style={s.divider} />
           <Pressable style={s.linkRow} onPress={() => Linking.openURL("https://github.com/yazoniplay").catch(() => {})}>
             <View style={s.linkIcon}><Ionicons name="logo-github" size={19} color={c.text} /></View>
-            <View style={{ flex: 1 }}><Text style={s.linkTitle}>GitHub</Text><Text style={s.linkSub}>{sv ? "Projekt och kod" : ar ? "المشاريع والشفرة" : "Projects and code"}</Text></View>
+            <View style={{ flex: 1 }}><Text style={s.linkTitle}>GitHub</Text><Text style={s.linkSub}>{tr("Projects and code")}</Text></View>
             <Ionicons name="arrow-up-right-box" size={18} color={c.muted} />
           </Pressable>
           <Pressable style={s.linkRow} onPress={() => Linking.openURL("https://www.youtube.com/@yazoniiimc").catch(() => {})}>
             <View style={s.linkIcon}><Ionicons name="logo-youtube" size={19} color="#F06464" /></View>
-            <View style={{ flex: 1 }}><Text style={s.linkTitle}>YouTube</Text><Text style={s.linkSub}>{sv ? "Videor och projekt" : ar ? "الفيديوهات والمشاريع" : "Videos and projects"}</Text></View>
+            <View style={{ flex: 1 }}><Text style={s.linkTitle}>YouTube</Text><Text style={s.linkSub}>{tr("Videos and projects")}</Text></View>
             <Ionicons name="arrow-up-right-box" size={18} color={c.muted} />
           </Pressable>
         </View>
-        <Text style={s.footer}>OPENMINDE AI  ·  {sv ? "INTELLIGENCE FOR LEARNING" : ar ? "ذكاء من أجل التعلّم" : "INTELLIGENCE FOR LEARNING"}</Text>
+        <Text style={s.footer}>OPENMINDE AI  ·  {tr("INTELLIGENCE FOR LEARNING")}</Text>
       </ScrollView>
     </SafeAreaView>
   );

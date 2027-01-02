@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, StyleSheet, View } from "react-native";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import { useTheme } from "../lib/theme";
 import Mascot from "./Mascot";
 import { subscribeXPRewards, type XPRewardNotice } from "../lib/gamification";
@@ -47,14 +48,14 @@ export default function XPRewardSplash() {
         <View style={styles.copy}>
           {levelUp ? (
             <>
-              <Text style={styles.eyebrow}>{sv ? "NY NIVÅ UPPLÅST!" : "LEVEL UP UNLOCKED!"}</Text>
-              <Text style={styles.level}>{sv ? "Nivå" : "Level"} {notice.level}</Text>
+              <Text style={styles.eyebrow}>{tr("LEVEL UP UNLOCKED!")}</Text>
+              <Text style={styles.level}>{tr("Level")} {notice.level}</Text>
               <Text style={styles.levelXp}>+{notice.xp} XP</Text>
-              <Text style={styles.sub}>{sv ? "Du klättrar uppåt. Fortsätt så!" : "You're moving up. Keep it going!"}</Text>
+              <Text style={styles.sub}>{tr("You're moving up. Keep it going!")}</Text>
             </>
           ) : (
             <>
-              <Text style={styles.eyebrow}>{sv ? "XP INTJÄNAT" : "XP EARNED"}</Text>
+              <Text style={styles.eyebrow}>{tr("XP EARNED")}</Text>
               <Text style={styles.amount}>+{notice.xp} XP</Text>
               <Text style={styles.sub} numberOfLines={1}>{notice.title}</Text>
             </>

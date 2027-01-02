@@ -6,6 +6,8 @@ import { BannerAd, BannerAdSize, TestIds } from "react-native-google-mobile-ads"
 import { supabase } from "../lib/supabase";
 import { useFocusEffect } from "expo-router";
 import { hasPlusFeature, loadPlusEntitlement } from "../lib/plus";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 type SponsoredAd = {
   id: string;
@@ -17,6 +19,7 @@ type SponsoredAd = {
 };
 
 export default function AdBanner() {
+  useLanguage(); // redraw when the language changes
   const [ad, setAd] = useState<SponsoredAd | null>(null);
   const [adFree, setAdFree] = useState(false);
 
@@ -64,7 +67,7 @@ export default function AdBanner() {
     return (
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`Sponsored ad: ${ad.advertiser_name}. ${ad.headline}`}
+        accessibilityLabel={tr("Sponsored ad: {advertiser}. {headline}", { advertiser: ad.advertiser_name, headline: ad.headline })}
         onPress={() => { void Linking.openURL(ad.target_url).catch(() => {}); }}
         style={{
           marginVertical: 12,

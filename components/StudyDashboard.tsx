@@ -7,6 +7,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { locale, tr } from "../lib/i18n/translate";
 import GlassSurface from "./GlassSurface";
 
 type Session = { id: string; topic?: string; createdAt: number };
@@ -34,17 +35,17 @@ export default function StudyDashboard() {
   const todayCount = sessions.filter(item => new Date(item.createdAt).toDateString() === today).length;
   const days = Array.from({ length: 7 }, (_, i) => {
     const date = new Date(); date.setHours(0,0,0,0); date.setDate(date.getDate()-6+i);
-    return { key: date.toISOString(), label: date.toLocaleDateString(language==="sv"?"sv-SE":language==="ar"?"ar":"en-US",{weekday:"short"}).slice(0,2), count:sessions.filter(item=>new Date(item.createdAt).toDateString()===date.toDateString()).length, today:date.toDateString()===today };
+    return { key: date.toISOString(), label: date.toLocaleDateString(locale(),{weekday:"short"}).slice(0,2), count:sessions.filter(item=>new Date(item.createdAt).toDateString()===date.toDateString()).length, today:date.toDateString()===today };
   });
   const max = Math.max(1,...days.map(d=>d.count));
   const sv=language==="sv", ar=language==="ar";
   return <GlassSurface style={s.card} intensity={24} radius={22}>
     <View style={s.header}>
-      <View style={{flex:1}}><Text style={s.kicker}>{sv?"DEN HÄR VECKAN":ar?"هذا الأسبوع":"YOUR WEEK"}</Text><Text style={s.title}>{sv?"Dina studiepass":ar?"جلسات الدراسة":"Study activity"}</Text></View>
-      <View style={s.streak}><StreakFlame size={20} lit={streak > 0} compact /><Text style={s.streakNumber}>{streak}</Text><Text style={s.streakText}>{sv?"dagar":ar?"أيام":"day streak"}</Text></View>
+      <View style={{flex:1}}><Text style={s.kicker}>{tr("YOUR WEEK")}</Text><Text style={s.title}>{tr("Study activity")}</Text></View>
+      <View style={s.streak}><StreakFlame size={20} lit={streak > 0} compact /><Text style={s.streakNumber}>{streak}</Text><Text style={s.streakText}>{tr("day streak")}</Text></View>
     </View>
     <View style={s.chart}>{days.map(day=><View key={day.key} style={s.barCol}><View style={s.barTrack}><View style={[s.bar,{height:Math.max(day.count?12:4,day.count/max*62),backgroundColor:day.today?c.accent:day.count?c.accent+"99":c.border}]} /></View><Text style={[s.dayLabel,day.today&&s.dayToday]}>{day.label}</Text></View>)}</View>
-    <View style={s.footer}><View><Text style={s.goalCount}>{todayCount}<Text style={s.goalSlash}> / {goal}</Text></Text><Text style={s.goalCaption}>{sv?"pass idag":ar?"جلسات اليوم":"sessions today"}</Text></View><View style={s.goalRight}><View style={s.goalTrack}><View style={[s.goalFill,{width:percentWidth(Math.min(100,todayCount/goal*100))}]}/></View><Text style={s.goalHint}>{todayCount>=goal?(sv?"Dagens mål klart!":ar?"تم إنجاز هدف اليوم!":"Daily goal reached!"):((goal-todayCount)+" "+(sv?"kvar till målet":ar?"متبقي لتحقيق الهدف":"to your daily goal"))}</Text></View></View>
+    <View style={s.footer}><View><Text style={s.goalCount}>{todayCount}<Text style={s.goalSlash}> / {goal}</Text></Text><Text style={s.goalCaption}>{tr("sessions today")}</Text></View><View style={s.goalRight}><View style={s.goalTrack}><View style={[s.goalFill,{width:percentWidth(Math.min(100,todayCount/goal*100))}]}/></View><Text style={s.goalHint}>{todayCount>=goal?(tr("Daily goal reached!")):((goal-todayCount)+" "+(tr("to your daily goal")))}</Text></View></View>
   </GlassSurface>;
 }
 const percentWidth = (value: number): `${number}%` => `${value}%` as `${number}%`;

@@ -8,6 +8,7 @@ import { router, usePathname } from "expo-router";
 import { springTo, useReducedMotion } from "../lib/motion";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import GlassSurface from "./GlassSurface";
 export default function BottomNav({ safeBottom = 0 }: { safeBottom?: number }){
  const { colors:c } = useTheme(); const {width}=useWindowDimensions(); const compact=width<820; const s=makeStyles(c,compact,safeBottom); const {t,language}=useLanguage(); const sv=language==="sv";
@@ -19,7 +20,7 @@ export default function BottomNav({ safeBottom = 0 }: { safeBottom?: number }){
  const items=compact?mobileItems:fullItems;
  const isActive=(href:string)=>path===href||(href==="/study-hub"&&studyRoutes.includes(path))||(href==="/ai"&&path==="/ai")||(href==="/friends"&&friendsRoutes.includes(path))||(href==="/account"&&(path==="/plus"||path==="/credits"));
  const activeIndex=items.findIndex(([href])=>isActive(href));
- const labelFor=(labelKey:string)=>labelKey==="AI"?"AI":labelKey==="progress"?(sv?"Framsteg":"Progress"):labelKey==="library"?(sv?"Bibliotek":"Library"):labelKey==="account"?(sv?"Konto":"Account"):t(labelKey as "home"|"studyHub"|"history"|"friends"|"ranks");
+ const labelFor=(labelKey:string)=>labelKey==="AI"?"AI":labelKey==="progress"?(tr("Progress")):labelKey==="library"?(tr("Library")):labelKey==="account"?(tr("Account")):t(labelKey as "home"|"studyHub"|"history"|"friends"|"ranks");
  const [rowWidth,setRowWidth]=useState(0);
  const reduced=useReducedMotion();
  const slot=rowWidth/items.length;

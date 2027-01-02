@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
-import type { AppLanguage } from "./language";
+import { tr, type AppLanguage } from "./i18n/translate";
 import { syncPushToken } from "./push";
 import { supabase } from "./supabase";
 import { getStreak, loadGamification, localDate, subscribeXPRewards, type GamificationState } from "./gamification";
@@ -18,24 +18,6 @@ export type Reminder = { id: string; date: Date; title: string; body: string };
 /** Notifications only exist in the installed app. The web build has none. */
 export const remindersSupported = () => Platform.OS === "ios" || Platform.OS === "android";
 
-const COPY = {
-  en: {
-    atRisk: (n: number) => [`Keep your ${n}-day streak`, "One flashcard or quiz before midnight keeps it going."],
-    start: ["Time to study", "A few minutes today starts a new streak."],
-  },
-  sv: {
-    atRisk: (n: number) => [`Behåll din streak på ${n} ${n === 1 ? "dag" : "dagar"}`, "Ett kort eller quiz före midnatt räcker."],
-    start: ["Dags att plugga", "Några minuter idag startar en ny streak."],
-  },
-  ar: {
-    atRisk: (n: number) => [`حافظ على سلسلتك (${n})`, "بطاقة أو اختبار واحد قبل منتصف الليل يكفي."],
-    start: ["حان وقت الدراسة", "بضع دقائق اليوم تبدأ سلسلة جديدة."],
-  },
-  tr: {
-    atRisk: (n: number) => [`${n} günlük serini koru`, "Gece yarısından önce bir kart ya da quiz yeter."],
-    start: ["Ders zamanı", "Bugün birkaç dakika yeni bir seri başlatır."],
-  },
-} as const;
 
 /**
  * One reminder per evening for the next week. Today's is skipped once the student has studied.
@@ -43,12 +25,13 @@ const COPY = {
  */
 export function planReminders(state: GamificationState, now = new Date(), language: AppLanguage = "en"): Reminder[] {
   const streak = getStreak(state);
-  const copy = language in COPY ? COPY[language as keyof typeof COPY] : COPY.en;
+  const atRisk = (n: number) => [tr("Keep your {n}-day streak", { n }, language), tr("One flashcard or quiz before midnight keeps it going.", undefined, language)];
+  const start = [tr("Time to study", undefined, language), tr("A few minutes today starts a new streak.", undefined, language)];
   const reminders: Reminder[] = [];
   for (let offset = 0; offset < DAYS_AHEAD; offset++) {
     const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, REMINDER_HOUR, 0, 0, 0);
     if (date <= now || (offset === 0 && streak.activeToday)) continue;
-    const [title, body] = reminders.length === 0 && streak.current > 0 ? copy.atRisk(streak.current) : copy.start;
+    const [title, body] = reminders.length === 0 && streak.current > 0 ? atRisk(streak.current) : start;
     reminders.push({ id: PREFIX + localDate(date), date, title, body });
   }
   return reminders;
@@ -76,7 +59,7 @@ export function syncReminders(language: AppLanguage = "en") {
     void syncPushToken(on, language);
     if (!on) return;
     if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync(CHANNEL, { name: "Streak reminders", importance: Notifications.AndroidImportance.DEFAULT });
+      await Notifications.setNotificationChannelAsync(CHANNEL, { name: tr("Streak reminders", undefined, language), importance: Notifications.AndroidImportance.DEFAULT });
     }
     for (const reminder of planReminders(await loadGamification(), new Date(), language)) {
       await Notifications.scheduleNotificationAsync({

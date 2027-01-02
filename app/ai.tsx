@@ -14,6 +14,7 @@ import { saveAIStudyActivity } from "../lib/ai-study-activities";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 type Message = { id: string; role: "user" | "assistant"; content: string; createdAt: number; imageBase64?: string; imageMimeType?: string; imageUri?: string; imagePath?: string; imageUrl?: string };
 type ImageAttachment = { base64: string; mimeType: string; uri: string; name?: string };
@@ -41,7 +42,7 @@ export default function SnapStudyAI() {
   const [busy, setBusy] = useState(false);
   const [progressIndex,setProgressIndex]=useState(0);
   const [retryText,setRetryText]=useState("");
-  const progressSteps=sv?["Läser ditt meddelande","Kontrollerar studiematerial","Bygger en tydlig förklaring"]:["Reading your message","Checking study context","Preparing a clear explanation"];
+  const progressSteps=[tr("Reading your message"),tr("Checking study context"),tr("Preparing a clear explanation")];
   const [context, setContext] = useState<any>({ language });
   const scroll = useRef<ScrollView>(null);
   useScrollToEndOnKeyboard(scroll);
@@ -127,18 +128,18 @@ export default function SnapStudyAI() {
       const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], base64: true, quality: 0.6, allowsEditing: false });
       if (result.canceled || !result.assets?.[0]) return;
       const asset = result.assets[0];
-      if (!asset.base64) throw new Error(sv ? "Bilden kunde inte läsas. Försök igen." : "Could not read the image. Please try again.");
-      if (asset.base64.length > 8_000_000) throw new Error(sv ? "Bilden är för stor. Välj en mindre bild." : "That image is too large. Choose a smaller image.");
+      if (!asset.base64) throw new Error(tr("Could not read the image. Please try again."));
+      if (asset.base64.length > 8_000_000) throw new Error(tr("That image is too large. Choose a smaller image."));
       setAttachment({ base64: asset.base64, mimeType: asset.mimeType || "image/jpeg", uri: asset.uri, name: asset.fileName || undefined });
       setAttachmentError("");
     } catch (error: any) {
-      setAttachmentError(error?.message || (sv ? "Kunde inte bifoga bilden." : "Could not attach the image."));
+      setAttachmentError(error?.message || (tr("Could not attach the image.")));
     }
   };
 
   const send = async (raw = input) => {
     const image = attachment;
-    const value = raw.trim() || (image ? (sv ? "Beskriv och hjälp mig förstå den här bilden." : "Please describe and help me understand this image.") : "");
+    const value = raw.trim() || (image ? (tr("Please describe and help me understand this image.")) : "");
     if ((!value && !image) || busy) return;
     const wantsImage = imageMode || /\b(?:generate|create|make|draw|design|paint|illustrate)\b.{0,50}\b(?:image|picture|illustration|artwork|logo|poster|wallpaper|icon)\b|\b(?:image|picture)\b.{0,30}\b(?:of|showing)\b/i.test(value);
     setInput("");
@@ -177,7 +178,7 @@ export default function SnapStudyAI() {
         const imageReply: Message = {
           id: Date.now() + "-image",
           role: "assistant",
-          content: data.caption || (sv ? "Din bild är klar." : "Your image is ready."),
+          content: data.caption || (tr("Your image is ready.")),
           createdAt: Date.now(),
           imagePath: data.imagePath,
           imageUrl: data.imageUrl
@@ -227,7 +228,7 @@ export default function SnapStudyAI() {
             await saveStudyData("snapstudy:ai-quiz-active", { title: parsed.title, questions: parsed.questions, activityId: activity.id });
             generatedRoute = "/ai-quiz";
           } else {
-            answer = sv ? "Quizet kunde inte skapas med exakt rätt antal frågor. Försök igen." : "I could not create a quiz with exactly the requested number of questions. Please try again."; 
+            answer = tr("I could not create a quiz with exactly the requested number of questions. Please try again."); 
           }
         } else if (flashAt >= 0) {
           const parsed = JSON.parse(answer.slice(flashAt + flashcardMarker.length).trim());
@@ -250,8 +251,8 @@ export default function SnapStudyAI() {
             generatedRoute = "/ai-guide";
           }
         }
-      } catch { generatedRoute = null; if (answer.includes(quizMarker)) answer = sv ? "Quizet kunde inte skapas korrekt. Försök igen." : "The quiz could not be generated correctly. Please try again."; }
-      if (generatedRoute) answer = sv ? "Din interaktiva studieaktivitet är klar. Nu öppnar vi den!" : "Your interactive study activity is ready. Opening it now!";
+      } catch { generatedRoute = null; if (answer.includes(quizMarker)) answer = tr("The quiz could not be generated correctly. Please try again."); }
+      if (generatedRoute) answer = tr("Your interactive study activity is ready. Opening it now!");
       const completed = { ...updated, updatedAt: Date.now(), messages: [...updated.messages, { id: Date.now() + "-a", role: "assistant" as const, content: answer, createdAt: Date.now() }].slice(-80) };
       await persist([completed, ...first.filter(x => x.id !== target!.id)]);
       setRetryText("");
@@ -260,7 +261,7 @@ export default function SnapStudyAI() {
       const message = err?.message || "SnapStudy AI couldn't connect. Try again.";
       setRetryText(value);
       if(image)setAttachment(image);
-      const failed = { ...updated, messages: [...updated.messages, { id: Date.now() + "-e", role: "assistant" as const, content: (sv ? "Jag kunde inte få svar: " : "I couldn't get a reply: ") + message, createdAt: Date.now() }] };
+      const failed = { ...updated, messages: [...updated.messages, { id: Date.now() + "-e", role: "assistant" as const, content: tr("I couldn't get a reply: {message}", { message }), createdAt: Date.now() }] };
       await persist([failed, ...first.filter(x => x.id !== target!.id)]);
     } finally {
       setBusy(false);
@@ -275,8 +276,8 @@ export default function SnapStudyAI() {
       <Text style={s.brand}>SnapStudy AI</Text>
       {!wide ? <Pressable onPress={() => setSidebarOpen(false)} style={s.iconButton}><Ionicons name="close" size={20} color={c.muted}/></Pressable> : null}
     </View>
-    <Pressable onPress={createChat} style={s.newChat}><Ionicons name="add" size={19} color={c.text}/><Text style={s.newChatLabel}>{sv ? "Ny chatt" : "New chat"}</Text></Pressable>
-    <View style={s.search}><Ionicons name="search" size={16} color={c.subtle}/><TextInput value={search} onChangeText={setSearch} placeholder={sv ? "Sök chattar" : "Search chats"} placeholderTextColor={c.subtle} style={s.searchInput}/></View>
+    <Pressable onPress={createChat} style={s.newChat}><Ionicons name="add" size={19} color={c.text}/><Text style={s.newChatLabel}>{tr("New chat")}</Text></Pressable>
+    <View style={s.search}><Ionicons name="search" size={16} color={c.subtle}/><TextInput value={search} onChangeText={setSearch} placeholder={tr("Search chats")} placeholderTextColor={c.subtle} style={s.searchInput}/></View>
     <ScrollView style={s.history} keyboardShouldPersistTaps="handled">
       {filtered.map(chat => <View key={chat.id} style={[s.historyRow, chat.id === activeId && s.selectedRow]}>
         <Pressable style={s.historyTap} onPress={() => { setActiveId(chat.id); setSidebarOpen(false); }}>
@@ -286,12 +287,12 @@ export default function SnapStudyAI() {
           <Ionicons name="trash-outline" size={15} color={c.subtle}/>
         </Pressable>
       </View>)}
-      {!filtered.length ? <Text style={s.noChats}>{sv ? "Inga chattar ännu" : "No chats yet"}</Text> : null}
+      {!filtered.length ? <Text style={s.noChats}>{tr("No chats yet")}</Text> : null}
     </ScrollView>
     <View style={s.sideBottom}>
-      <Pressable onPress={() => router.push("/ai-activities")} style={s.sideLink}><Ionicons name="library-outline" size={17} color={c.muted}/><Text style={s.sideLinkText}>{sv ? "Sparade aktiviteter" : "Saved activities"}</Text></Pressable>
-      <Pressable onPress={() => router.push("/history")} style={s.sideLink}><Ionicons name="book-outline" size={17} color={c.muted}/><Text style={s.sideLinkText}>{sv ? "Studiehistorik" : "Study history"}</Text></Pressable>
-      <Pressable onPress={() => router.push("/account")} style={s.sideLink}><Ionicons name="settings-outline" size={17} color={c.muted}/><Text style={s.sideLinkText}>{sv ? "Inställningar" : "Settings"}</Text></Pressable>
+      <Pressable onPress={() => router.push("/ai-activities")} style={s.sideLink}><Ionicons name="library-outline" size={17} color={c.muted}/><Text style={s.sideLinkText}>{tr("Saved activities")}</Text></Pressable>
+      <Pressable onPress={() => router.push("/history")} style={s.sideLink}><Ionicons name="book-outline" size={17} color={c.muted}/><Text style={s.sideLinkText}>{tr("Study history")}</Text></Pressable>
+      <Pressable onPress={() => router.push("/account")} style={s.sideLink}><Ionicons name="settings-outline" size={17} color={c.muted}/><Text style={s.sideLinkText}>{tr("Settings")}</Text></Pressable>
     </View>
   </View>;
 
@@ -303,45 +304,33 @@ export default function SnapStudyAI() {
         <Pressable onPress={() => wide ? setSidebarCollapsed(v => !v) : setSidebarOpen(true)} style={s.iconButton} accessibilityLabel={wide ? (sidebarCollapsed ? "Show sidebar" : "Collapse sidebar") : "Open chat history"}>{wide ? <Ionicons name="menu-outline" size={21} color={c.text}/> : <Ionicons name="menu" size={21} color={c.text}/>}</Pressable>
         <Mascot pose="wink" size={34} /><Text style={s.topTitle}>SnapStudy AI</Text>
         <View style={{ flex: 1 }}/>
-        <Pressable onPress={() => router.push("/ai-activities")} style={s.iconButton} accessibilityLabel={sv ? "Sparade studieaktiviteter" : "Saved study activities"}><Ionicons name="library-outline" size={20} color={c.text}/></Pressable>
+        <Pressable onPress={() => router.push("/ai-activities")} style={s.iconButton} accessibilityLabel={tr("Saved study activities")}><Ionicons name="library-outline" size={20} color={c.text}/></Pressable>
         <Pressable onPress={createChat} style={s.iconButton}><Ionicons name="create-outline" size={21} color={c.text}/></Pressable>
       </View>
       <View style={s.chatArea}>
         <ScrollView ref={scroll} style={s.chatScroll} contentContainerStyle={[s.chatContent, !messages.length && s.emptyContent]} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })} keyboardShouldPersistTaps="handled">
           {!messages.length ? <View style={s.welcome}>
             <Mascot pose="reading" size={148} celebrate />
-            <Text style={s.welcomeTitle}>{sv ? "Vad ska vi plugga idag?" : "What are we studying today?"}</Text>
-            <Text style={s.welcomeSub}>{sv ? "Din AI-läxhjälpare kan hjälpa dig med dina sparade studier." : "Your AI study partner can help with your saved study material."}</Text>
-            {(( {
- en:["Explain my weak topics","Quiz me on my latest study set","Help me prepare for my exam"],
- sv:["Förklara mina svåra ämnen","Förhör mig på mitt senaste studiepaket","Hjälp mig att plugga till provet"],
- ar:["اشرح لي المواضيع التي أجدها صعبة","اختبرني في أحدث مجموعة دراسية","ساعدني في الاستعداد للامتحان"],
- es:["Explícame los temas que me cuestan","Hazme un test de mi último material","Ayúdame a preparar el examen"],
- fr:["Explique-moi les sujets difficiles","Fais-moi un quiz sur ma dernière fiche","Aide-moi à préparer mon examen"],
- de:["Erkläre mir meine schwierigen Themen","Teste mich zu meinem letzten Lernset","Hilf mir, mich auf die Prüfung vorzubereiten"],
- pt:["Explica os temas em que tenho dificuldade","Faz um quiz do meu último conjunto de estudo","Ajuda-me a preparar-me para o exame"],
- hi:["मेरे कठिन विषयों को समझाओ","मेरे नवीनतम अध्ययन सेट पर क्विज़ लो","परीक्षा की तैयारी में मेरी मदद करो"],
- zh:["解释我不擅长的知识点","测测我最近的学习资料","帮我准备考试"],
- ja:["苦手なテーマを説明して","最近の学習セットでクイズして","試験勉強を手伝って"],
- tr:["Zorlandığım konuları açıkla","Son çalışma setimden beni test et","Sınava hazırlanmama yardım et"]
- } as Record<string,string[]>)[language] || ["Explain my weak topics","Quiz me on my latest study set","Help me prepare for my exam"]).map(prompt => <Pressable key={prompt} onPress={() => send(prompt)} style={s.prompt}><Text style={s.promptText}>{prompt}</Text><Ionicons name="arrow-forward" size={16} color={c.accent}/></Pressable>)}
+            <Text style={s.welcomeTitle}>{tr("What are we studying today?")}</Text>
+            <Text style={s.welcomeSub}>{tr("Your AI study partner can help with your saved study material.")}</Text>
+            {[tr("Explain my weak topics"),tr("Quiz me on my latest study set"),tr("Help me prepare for my exam")].map(prompt => <Pressable key={prompt} onPress={() => send(prompt)} style={s.prompt}><Text style={s.promptText}>{prompt}</Text><Ionicons name="arrow-forward" size={16} color={c.accent}/></Pressable>)}
           </View> : messages.map(message => <View key={message.id} style={[s.message, message.role === "user" && s.userMessage]}>
             {message.role === "assistant" ? <Mascot pose="glasses" size={42} /> : <View style={[s.avatar,s.userAvatar]}><Ionicons name="person" size={15} color={c.onAccent}/></View>}
-            <View style={s.messageBody}><Text style={s.role}>{message.role === "user" ? (sv ? "Du" : "You") : "SnapStudy AI"}</Text>{message.imageBase64 ? <Image source={{ uri: `data:${message.imageMimeType || "image/jpeg"};base64,${message.imageBase64}` }} style={s.messageImage} resizeMode="contain"/> : null}{message.imageUrl ? <Image source={{ uri: message.imageUrl }} style={s.messageImage} resizeMode="contain"/> : null}<MarkdownText>{message.content}</MarkdownText></View>
+            <View style={s.messageBody}><Text style={s.role}>{message.role === "user" ? (tr("You")) : "SnapStudy AI"}</Text>{message.imageBase64 ? <Image source={{ uri: `data:${message.imageMimeType || "image/jpeg"};base64,${message.imageBase64}` }} style={s.messageImage} resizeMode="contain"/> : null}{message.imageUrl ? <Image source={{ uri: message.imageUrl }} style={s.messageImage} resizeMode="contain"/> : null}<MarkdownText>{message.content}</MarkdownText></View>
           </View>)}
-          {retryText&&!busy?<Pressable onPress={()=>send(retryText)} style={s.retry}><Ionicons name="refresh" size={15} color={c.accent}/><Text style={s.retryText}>{sv?"Försök igen":"Retry"}</Text></Pressable>:null}
+          {retryText&&!busy?<Pressable onPress={()=>send(retryText)} style={s.retry}><Ionicons name="refresh" size={15} color={c.accent}/><Text style={s.retryText}>{tr("Retry")}</Text></Pressable>:null}
           {busy ? <View style={s.thinking}><Mascot pose="focused" size={48} /><View style={{flex:1}}><Text style={s.thinkingText}>{progressSteps[progressIndex]}…</Text><View style={s.progressTrack}>{progressSteps.map((step,i)=><View key={step} style={[s.progressDot,{backgroundColor:i<=progressIndex?c.accent:c.border}]}/>)}</View></View></View> : null}
         </ScrollView>
         <View style={s.composerWrap}>
-          {attachment ? <View style={s.attachmentPreview}><Image source={{ uri: `data:${attachment.mimeType};base64,${attachment.base64}` }} style={s.attachmentThumb} resizeMode="cover"/><Text numberOfLines={1} style={s.attachmentName}>{attachment.name || (sv ? "Bild bifogad" : "Image attached")}</Text><Pressable onPress={() => setAttachment(null)} style={s.removeAttachment}><Ionicons name="close-circle" size={21} color={c.muted}/></Pressable></View> : null}
+          {attachment ? <View style={s.attachmentPreview}><Image source={{ uri: `data:${attachment.mimeType};base64,${attachment.base64}` }} style={s.attachmentThumb} resizeMode="cover"/><Text numberOfLines={1} style={s.attachmentName}>{attachment.name || (tr("Image attached"))}</Text><Pressable onPress={() => setAttachment(null)} style={s.removeAttachment}><Ionicons name="close-circle" size={21} color={c.muted}/></Pressable></View> : null}
           {attachmentError ? <Text style={s.attachmentError}>{attachmentError}</Text> : null}
-          <View style={s.composer}><TextInput value={input} onChangeText={setInput} multiline placeholder={imageMode ? (sv ? "Beskriv bilden du vill skapa…" : "Describe the image you want to create…") : (sv ? "Fråga SnapStudy AI" : "Message SnapStudy AI")} placeholderTextColor={c.subtle} style={s.input} onSubmitEditing={() => send()}/><View style={s.composerBottom}><Pressable onPress={pickImage} disabled={busy} style={s.attachButton} accessibilityLabel={sv ? "Bifoga bild" : "Attach image"}><Ionicons name="image-outline" size={20} color={c.muted}/></Pressable><Pressable onPress={() => setImageMode(value => !value)} disabled={busy} style={[s.contextButton,imageMode&&s.imageModeActive]} accessibilityRole="button" accessibilityState={{selected:imageMode}}><Ionicons name="color-wand-outline" size={18} color={imageMode?c.accent:c.muted}/><Text style={[s.contextLabel,imageMode&&{color:c.accent}]}>{sv?"Skapa bild":"Create image"}</Text></Pressable><Pressable onPress={() => router.push("/study-hub")} style={s.contextButton}><Ionicons name="add-circle-outline" size={19} color={c.muted}/><Text style={s.contextLabel}>{sv ? "Studiepaket" : "Study context"}</Text></Pressable><View style={{ flex: 1 }}/><Pressable disabled={(!input.trim() && !attachment) || busy} onPress={() => send()} style={[s.send, ((!input.trim() && !attachment) || busy) && s.disabled]}><Ionicons name="arrow-up" size={19} color={c.onAccent}/></Pressable></View></View>
-          <Text style={s.disclaimer}>{sv ? "AI kan göra misstag. Kontrollera viktiga svar." : "SnapStudy AI can make mistakes. Check important answers."}</Text>
+          <View style={s.composer}><TextInput value={input} onChangeText={setInput} multiline placeholder={imageMode ? (tr("Describe the image you want to create…")) : (tr("Message SnapStudy AI"))} placeholderTextColor={c.subtle} style={s.input} onSubmitEditing={() => send()}/><View style={s.composerBottom}><Pressable onPress={pickImage} disabled={busy} style={s.attachButton} accessibilityLabel={tr("Attach image")}><Ionicons name="image-outline" size={20} color={c.muted}/></Pressable><Pressable onPress={() => setImageMode(value => !value)} disabled={busy} style={[s.contextButton,imageMode&&s.imageModeActive]} accessibilityRole="button" accessibilityState={{selected:imageMode}}><Ionicons name="color-wand-outline" size={18} color={imageMode?c.accent:c.muted}/><Text style={[s.contextLabel,imageMode&&{color:c.accent}]}>{tr("Create image")}</Text></Pressable><Pressable onPress={() => router.push("/study-hub")} style={s.contextButton}><Ionicons name="add-circle-outline" size={19} color={c.muted}/><Text style={s.contextLabel}>{tr("Study context")}</Text></Pressable><View style={{ flex: 1 }}/><Pressable disabled={(!input.trim() && !attachment) || busy} onPress={() => send()} style={[s.send, ((!input.trim() && !attachment) || busy) && s.disabled]}><Ionicons name="arrow-up" size={19} color={c.onAccent}/></Pressable></View></View>
+          <Text style={s.disclaimer}>{tr("SnapStudy AI can make mistakes. Check important answers.")}</Text>
         </View>
       </View>
     </View>
     {!wide && sidebarOpen ? <Animated.View style={[s.overlay, { opacity: mobileSidebarProgress }]}><Pressable onPress={() => setSidebarOpen(false)} style={s.scrim}/><Animated.View style={[s.drawer, { transform: [{ translateX: mobileSidebarProgress.interpolate({ inputRange: [0, 1], outputRange: [-28, 0] }) }] }]}>{sidebar}</Animated.View></Animated.View> : null}
-  </View><ConfirmActionModal visible={!!chatToDelete} title={sv?"Ta bort AI-chatten?":"Delete AI chat?"} message={sv?"Hela den här konversationen tas bort från din sparade AI-chatthistorik.":"This entire conversation will be removed from your saved AI chat history."} confirmLabel={sv?"Ta bort chatten":"Delete chat"} cancelLabel={sv?"Behåll chatten":"Keep chat"} onCancel={()=>setChatToDelete(null)} onConfirm={confirmDeleteChat}/>
+  </View><ConfirmActionModal visible={!!chatToDelete} title={tr("Delete AI chat?")} message={tr("This entire conversation will be removed from your saved AI chat history.")} confirmLabel={tr("Delete chat")} cancelLabel={tr("Keep chat")} onCancel={()=>setChatToDelete(null)} onConfirm={confirmDeleteChat}/>
   </SafeAreaView>;
 }
 

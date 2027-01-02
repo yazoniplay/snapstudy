@@ -6,6 +6,7 @@ import StreakCard from "./StreakCard";
 import Mascot from "./Mascot";
 import { useReminders } from "../lib/reminders";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import { getStreak, loadGamification, type GamificationState } from "../lib/gamification";
 import { springTo, useReducedMotion } from "../lib/motion";
 import { useTheme } from "../lib/theme";
@@ -57,7 +58,7 @@ export default function SessionComplete({ title, result, summary, xp, onDone, on
         {xp ? <Text style={[s.xp, { color: c.accent }]}>+{xp} XP</Text> : null}
       </Animated.View>
 
-      {extended && <Text style={[s.streakLine, { color: c.text }]}>{streak.current === 1 ? "Streak started. Come back tomorrow." : `${streak.current} day streak. Nice work.`}</Text>}
+      {extended && <Text style={[s.streakLine, { color: c.text }]}>{streak.current === 1 ? "Streak started. Come back tomorrow." : tr("{n} day streak. Nice work.", { n: streak.current })}</Text>}
       <StreakCard state={state ?? undefined} />
       <PlusUpsell />
 

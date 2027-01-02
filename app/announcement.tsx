@@ -5,6 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { LocalizedText as Text } from "../components/LocalizedText";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr, locale } from "../lib/i18n/translate";
 import { supabase } from "../lib/supabase";
 
 type AnnouncementSection = { title: string; body: string };
@@ -66,22 +67,22 @@ export default function AnnouncementScreen() {
       <ScrollView contentContainerStyle={s.container}>
         <Pressable onPress={() => router.back()} style={s.back} accessibilityRole="button">
           <Ionicons name="chevron-back" size={18} color={c.muted} />
-          <Text style={s.backText}>{language === "sv" ? "Tillbaka" : language === "ar" ? "رجوع" : "Back"}</Text>
+          <Text style={s.backText}>{tr("Back")}</Text>
         </Pressable>
         {loading ? <View style={s.state}><ActivityIndicator size="large" color={c.accent} /></View> : error || !item ? (
           <View style={s.state}>
             <View style={s.heroIcon}><Ionicons name="alert-circle-outline" size={28} color={c.accent} /></View>
-            <Text style={s.errorTitle}>{language === "sv" ? "Uppdateringen kunde inte hittas" : language === "ar" ? "تعذر العثور على التحديث" : "Update not found"}</Text>
-            <Text style={s.summary}>{language === "sv" ? "Den här uppdateringen är inte längre tillgänglig." : language === "ar" ? "هذا التحديث غير متاح حاليًا." : "This announcement is no longer available."}</Text>
+            <Text style={s.errorTitle}>{tr("Update not found")}</Text>
+            <Text style={s.summary}>{tr("This announcement is no longer available.")}</Text>
           </View>
         ) : (
           <View style={s.article}>
             <View style={s.hero}>
               <View style={s.heroIcon}><Ionicons name="megaphone" size={27} color={c.accent} /></View>
-              <Text style={s.eyebrow}>{language === "sv" ? "NYTT I SNAPSTUDY" : language === "ar" ? "الجديد في SNAPSTUDY" : "WHAT'S NEW IN SNAPSTUDY"}</Text>
+              <Text style={s.eyebrow}>{tr("WHAT'S NEW IN SNAPSTUDY")}</Text>
               <Text style={s.title}>{title}</Text>
               <Text style={s.summary}>{summary}</Text>
-              <Text style={s.date}>{new Date(item.published_at).toLocaleDateString(language === "sv" ? "sv-SE" : language === "ar" ? "ar" : "en-US", { year: "numeric", month: "long", day: "numeric" })}</Text>
+              <Text style={s.date}>{new Date(item.published_at).toLocaleDateString(locale(), { year: "numeric", month: "long", day: "numeric" })}</Text>
             </View>
             <Text style={s.intro}>{body}</Text>
             {sections.map((section, index) => (
@@ -94,10 +95,10 @@ export default function AnnouncementScreen() {
               </View>
             ))}
             <View style={s.footer}>
-              <Text style={s.footerTitle}>{language === "sv" ? "Redo att fortsätta?" : language === "ar" ? "هل أنت مستعد للمتابعة؟" : "Ready to get back to it?"}</Text>
-              <Text style={s.footerBody}>{language === "sv" ? "Öppna startsidan och testa de nya verktygen." : language === "ar" ? "افتح اللوحة الرئيسية وجرّب الأدوات الجديدة." : "Head to your dashboard and try the updated study tools."}</Text>
+              <Text style={s.footerTitle}>{tr("Ready to get back to it?")}</Text>
+              <Text style={s.footerBody}>{tr("Head to your dashboard and try the updated study tools.")}</Text>
               <Pressable onPress={() => router.replace((item.cta_route || "/") as any)} style={s.cta}>
-                <Text style={s.ctaText}>{localized && language === "sv" ? "Utforska uppdateringen" : localized && language === "ar" ? "استكشف التحديث" : item.cta_label || "Explore the update"}</Text>
+                <Text style={s.ctaText}>{localized && language !== "en" ? tr("Explore the update") : item.cta_label || tr("Explore the update")}</Text>
                 <Ionicons name="arrow-forward" size={16} color={c.onAccent} />
               </Pressable>
             </View>

@@ -18,6 +18,7 @@ import { getLevel, getRank, type GamificationState } from "../lib/gamification";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { locale, tr } from "../lib/i18n/translate";
 import { loadPlusEntitlement, type PlusEntitlement } from "../lib/plus";
 import { requestMobileSidebarOpen } from "../lib/mobile-sidebar-state";
 
@@ -118,34 +119,10 @@ export default function SnapStudyHomeDashboard({
   const latest = sessions[0];
   const level = useMemo(() => getLevel(gameState?.totalXp || 0), [gameState?.totalXp]);
   const rank = getRank(level.level);
-  const locale = language === "sv" ? "sv-SE" : language === "ar" ? "ar" : "en-US";
+  const dateLocale = locale();
   const sv = language === "sv";
   const ar = language === "ar";
-  const copy = sv ? {
-    greeting: "Vad vill du plugga idag?", continue: "FORTSÄTT DÄR DU SLUTADE", continueDesc: "Ditt senaste studiepaket",
-    open: "Fortsätt", create: "Skapa studiematerial", scan: "Skanna anteckningar", scanDesc: "Fota dina sidor",
-    paste: "Klistra in text", pasteDesc: "Skapa flashcards och quiz", photos: "Välj bilder", photosDesc: "Importera från galleriet",
-    recent: "Senaste studiepaket", all: "Visa alla", empty: "Dina sparade studiepaket visas här.",
-    first: "Skapa ditt första studiepaket", firstHint: "Flashcards · quiz · sammanfattningar", emptyAction: "Skapa studiepaket", emptyGuidance: "Lägg till anteckningar, text eller bilder för att börja.", scanHint: "Anteckningar · handouts", pasteHint: "Kopierad text · sammanfattningar", photoHint: "Foton · skärmbilder", tools: "Studieverktyg", focus: "Fokuspass", weak: "Svåra ämnen",
-    today: "DAGENS MÅL", done: "Klart för idag", left: "studiepass kvar", sessions: "studiepass", streak: "dagars streak",
-    level: "Nivå", noRecent: "Inget att fortsätta med ännu", noRecentDesc: "Skapa ett studiepaket från dina anteckningar för att komma igång.",
-  } : ar ? {
-    greeting: "ماذا تريد أن تدرس اليوم؟", continue: "تابع من حيث توقفت", continueDesc: "أحدث مجموعة دراسية",
-    open: "متابعة", create: "أنشئ مواد دراسية", scan: "مسح الملاحظات", scanDesc: "التقط صورًا لصفحاتك",
-    paste: "لصق النص", pasteDesc: "أنشئ بطاقات واختبارات", photos: "اختيار الصور", photosDesc: "استيراد من المعرض",
-    recent: "أحدث المجموعات", all: "عرض الكل", empty: "ستظهر مجموعاتك المحفوظة هنا.",
-    first: "أنشئ مجموعتك الأولى", firstHint: "بطاقات · اختبارات · ملخصات", emptyAction: "أنشئ مجموعة", emptyGuidance: "أضف ملاحظات أو نصوصًا أو صورًا للبدء.", scanHint: "ملاحظات · أوراق", pasteHint: "نص منسوخ · ملخصات", photoHint: "صور · لقطات شاشة", tools: "أدوات الدراسة", focus: "جلسة تركيز", weak: "مواضيع صعبة",
-    today: "هدف اليوم", done: "اكتمل هدف اليوم", left: "جلسات متبقية", sessions: "جلسات", streak: "أيام متتالية",
-    level: "المستوى", noRecent: "لا توجد مجموعة للمتابعة بعد", noRecentDesc: "أنشئ مجموعة من ملاحظاتك لتبدأ الدراسة.",
-  } : {
-    greeting: "What are you working on today?", continue: "Pick up where you left off", continueDesc: "Your most recent study set",
-    open: "Continue studying", create: "Create study material", scan: "Scan notes", scanDesc: "Capture pages with your camera",
-    paste: "Paste text", pasteDesc: "Turn text into flashcards and quizzes", photos: "Choose photos", photosDesc: "Import from your library",
-    recent: "Recent study sets", all: "View all", empty: "Your saved study sets will appear here.",
-    first: "Create your first study set", firstHint: "FLASHCARDS  ·  QUIZZES  ·  SUMMARY NOTES", emptyAction: "Create study set", emptyGuidance: "Add notes, text or photos to start building your library.", scanHint: "NOTES  ·  HANDOUTS", pasteHint: "COPIED TEXT  ·  SUMMARIES", photoHint: "PHOTOS  ·  SCREENSHOTS", tools: "Study tools", focus: "Focus session", weak: "Weak topics",
-    today: "TODAY'S GOAL", done: "Daily goal completed", left: "study sessions left", sessions: "sessions", streak: "day streak",
-    level: "Level", noRecent: "Nothing to continue yet", noRecentDesc: "Create a study set from your notes to get started.",
-  };
+  const copy = {greeting:tr("What are you working on today?"),continue:tr("Pick up where you left off"),continueDesc:tr("Your most recent study set"),open:tr("Continue studying"),create:tr("Create study material"),scan:tr("Scan notes"),scanDesc:tr("Capture pages with your camera"),paste:tr("Paste text"),pasteDesc:tr("Turn text into flashcards and quizzes"),photos:tr("Choose photos"),photosDesc:tr("Import from your library"),recent:tr("Recent study sets"),all:tr("View all"),empty:tr("Your saved study sets will appear here."),first:tr("Create your first study set"),firstHint:tr("FLASHCARDS  ·  QUIZZES  ·  SUMMARY NOTES"),emptyAction:tr("Create study set"),emptyGuidance:tr("Add notes, text or photos to start building your library."),scanHint:tr("NOTES  ·  HANDOUTS"),pasteHint:tr("COPIED TEXT  ·  SUMMARIES"),photoHint:tr("PHOTOS  ·  SCREENSHOTS"),tools:tr("Study tools"),focus:tr("Focus session"),weak:tr("Weak topics"),today:tr("TODAY'S GOAL"),done:tr("Daily goal completed"),left:tr("study sessions left"),sessions:tr("sessions"),streak:tr("day streak"),level:tr("Level"),noRecent:tr("Nothing to continue yet"),noRecentDesc:tr("Create a study set from your notes to get started.")};
 
   const openSession = useCallback((id: string) => router.push({ pathname: "/study", params: { id } }), []);
   const openCreateMenu = useCallback(() => setCreateMenuOpen(true), []);
@@ -174,24 +151,24 @@ export default function SnapStudyHomeDashboard({
   const renderSampleGrid = () => (
     <View style={s.samplePanel}>
       <View style={s.sampleIntro}>
-        <Text style={s.sampleHeading}>{sv ? "Prova ett exempelpaket" : ar ? "جرّب مجموعة دراسية" : "Try a sample study set"}</Text>
-        <Text style={s.sampleSubheading}>{sv ? "Öppna ett färdigt paket med kort, sammanfattning och quiz." : ar ? "افتح مجموعة جاهزة تحتوي على بطاقات وملخص واختبار." : "Open a ready-made set with flashcards, summary notes and a practice quiz."}</Text>
+        <Text style={s.sampleHeading}>{tr("Try a sample study set")}</Text>
+        <Text style={s.sampleSubheading}>{tr("Open a ready-made set with flashcards, summary notes and a practice quiz.")}</Text>
       </View>
       <View style={[s.sampleGrid, mobile && s.sampleGridMobile]}>
         {SAMPLE_STUDY_SETS.map(sample => {
-          const title = sample.id === "photosynthesis" ? (sv ? "Biologi: Fotosyntes" : ar ? "الأحياء: البناء الضوئي" : sample.title)
-            : sample.id === "world-war-two" ? (sv ? "Historia: Andra världskriget" : ar ? "التاريخ: الحرب العالمية الثانية" : sample.title)
-            : (sv ? "Fysik: Newtons lagar" : ar ? "الفيزياء: قوانين نيوتن" : sample.title);
-          const description = sample.id === "photosynthesis" ? (sv ? "Hur växter omvandlar ljus till kemisk energi" : ar ? "كيف تحوّل النباتات الضوء إلى طاقة كيميائية" : sample.description)
-            : sample.id === "world-war-two" ? (sv ? "Viktiga vändpunkter, datum och sammanhang" : ar ? "محطات رئيسية وتواريخ وسياق تاريخي" : sample.description)
-            : (sv ? "Rörelse, krafter och acceleration" : ar ? "الحركة والقوى والتسارع" : sample.description);
+          const title = sample.id === "photosynthesis" ? (tr(sample.title))
+            : sample.id === "world-war-two" ? (tr(sample.title))
+            : (tr(sample.title));
+          const description = sample.id === "photosynthesis" ? (tr(sample.description))
+            : sample.id === "world-war-two" ? (tr(sample.description))
+            : (tr(sample.description));
           return (
             <MotionPressable key={sample.id} hoverLift disabled={sampleLoadingId !== null} onPress={() => void startSample(sample)} style={[s.sampleCard, mobile && s.sampleCardMobile, sampleLoadingId === sample.id && s.sampleCardLoading]}>
               <View style={[s.sampleIcon, { backgroundColor: sample.tone + "18", borderColor: sample.tone + "38" }]}><Ionicons name={sample.icon as any} size={20} color={sample.tone}/></View>
               <View style={s.sampleCopy}>
                 <Text numberOfLines={2} style={s.sampleCardTitle}>{title}</Text>
                 <Text numberOfLines={mobile ? 1 : 2} style={s.sampleCardDesc}>{description}</Text>
-                <Text style={s.sampleMeta}>{sample.result.flashcards.length} {sv ? "kort" : "flashcards"} · {sample.result.quiz.length} {sv ? "quizfrågor" : "quiz questions"}</Text>
+                <Text style={s.sampleMeta}>{sample.result.flashcards.length} {tr("flashcards")} · {sample.result.quiz.length} {tr("quiz questions")}</Text>
               </View>
               {sampleLoadingId === sample.id ? <ActivityIndicator size="small" color={c.accent}/> : <View style={s.sampleArrow}><Ionicons name="arrow-forward" size={15} color={c.accent}/></View>}
             </MotionPressable>
@@ -214,38 +191,38 @@ export default function SnapStudyHomeDashboard({
     router.push({ pathname: "/announcement", params: { id: item.id } });
   };
   const aiFeatures = [
-    { title: sv ? "AI-studiecoach" : ar ? "مدرب الدراسة الذكي" : "AI study coach", desc: sv ? "Få hjälp steg för steg" : "Get guided explanations", icon: "chatbubbles-outline", route: "/ai-coach", tone: "#20BFC0" },
-    { title: sv ? "Flashcards" : "AI flashcards", desc: sv ? "Minneskort från dina ämnen" : "Turn topics into memory cards", icon: "albums-outline", route: "/ai-flashcards", tone: "#167FA6" },
-    { title: sv ? "Quizgenerator" : "Quiz generator", desc: sv ? "Testa vad du kan" : "Check what you know", icon: "clipboard-outline", route: "/ai-quiz", tone: "#5279C7" },
-    { title: sv ? "Förklara enkelt" : "Explain simply", desc: sv ? "Gör svåra idéer tydliga" : "Make complex ideas click", icon: "bulb-outline", route: "/ai-guide", tone: "#20A69A" },
-    { title: sv ? "Provförberedelse" : "Exam prep", desc: sv ? "Planera inför nästa prov" : "Build an exam-ready plan", icon: "school-outline", route: "/exam-prep", tone: "#6A83B9" },
-    { title: sv ? "Smart studieplan" : "Study planner", desc: sv ? "Dela upp målen i steg" : "Break goals into steps", icon: "calendar-outline", route: "/planner", tone: "#299EBD" },
-    { title: sv ? "Kunskapskarta" : "Knowledge map", desc: sv ? "Se hur begreppen hänger ihop" : "Visualize how concepts connect", icon: "git-network-outline", route: "/ai-lab?tool=map", tone: "#20BFC0" },
-    { title: sv ? "Adaptiv övning" : "Adaptive practice", desc: sv ? "Quiz som fokuserar på dina luckor" : "Quizzes that target your knowledge gaps", icon: "analytics-outline", route: "/ai-lab?tool=adaptive", tone: "#167FA6" },
-    { title: sv ? "Smart repetition" : "Smart revision", desc: sv ? "Skapa en personlig repetitionsplan" : "Build a personalized revision plan", icon: "calendar-clear-outline", route: "/ai-lab?tool=revision", tone: "#5279C7" },
-    { title: sv ? "Kontrollera svar" : "AI answer checker", desc: sv ? "Få feedback på dina egna svar" : "Get feedback on your own answers", icon: "checkmark-done-outline", route: "/ai-checker", tone: "#20A69A" },
+    { title: tr("AI study coach"), desc: tr("Get guided explanations"), icon: "chatbubbles-outline", route: "/ai-coach", tone: "#20BFC0" },
+    { title: tr("AI flashcards"), desc: tr("Turn topics into memory cards"), icon: "albums-outline", route: "/ai-flashcards", tone: "#167FA6" },
+    { title: tr("Quiz generator"), desc: tr("Check what you know"), icon: "clipboard-outline", route: "/ai-quiz", tone: "#5279C7" },
+    { title: tr("Explain simply"), desc: tr("Make complex ideas click"), icon: "bulb-outline", route: "/ai-guide", tone: "#20A69A" },
+    { title: tr("Exam prep"), desc: tr("Build an exam-ready plan"), icon: "school-outline", route: "/exam-prep", tone: "#6A83B9" },
+    { title: tr("Study planner"), desc: tr("Break goals into steps"), icon: "calendar-outline", route: "/planner", tone: "#299EBD" },
+    { title: tr("Knowledge map"), desc: tr("Visualize how concepts connect"), icon: "git-network-outline", route: "/ai-lab?tool=map", tone: "#20BFC0" },
+    { title: tr("Adaptive practice"), desc: tr("Quizzes that target your knowledge gaps"), icon: "analytics-outline", route: "/ai-lab?tool=adaptive", tone: "#167FA6" },
+    { title: tr("Smart revision"), desc: tr("Build a personalized revision plan"), icon: "calendar-clear-outline", route: "/ai-lab?tool=revision", tone: "#5279C7" },
+    { title: tr("AI answer checker"), desc: tr("Get feedback on your own answers"), icon: "checkmark-done-outline", route: "/ai-checker", tone: "#20A69A" },
   ];
 
   return (
     <Animated.View style={[s.root, { opacity: entrance, transform: [{ translateY: entrance.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }, { scale: entrance.interpolate({ inputRange: [0, 1], outputRange: [0.985, 1] }) }] }]}>
       <View style={[s.header, mobile && s.headerCompact]}>
         <View style={s.headerMain}>
-          {mobile ? <MotionPressable onPress={requestMobileSidebarOpen} style={s.mobileMenuButton} accessibilityRole="button" accessibilityLabel={sv ? "Öppna meny" : ar ? "فتح القائمة" : "Open menu"}><Ionicons name="menu" size={22} color={c.text}/></MotionPressable> : null}
+          {mobile ? <MotionPressable onPress={requestMobileSidebarOpen} style={s.mobileMenuButton} accessibilityRole="button" accessibilityLabel={tr("Open menu")}><Ionicons name="menu" size={22} color={c.text}/></MotionPressable> : null}
           <View style={s.headerCopy}>
-            <Text style={s.date}>{new Date().toLocaleDateString(locale, { weekday: "long", month: "long", day: "numeric" })}</Text>
+            <Text style={s.date}>{new Date().toLocaleDateString(dateLocale, { weekday: "long", month: "long", day: "numeric" })}</Text>
             {!mobile ? <Text style={s.headerWelcome}>{welcomeLine || name}</Text> : null}
-            <Text numberOfLines={1} style={s.greeting}>{mobile ? (sv ? "Hej, " + name : ar ? "مرحبًا، " + name : "Good morning, " + name) : copy.greeting}</Text>
+            <Text numberOfLines={1} style={s.greeting}>{mobile ? (tr("Good morning, {name}", { name })) : copy.greeting}</Text>
           </View>
         </View>
         <View style={[s.headerActions, mobile && s.headerActionsCompact]}>
-          {!mobile && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={sv ? "Uppgradera till Plus" : "Upgrade to Plus"}>
+          {!mobile && plusEntitlement && !plusEntitlement.active ? <Pressable onPress={() => router.push("/plus")} style={s.upgradeButton} accessibilityRole="button" accessibilityLabel={tr("Upgrade to Plus")}>
             <Ionicons name="sparkles" size={14} color="#FFFFFF" />
-            <Text style={s.upgradeText}>{sv ? "Uppgradera till Plus" : ar ? "الترقية إلى Plus" : "Upgrade to Plus"}</Text>
+            <Text style={s.upgradeText}>{tr("Upgrade to Plus")}</Text>
           </Pressable> : null}
-          <MotionPressable onPress={() => setCreateMenuOpen(true)} style={s.createQuickButton} accessibilityRole="button" accessibilityLabel={sv ? "Skapa studiematerial" : ar ? "إنشاء مجموعة دراسية" : "Create a study set"}>
+          <MotionPressable onPress={() => setCreateMenuOpen(true)} style={s.createQuickButton} accessibilityRole="button" accessibilityLabel={tr("Create a study set")}>
             <Ionicons name="add" size={23} color={c.onAccent} />
           </MotionPressable>
-          <MotionPressable onPress={() => setNotificationsOpen(true)} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={sv ? "Aviseringar" : "Notifications"}>
+          <MotionPressable onPress={() => setNotificationsOpen(true)} style={s.notificationButton} accessibilityRole="button" accessibilityLabel={tr("Notifications")}>
             <Ionicons name="notifications-outline" size={20} color={c.text} />
             {unreadCount > 0 ? <View style={s.notificationDot}><Text style={s.notificationDotText}>{unreadCount > 9 ? "9+" : unreadCount}</Text></View> : null}
           </MotionPressable>
@@ -262,34 +239,34 @@ export default function SnapStudyHomeDashboard({
             <View style={s.notificationPopupHeader}>
               <View style={s.notificationPopupTitleRow}>
                 <Ionicons name="sparkles" size={17} color={c.accent} />
-                <Text style={s.notificationPopupTitle}>{sv ? "Skapa ett studiepaket" : ar ? "أنشئ مجموعة دراسية" : "Create a study set"}</Text>
+                <Text style={s.notificationPopupTitle}>{tr("Create a study set")}</Text>
               </View>
               <Pressable onPress={() => setCreateMenuOpen(false)} hitSlop={10} style={s.notificationClose}>
                 <Ionicons name="close" size={18} color={c.muted} />
               </Pressable>
             </View>
-            <Text style={s.createMenuIntro}>{sv ? "Välj hur du vill lägga till ditt studiematerial." : ar ? "اختر طريقة إضافة موادك الدراسية." : "Choose how you want to add your study material."}</Text>
+            <Text style={s.createMenuIntro}>{tr("Choose how you want to add your study material.")}</Text>
             <Pressable disabled={busy} onPress={() => { setCreateMenuOpen(false); onNotes(); }} style={s.createMenuOption}>
               <View style={[s.createMenuIcon, { backgroundColor: "rgba(32,191,192,0.14)" }]}><Ionicons name="clipboard-outline" size={20} color="#159B98" /></View>
               <View style={s.createMenuCopy}>
-                <Text style={s.createMenuTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
-                <Text style={s.createMenuDesc}>{sv ? "Skapa ett studiepaket från dina anteckningar" : "Turn your notes or copied text into a study set"}</Text>
+                <Text style={s.createMenuTitle}>{tr("Paste text")}</Text>
+                <Text style={s.createMenuDesc}>{tr("Turn your notes or copied text into a study set")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={c.subtle} />
             </Pressable>
             <Pressable disabled={busy} onPress={() => { setCreateMenuOpen(false); onScan(); }} style={s.createMenuOption}>
               <View style={[s.createMenuIcon, { backgroundColor: "rgba(22,127,166,0.13)" }]}><Ionicons name="camera-outline" size={20} color="#167FA6" /></View>
               <View style={s.createMenuCopy}>
-                <Text style={s.createMenuTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
-                <Text style={s.createMenuDesc}>{sv ? "Fotografera anteckningar med kameran" : "Capture your notes with the camera"}</Text>
+                <Text style={s.createMenuTitle}>{tr("Take a picture")}</Text>
+                <Text style={s.createMenuDesc}>{tr("Capture your notes with the camera")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={c.subtle} />
             </Pressable>
             <Pressable disabled={busy} onPress={() => { setCreateMenuOpen(false); onPhotos(); }} style={[s.createMenuOption, s.createMenuOptionLast]}>
               <View style={[s.createMenuIcon, { backgroundColor: "rgba(71,119,184,0.13)" }]}><Ionicons name="images-outline" size={20} color="#4777B8" /></View>
               <View style={s.createMenuCopy}>
-                <Text style={s.createMenuTitle}>{sv ? "Välj en bild" : ar ? "اختر صورة" : "Choose an image"}</Text>
-                <Text style={s.createMenuDesc}>{sv ? "Importera anteckningar från ditt galleri" : "Import notes or screenshots from your gallery"}</Text>
+                <Text style={s.createMenuTitle}>{tr("Choose an image")}</Text>
+                <Text style={s.createMenuDesc}>{tr("Import notes or screenshots from your gallery")}</Text>
               </View>
               <Ionicons name="chevron-forward" size={17} color={c.subtle} />
             </Pressable>
@@ -304,7 +281,7 @@ export default function SnapStudyHomeDashboard({
             <View style={s.notificationPopupHeader}>
               <View style={s.notificationPopupTitleRow}>
                 <Ionicons name="notifications" size={17} color={c.accent} />
-                <Text style={s.notificationPopupTitle}>{sv ? "Aviseringar" : ar ? "الإشعارات" : "Notifications"}</Text>
+                <Text style={s.notificationPopupTitle}>{tr("Notifications")}</Text>
               </View>
               <Pressable onPress={() => setNotificationsOpen(false)} hitSlop={10} style={s.notificationClose}>
                 <Ionicons name="close" size={18} color={c.muted} />
@@ -317,14 +294,14 @@ export default function SnapStudyHomeDashboard({
                   <View style={s.announcementCopy}>
                     <Text numberOfLines={2} style={s.announcementTitle}>{(() => { const localized = item.localized_content?.[language]; return localized?.title || item.title; })()}</Text>
                     <Text numberOfLines={2} style={s.announcementSummary}>{(() => { const localized = (item as any).localized_content?.[language]; return localized?.summary || item.summary; })()}</Text>
-                    <Text style={s.announcementDate}>{new Date(item.published_at).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
+                    <Text style={s.announcementDate}>{new Date(item.published_at).toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}</Text>
                   </View>
                   {!item.is_read ? <View style={s.unreadIndicator} /> : <Ionicons name="chevron-forward" size={16} color={c.subtle} />}
                 </Pressable>
               )) : <View style={s.notificationEmpty}>
                 <View style={s.notificationEmptyIcon}><Ionicons name="checkmark-done-outline" size={23} color={c.accent} /></View>
-                <Text style={s.notificationEmptyTitle}>{sv ? "Allt är uppdaterat" : ar ? "لا توجد إشعارات جديدة" : "You're all caught up"}</Text>
-                <Text style={s.notificationEmptyText}>{sv ? "Nya aviseringar visas här." : ar ? "ستظهر الإشعارات الجديدة هنا." : "New announcements will appear here."}</Text>
+                <Text style={s.notificationEmptyTitle}>{tr("You're all caught up")}</Text>
+                <Text style={s.notificationEmptyText}>{tr("New announcements will appear here.")}</Text>
               </View>}
             </View>
           </Animated.View>
@@ -335,7 +312,7 @@ export default function SnapStudyHomeDashboard({
         <MobileHome
           c={c}
           language={language}
-          locale={locale}
+          locale={dateLocale}
           sessions={sessions}
           latestPreview={latest?.summary ? cleanPreview(latest.summary) : ""}
           todaySessions={todaySessions}
@@ -363,7 +340,7 @@ export default function SnapStudyHomeDashboard({
             <GlassSurface style={s.glassContinue} intensity={30} radius={22}><Pressable onPress={() => openSession(latest.id)} style={s.continueCard}>
               <View style={s.continueTop}>
                 <View style={s.documentIcon}><Ionicons name="document-text" size={22} color={c.accent} /></View>
-                <Text style={s.cardDate}>{new Date(latest.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text>
+                <Text style={s.cardDate}>{new Date(latest.createdAt).toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}</Text>
               </View>
               <Text numberOfLines={2} style={s.continueTitle}>{latest.topic || "Study set"}</Text>
               <Text numberOfLines={2} style={s.continueSummary}>{latest.summary ? cleanPreview(latest.summary) : copy.continueDesc}</Text>
@@ -391,7 +368,7 @@ export default function SnapStudyHomeDashboard({
             {sessions.length ? sessions.slice(0, 4).map((item, index) => (
               <Pressable key={item.id} onPress={() => openSession(item.id)} style={[s.recentRow, index === Math.min(sessions.length, 4) - 1 && s.lastRecentRow]}>
                 <View style={s.recentIcon}><Ionicons name="layers-outline" size={17} color={c.accent} /></View>
-                <View style={s.recentCopy}><Text numberOfLines={1} style={s.recentTitle}>{item.topic || "Study set"}</Text><Text style={s.recentMeta}>{new Date(item.createdAt).toLocaleDateString(locale, { month: "short", day: "numeric" })}</Text></View>
+                <View style={s.recentCopy}><Text numberOfLines={1} style={s.recentTitle}>{item.topic || "Study set"}</Text><Text style={s.recentMeta}>{new Date(item.createdAt).toLocaleDateString(dateLocale, { month: "short", day: "numeric" })}</Text></View>
                 <Ionicons name="chevron-forward" size={17} color={c.subtle} />
               </Pressable>
             )) : renderSampleGrid()}
@@ -435,36 +412,36 @@ export default function SnapStudyHomeDashboard({
           <MotionPressable hoverLift disabled={busy} onPress={onScan} onHoverIn={() => Animated.spring(scanArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(scanArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.scanTile]}>
             <View>
               <View style={[s.createIconLarge, s.scanIcon]}><Ionicons name="camera-outline" size={25} color="#167FA6" /></View>
-              <Text style={s.createTileTitle}>{sv ? "Ta en bild" : ar ? "التقط صورة" : "Take a picture"}</Text>
-              <Text style={s.createTileDesc}>{sv ? "Fotografera dina anteckningar" : ar ? "صوّر ملاحظاتك" : "Capture notes with your camera"}</Text>
+              <Text style={s.createTileTitle}>{tr("Take a picture")}</Text>
+              <Text style={s.createTileDesc}>{tr("Capture notes with your camera")}</Text>
               <Text style={s.createTileHint}>{copy.scanHint}</Text>
             </View>
-            <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna kamera" : ar ? "افتح الكاميرا" : "Open camera"}</Text><Animated.View style={{ transform: [{ translateX: scanArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
+            <View style={s.createTileAction}><Text style={s.createTileActionText}>{tr("Open camera")}</Text><Animated.View style={{ transform: [{ translateX: scanArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
           <MotionPressable hoverLift disabled={busy} onPress={onNotes} onHoverIn={() => Animated.spring(pasteArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(pasteArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.pasteTile]}>
             <View>
               <View style={[s.createIconLarge, s.textIcon]}><Ionicons name="clipboard-outline" size={25} color="#159B98" /></View>
-              <Text style={s.createTileTitle}>{sv ? "Klistra in text" : ar ? "الصق النص" : "Paste text"}</Text>
-              <Text style={s.createTileDesc}>{sv ? "Förvandla text till studiematerial" : ar ? "حوّل النص إلى مواد دراسية" : "Turn notes or copied text into study material"}</Text>
+              <Text style={s.createTileTitle}>{tr("Paste text")}</Text>
+              <Text style={s.createTileDesc}>{tr("Turn notes or copied text into study material")}</Text>
               <Text style={s.createTileHint}>{copy.pasteHint}</Text>
             </View>
-            <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Lägg till text" : ar ? "أضف نصًا" : "Add text"}</Text><Animated.View style={{ transform: [{ translateX: pasteArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
+            <View style={s.createTileAction}><Text style={s.createTileActionText}>{tr("Add text")}</Text><Animated.View style={{ transform: [{ translateX: pasteArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
           <MotionPressable hoverLift disabled={busy} onPress={onPhotos} onHoverIn={() => Animated.spring(photoArrowMotion, { toValue: 2, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} onHoverOut={() => Animated.spring(photoArrowMotion, { toValue: 0, useNativeDriver: true, speed: 24, bounciness: 5 }).start()} style={[s.createTile, s.photoTile]}>
             <View>
               <View style={[s.createIconLarge, s.photoIcon]}><Ionicons name="images-outline" size={25} color="#4777B8" /></View>
-              <Text style={s.createTileTitle}>{sv ? "Välj bilder" : ar ? "اختر الصور" : "Choose photos"}</Text>
-              <Text style={s.createTileDesc}>{sv ? "Importera sidor från galleriet" : ar ? "استورد صفحات من معرض الصور" : "Import pages and screenshots from your library"}</Text>
+              <Text style={s.createTileTitle}>{tr("Choose photos")}</Text>
+              <Text style={s.createTileDesc}>{tr("Import pages and screenshots from your library")}</Text>
               <Text style={s.createTileHint}>{copy.photoHint}</Text>
             </View>
-            <View style={s.createTileAction}><Text style={s.createTileActionText}>{sv ? "Öppna galleri" : ar ? "افتح المعرض" : "Open gallery"}</Text><Animated.View style={{ transform: [{ translateX: photoArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
+            <View style={s.createTileAction}><Text style={s.createTileActionText}>{tr("Open gallery")}</Text><Animated.View style={{ transform: [{ translateX: photoArrowMotion }] }}><Ionicons name="arrow-forward" size={15} color={c.accent}/></Animated.View></View>
           </MotionPressable>
         </View>
       </View>
 
       <View style={s.aiSection}>
-        <View style={s.sectionHeader}><Text style={s.sectionTitle}>{sv ? "AI tools" : ar ? "استوديو الدراسة بالذكاء الاصطناعي" : "AI tools"}</Text><Text style={s.aiBadge}>AI</Text></View>
-        <Text style={s.aiIntro}>{sv ? "Välj ett verktyg och gör nästa studiepass mer aktivt." : "Choose a tool to turn your next study session into active learning."}</Text>
+        <View style={s.sectionHeader}><Text style={s.sectionTitle}>{tr("AI tools")}</Text><Text style={s.aiBadge}>AI</Text></View>
+        <Text style={s.aiIntro}>{tr("Choose a tool to turn your next study session into active learning.")}</Text>
         <View style={[s.aiGrid,{gap:aiGap}]} onLayout={event => { const measured = event.nativeEvent.layout.width; setAiGridWidth(current => Math.abs(current - measured) > 1 ? measured : current); }}>{aiFeatures.map((feature, index) => <MotionPressable key={feature.route} hoverLift onPress={() => router.push(feature.route as any)} style={[s.aiFeature, aiCardWidth !== undefined ? { width: aiCardWidth, flexBasis: aiCardWidth } : null, index === 0 && s.aiFeatureFeatured]}><View style={[s.aiFeatureIcon, { backgroundColor: feature.tone + "20", borderColor: feature.tone + "45" }]}><Ionicons name={feature.icon as any} size={20} color={feature.tone}/></View><Text style={s.aiFeatureTitle} numberOfLines={2}>{feature.title}</Text><Text style={s.aiFeatureDesc} numberOfLines={2}>{feature.desc}</Text><View style={s.aiFeatureArrow}><Ionicons name="arrow-forward-outline" size={15} color={c.accent}/></View></MotionPressable>)}</View>
       </View>
 

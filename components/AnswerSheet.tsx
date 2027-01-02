@@ -7,6 +7,8 @@ import SpringPressable from "./SpringPressable";
 import { springTo, useReducedMotion } from "../lib/motion";
 import { playSound } from "../lib/sounds";
 import { useTheme } from "../lib/theme";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 const GOOD = "#34A56A";
 const BAD = "#E05A5A";
@@ -28,6 +30,7 @@ type Props = {
 
 /** Slides up after a quiz answer, with the mascot springing out on top of it. */
 export default function AnswerSheet({ correct, turn, inARow, children, actionLabel, onContinue }: Props) {
+  useLanguage(); // redraw when the language changes
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
   const slide = useRef(new Animated.Value(reduced ? 1 : 0)).current;
@@ -47,7 +50,7 @@ export default function AnswerSheet({ correct, turn, inARow, children, actionLab
       <Mascot pose={pose} size={112} celebrate={correct} style={s.mascot} />
       <View style={s.head}>
         <Ionicons name={correct ? "checkmark-circle" : "close-circle"} size={26} color={tone} />
-        <Text style={[s.title, { color: tone }]}>{correct ? (onStreak ? `${inARow} in a row!` : PRAISE[turn % PRAISE.length]) : "Not quite"}</Text>
+        <Text style={[s.title, { color: tone }]}>{correct ? (onStreak ? tr("{n} in a row!", { n: inARow }) : PRAISE[turn % PRAISE.length]) : "Not quite"}</Text>
       </View>
       {children ? <ScrollView style={s.body} showsVerticalScrollIndicator={false}>{children}</ScrollView> : null}
       <SpringPressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onContinue} style={[s.button, { backgroundColor: tone }]}>

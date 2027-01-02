@@ -7,6 +7,7 @@ import { router, usePathname } from "expo-router";
 import { LocalizedText as Text } from "./LocalizedText";
 import { useTheme } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import DailyAIUsage from "./DailyAIUsage";
 
 type Item = { href: string; icon: ComponentProps<typeof Ionicons>["name"]; label: string; routes?: string[] };
@@ -66,9 +67,9 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop 
   const main: Item[] = [
     { href: "/", icon: "home-outline", label: "home" },
     { href: "/study-hub", icon: "book-outline", label: "studyHub", routes: ["/study-hub", "/study", "/focus", "/planner", "/weak-topics"] },
-    { href: "/library", icon: "library-outline", label: language === "sv" ? "Studiepaket" : language === "ar" ? "مجموعات الدراسة" : "Study Sets" },
-    { href: "/ai", icon: "sparkles-outline", label: language === "sv" ? "AI-chatt" : language === "ar" ? "محادثة الذكاء الاصطناعي" : "AI Chat" },
-    { href: "/ai-lab", icon: "flask-outline", label: language === "sv" ? "AI-labb" : language === "ar" ? "مختبر الذكاء الاصطناعي" : "AI Lab" },
+    { href: "/library", icon: "library-outline", label: tr("Study Sets") },
+    { href: "/ai", icon: "sparkles-outline", label: tr("AI Chat") },
+    { href: "/ai-lab", icon: "flask-outline", label: tr("AI Lab") },
     { href: "/history", icon: "albums-outline", label: "history" },
   ];
   const community: Item[] = [
@@ -106,15 +107,15 @@ export default function SidebarNav({ mobileOpen = false, onMobileClose, safeTop 
       </Pressable>
       </View>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[s.navContent, compact && s.compactNavContent]}>
-        {!compact ? <Text style={[s.sectionLabel, { color: c.subtle }]}>{language === "sv" ? "LÄRANDE" : language === "ar" ? "التعلّم" : "LEARNING"}</Text> : null}
+        {!compact ? <Text style={[s.sectionLabel, { color: c.subtle }]}>{tr("LEARNING")}</Text> : null}
         {main.map(renderItem)}
-        {!compact ? <Text style={[s.sectionLabel, s.secondSection, { color: c.subtle }]}>{language === "sv" ? "GEMENSKAP" : language === "ar" ? "المجتمع" : "COMMUNITY"}</Text> : null}
+        {!compact ? <Text style={[s.sectionLabel, s.secondSection, { color: c.subtle }]}>{tr("COMMUNITY")}</Text> : null}
         {community.map(renderItem)}
         {!compact ? <DailyAIUsage /> : null}
       </ScrollView>
       <View style={[s.bottom, compact && s.compactBottom]}>
-        {renderItem({ href: "/progress", icon: "stats-chart-outline", label: language === "sv" ? "Framsteg" : language === "ar" ? "التقدم" : "Progress" })}
-        {renderItem({ href: "/account", icon: "person-circle-outline", label: language === "sv" ? "Profil" : language === "ar" ? "الملف الشخصي" : "Profile" })}
+        {renderItem({ href: "/progress", icon: "stats-chart-outline", label: tr("Progress") })}
+        {renderItem({ href: "/account", icon: "person-circle-outline", label: tr("Profile") })}
       </View>
       {!compact && <Text style={[s.footer, { color: c.subtle }]}>OPENMINDE AI  ·  STUDY BETTER</Text>}
     </Animated.View>

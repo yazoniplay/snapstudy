@@ -9,6 +9,8 @@ import { getActivityDays, getStreak, loadGamification, localDate, type Gamificat
 import { springTo, useReducedMotion } from "../lib/motion";
 import { msUntilMidnight, nextMilestone, timeLeftLabel, weekStrip, type DayStatus } from "../lib/streak-view";
 import { useTheme } from "../lib/theme";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 const BLUE = "#1C8FF5";
 const NIGHT = "#0B2A5B";
@@ -20,6 +22,7 @@ type Props = {
 };
 
 export default function StreakCard({ state: provided }: Props) {
+  useLanguage(); // redraw when the language changes
   const { colors: c } = useTheme();
   const reduced = useReducedMotion();
   const [loaded, setLoaded] = useState<GamificationState | null>(null);
@@ -73,10 +76,10 @@ export default function StreakCard({ state: provided }: Props) {
     : doneToday ? "You're on a roll!" : "Keep your streak alive!";
   const detail = current === 0
     ? "Complete a study session to light your first flame."
-    : doneToday ? "You've practised today. Come back tomorrow!" : timeLeftLabel(msUntilMidnight(now)) + " left to keep your streak.";
+    : doneToday ? "You've practised today. Come back tomorrow!" : tr("{time} left to keep your streak.", { time: timeLeftLabel(msUntilMidnight(now)) });
 
   return (
-    <View style={[s.card, { backgroundColor: c.surface, borderColor: c.border }]} accessibilityLabel={`Study streak, ${current} days`}>
+    <View style={[s.card, { backgroundColor: c.surface, borderColor: c.border }]} accessibilityLabel={tr("Study streak, {n} days", { n: current })}>
       <View style={s.hero}>
         <StreakFlame size={128} lit={current > 0} />
         <Animated.View style={{ opacity: numberReveal, transform: [{ scale: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }, { translateY: numberReveal.interpolate({ inputRange: [0, 1], outputRange: [18, 0] }) }] }}>
@@ -88,7 +91,7 @@ export default function StreakCard({ state: provided }: Props) {
         <Text style={s.heroCaption}>{doneToday ? "You're building a great habit." : current > 0 ? "Practice every day to keep it going!" : "One small session is all it takes."}</Text>
         <View style={s.bestBadge}>
           <Ionicons name="trophy" size={13} color="#06305C" />
-          <Text style={s.bestText}>BEST: {Math.max(streak.best, current)} DAYS</Text>
+          <Text style={s.bestText}>{tr("BEST: {n} DAYS",{n:Math.max(streak.best, current)})}</Text>
         </View>
       </View>
 
@@ -124,7 +127,7 @@ export default function StreakCard({ state: provided }: Props) {
               <Ionicons name="trophy-outline" size={16} color={BLUE} />
               <Text style={[s.challengeTitle, { color: c.text }]}>{milestone.title}</Text>
             </View>
-            <Text style={[s.challengeRemaining, { color: c.muted }]}>{milestone.remaining} to go</Text>
+            <Text style={[s.challengeRemaining, { color: c.muted }]}>{tr("{n} to go",{n:milestone.remaining})}</Text>
           </View>
           <View style={[s.track, { backgroundColor: c.border }]}>
             <View style={[s.trackFill, { width: `${Math.round((milestone.progress ?? 0) * 100)}%` }]} />
@@ -135,7 +138,7 @@ export default function StreakCard({ state: provided }: Props) {
       <View style={[s.freezeRow, { borderTopColor: c.border }]}>
         <View style={s.freezeIcon}><Ionicons name="snow" size={19} color={BLUE} /></View>
         <View style={s.freezeCopy}>
-          <Text style={[s.freezeTitle, { color: c.text }]}>{state.streakFreezes} STREAK {state.streakFreezes === 1 ? "FREEZE" : "FREEZES"}</Text>
+          <Text style={[s.freezeTitle, { color: c.text }]}>{state.streakFreezes === 1 ? tr("1 STREAK FREEZE") : tr("{n} STREAK FREEZES",{n:state.streakFreezes})}</Text>
           <Text style={[s.freezeDetail, { color: c.muted }]}>Used for you when you miss a day.</Text>
         </View>
       </View>

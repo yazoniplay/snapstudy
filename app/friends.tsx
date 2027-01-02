@@ -9,6 +9,7 @@ import AdBanner from "../components/AdBanner";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import ConfirmActionModal from "../components/ConfirmActionModal";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import PlusUpsell from "../components/PlusUpsell";
 
 type Profile = { id: string; username: string | null; display_name: string | null; avatar_url: string | null };
@@ -83,7 +84,7 @@ export default function Friends() {
     setWorkingId(person.id);
     const { error } = await supabase.rpc("send_friend_request", { target_user_id: person.id });
     if (error) Alert.alert("Couldn't send request", error.message);
-    else { Alert.alert("Request sent", `Your friend request was sent to ${person.display_name || person.username || "this student"}.`); setResults(current => current.filter(p => p.id !== person.id)); setSuggestions(current=>current.filter(p=>p.id!==person.id)); await load(); }
+    else { Alert.alert("Request sent", tr("Your friend request was sent to {name}.",{name:person.display_name || person.username || tr("this student")})); setResults(current => current.filter(p => p.id !== person.id)); setSuggestions(current=>current.filter(p=>p.id!==person.id)); await load(); }
     setWorkingId("");
   }
 
@@ -105,7 +106,7 @@ export default function Friends() {
 
   function personCard(person: Profile, action: ReactNode, key = person.id) {
     return <View key={key} style={s.personCard}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`View ${displayName(person)} profile`} onPress={()=>router.push({pathname:"/profile",params:{userId:person.id}})} style={s.personAvatar}>{person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={s.avatarImage}/> : <Text style={s.avatarLetter}>{displayName(person).slice(0,1).toUpperCase()}</Text>}</Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("View {name} profile",{name:displayName(person)})} onPress={()=>router.push({pathname:"/profile",params:{userId:person.id}})} style={s.personAvatar}>{person.avatar_url ? <Image source={{ uri: person.avatar_url }} style={s.avatarImage}/> : <Text style={s.avatarLetter}>{displayName(person).slice(0,1).toUpperCase()}</Text>}</Pressable>
       <View style={s.personMeta}><Text style={s.personName} numberOfLines={1}>{displayName(person)}</Text><Text style={s.personHandle} numberOfLines={1}>@{person.username || "student"}</Text></View>
       {action}
     </View>;
@@ -115,7 +116,7 @@ export default function Friends() {
     <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
       <View style={s.topline}><View style={s.titleIcon}><Ionicons name="people" size={23} color={c.accent}/></View><View style={{flex:1}}><Text style={s.eyebrow}>STUDY TOGETHER</Text><Text style={s.title}>Friends</Text></View><View style={s.countPill}><Ionicons name="people-outline" size={15} color={c.accent}/><Text style={s.countText}>{accepted.length}</Text></View></View>
       <Text style={s.subtitle}>Find your people, share notes, and celebrate every win.</Text>
-      <SegmentedControl accessibilityLabel="Friends sections" value={tab} onChange={setTab} options={[{value:"friends",label:"Friends"},{value:"requests",label:`Requests${incoming.length ? ` · ${incoming.length}` : ""}`},{value:"find",label:"Find people"}]}/>
+      <SegmentedControl accessibilityLabel={tr("Friends sections")} value={tab} onChange={setTab} options={[{value:"friends",label:"Friends"},{value:"requests",label:`${tr("Requests")}${incoming.length ? ` · ${incoming.length}` : ""}`},{value:"find",label:"Find people"}]}/>
       {tab === "friends" && <View style={s.section}>
         <Text style={s.sectionTitle}>Your study circle</Text>
         {loading ? <ActivityIndicator color={c.accent} style={{margin:28}}/> : accepted.length ? accepted.map(row => personCard(row.profile, <View style={s.actions}><Pressable accessibilityLabel="Open chat" style={s.chatButton} onPress={()=>router.push({ pathname:"/chat", params:{ friendshipId:row.id, friendId:row.profile.id, name:displayName(row.profile) } })}><Ionicons name="chatbubble-ellipses" size={17} color={c.onAccent}/><Text style={s.chatButtonText}>Chat</Text></Pressable><Pressable accessibilityLabel="Remove friend" style={s.moreButton} onPress={()=>removeFriend(row)}><Ionicons name="ellipsis-horizontal" size={18} color={c.muted}/></Pressable></View>, row.id)) : <View style={s.empty}><View style={s.emptyIcon}><Ionicons name="people-outline" size={25} color={c.accent}/></View><Text style={s.emptyTitle}>Your circle starts here</Text><Text style={s.emptyText}>Find classmates by username and send your first friend request.</Text><Pressable style={s.primary} onPress={()=>setTab("find")}><Text style={s.primaryText}>Find people</Text><Ionicons name="arrow-forward" size={16} color={c.onAccent}/></Pressable></View>}
@@ -129,14 +130,14 @@ export default function Friends() {
       {tab === "find" && <View style={s.section}>
         <Text style={s.sectionTitle}>Find a friend</Text><Text style={s.emptyText}>Search by username or display name. Only send requests to people you know.</Text>
         <View style={s.searchRow}><Ionicons name="search" size={19} color={c.muted}/><TextInput value={query} onChangeText={setQuery} placeholder="Search students…" placeholderTextColor={c.subtle} autoCapitalize="none" autoCorrect={false} returnKeyType="search" onSubmitEditing={search} style={s.searchInput}/><Pressable onPress={search} disabled={searching} style={s.searchButton}>{searching?<ActivityIndicator size="small" color={c.onAccent}/>:<Ionicons name="arrow-forward" size={18} color={c.onAccent}/>}</Pressable></View>
-        {results.map(person=>personCard(person,<Pressable disabled={workingId===person.id} style={s.addButton} onPress={()=>sendRequest(person)}>{workingId===person.id?<ActivityIndicator size="small" color={c.onAccent}/>:<><Ionicons name="person-add" size={15} color={c.onAccent}/><Text style={s.addButtonText}>Add</Text></>}</Pressable>))}{!query.trim()&&<View style={s.suggestionsSection}><View style={s.suggestionsHead}><View style={{flex:1}}><Text style={s.sectionTitle}>{language==="sv"?"Förslag på klasskompisar":"Suggested classmates"}</Text><Text style={s.suggestionsSub}>{language==="sv"?"Hitta fler att plugga med":"Discover people to study with"}</Text></View><Ionicons name="sparkles" size={18} color={c.accent}/></View>{suggestionsLoading?<ActivityIndicator color={c.accent} style={{margin:14}}/>:suggestions.length?suggestions.map(person=>personCard(person,<Pressable disabled={workingId===person.id} style={s.addButton} onPress={()=>sendRequest(person)}>{workingId===person.id?<ActivityIndicator size="small" color={c.onAccent}/>:<><Ionicons name="person-add" size={15} color={c.onAccent}/><Text style={s.addButtonText}>Add</Text></>}</Pressable>, "suggest-"+person.id)):<Text style={s.emptyText}>{language==="sv"?"Inga nya förslag just nu.":"No new suggestions right now."}</Text>}</View>}
+        {results.map(person=>personCard(person,<Pressable disabled={workingId===person.id} style={s.addButton} onPress={()=>sendRequest(person)}>{workingId===person.id?<ActivityIndicator size="small" color={c.onAccent}/>:<><Ionicons name="person-add" size={15} color={c.onAccent}/><Text style={s.addButtonText}>Add</Text></>}</Pressable>))}{!query.trim()&&<View style={s.suggestionsSection}><View style={s.suggestionsHead}><View style={{flex:1}}><Text style={s.sectionTitle}>{tr("Suggested classmates")}</Text><Text style={s.suggestionsSub}>{tr("Discover people to study with")}</Text></View><Ionicons name="sparkles" size={18} color={c.accent}/></View>{suggestionsLoading?<ActivityIndicator color={c.accent} style={{margin:14}}/>:suggestions.length?suggestions.map(person=>personCard(person,<Pressable disabled={workingId===person.id} style={s.addButton} onPress={()=>sendRequest(person)}>{workingId===person.id?<ActivityIndicator size="small" color={c.onAccent}/>:<><Ionicons name="person-add" size={15} color={c.onAccent}/><Text style={s.addButtonText}>Add</Text></>}</Pressable>, "suggest-"+person.id)):<Text style={s.emptyText}>{tr("No new suggestions right now.")}</Text>}</View>}
         {!results.length && <View style={s.searchHint}><Ionicons name="sparkles-outline" size={19} color={c.accent}/><Text style={s.searchHintText}>Try a username or at least two letters of a name.</Text></View>}
       </View>}
       <View style={s.privacy}><Ionicons name="shield-checkmark-outline" size={18} color={c.accent}/><Text style={s.privacyText}>Messages are private to accepted friends. You can remove a friend at any time.</Text></View>
       <AdBanner/>
     <PlusUpsell /></ScrollView>
     
-  <ConfirmActionModal visible={!!friendToRemove} title="Remove friend?" message={"Remove "+(friendToRemove?.profile.display_name || friendToRemove?.profile.username || "this student")+" from your friends? You can send another request later."} confirmLabel="Remove friend" cancelLabel="Keep friend" busy={removingFriend} onCancel={()=>setFriendToRemove(null)} onConfirm={confirmRemoveFriend}/>
+  <ConfirmActionModal visible={!!friendToRemove} title="Remove friend?" message={tr("Remove {name} from your friends? You can send another request later.",{name:friendToRemove?.profile.display_name || friendToRemove?.profile.username || "this student"})} confirmLabel="Remove friend" cancelLabel="Keep friend" busy={removingFriend} onCancel={()=>setFriendToRemove(null)} onConfirm={confirmRemoveFriend}/>
   </SafeAreaView>;
 }
 

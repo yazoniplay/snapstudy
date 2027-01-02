@@ -8,10 +8,13 @@ import { router } from "expo-router";
 import { awardXP, loadGamification } from "../lib/gamification";
 import { useTheme } from "../lib/theme";
 import ConfirmActionModal from "../components/ConfirmActionModal";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 type FocusMode="focus"|"short"|"long";
 const DEFAULT_DURATIONS:Record<FocusMode,number>={focus:25*60,short:5*60,long:15*60};
 export default function FocusRoom(){
+  useLanguage(); // redraw when the language changes
  const { colors:c } = useTheme();
  const [mode,setMode]=useState<FocusMode>("focus");
  const [durations,setDurations]=useState(DEFAULT_DURATIONS);
@@ -35,7 +38,7 @@ export default function FocusRoom(){
  useEffect(()=>{
   if(seconds!==0||!running)return;
   setRunning(false);setFinished(true);
-  if(mode==="focus"&&!completed.current){completed.current=true;awardXP(runId.current,40,"focus",`${durations.focus/60}-minute focus session`,{focusSessions:1,focusMinutes:durations.focus/60}).then(v=>setXp(v.totalXp)).catch(e=>console.warn("Focus XP award failed",e));}
+  if(mode==="focus"&&!completed.current){completed.current=true;awardXP(runId.current,40,"focus",tr("{n}-minute focus session",{n:durations.focus/60}),{focusSessions:1,focusMinutes:durations.focus/60}).then(v=>setXp(v.totalXp)).catch(e=>console.warn("Focus XP award failed",e));}
  },[seconds,running,mode,durations.focus]);
  function choose(next:FocusMode){setRunning(false);setMode(next);setSeconds(durations[next]);setFinished(false);completed.current=false;runId.current="focus-room-"+Date.now();}
  function reset(){setRunning(false);setSeconds(durations[mode]);setFinished(false);completed.current=false;runId.current="focus-room-"+Date.now();setConfirmReset(false);}
@@ -52,7 +55,7 @@ export default function FocusRoom(){
     </View>
     <Animated.View style={[styles.center,{opacity:appear,transform:[{translateY:appear.interpolate({inputRange:[0,1],outputRange:[20,0]})}]}]}>
      <View style={styles.modeTabs}>
-      {(["focus","short","long"] as FocusMode[]).map(item=><Pressable key={item} onPress={()=>choose(item)} style={[styles.modeTab,mode===item&&styles.modeActive]}><Text style={[styles.modeText,mode===item&&styles.modeTextActive]}>{item==="focus"?`${durations.focus/60} min focus`:item==="short"?`${durations.short/60} min break`:"Long break"}</Text></Pressable>)}
+      {(["focus","short","long"] as FocusMode[]).map(item=><Pressable key={item} onPress={()=>choose(item)} style={[styles.modeTab,mode===item&&styles.modeActive]}><Text style={[styles.modeText,mode===item&&styles.modeTextActive]}>{item==="focus"?tr("{n} min focus",{n:durations.focus/60}):item==="short"?tr("{n} min break",{n:durations.short/60}):"Long break"}</Text></Pressable>)}
      </View>
      <Text style={styles.headline}>{mode==="focus"?"Find your flow.":mode==="short"?"Take a breath.":"Step away a little."}</Text>
      <Text style={styles.subtitle}>{mode==="focus"?"One thing at a time. You’ve got this.":"Rest is part of learning, too."}</Text>

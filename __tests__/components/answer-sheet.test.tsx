@@ -5,6 +5,7 @@ import AnswerSheet from "../../components/AnswerSheet";
 import Mascot from "../../components/Mascot";
 
 jest.mock("../../lib/sounds", () => ({ playSound: jest.fn() }));
+jest.mock("../../lib/language", () => ({ useLanguage: () => ({ language: "en" }) }));
 jest.mock("../../lib/theme", () => ({ useTheme: () => ({ colors: { surface: "#000" }, fontScale: "normal" }) }));
 jest.mock("../../components/LocalizedText", () => ({ LocalizedText: require("react-native").Text }));
 jest.mock("@expo/vector-icons/Ionicons", () => "Ionicons");

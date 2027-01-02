@@ -9,6 +9,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import { supabase } from "../lib/supabase";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import ConfirmActionModal from "../components/ConfirmActionModal";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 type ChatReaction = {message_id:string;user_id:string;emoji:string};
 type ChatMessage = { id:string; friendship_id:string; sender_id:string; message_type:"text"|"image"|"gift"; body:string|null; media_path:string|null; gift_code:string|null; created_at:string; read_at:string|null; delivered_at:string|null; reply_to?:string|null; edited_at?:string|null; deleted_at?:string|null; imageUrl?:string|null; reactions?:ChatReaction[] };
@@ -19,6 +21,7 @@ const GIFTS: Record<string,{emoji:string;label:string}> = {
 };
 
 export default function Chat() {
+  useLanguage(); // redraw when the language changes
   const params = useLocalSearchParams<{friendshipId:string;friendId:string;name?:string}>();
   const friendshipId = String(params.friendshipId || "");
   const friendId = String(params.friendId || "");
@@ -152,7 +155,7 @@ export default function Chat() {
   return <SafeAreaView style={s.safe}>
     <LinearGradient colors={[c.surface,c.accentSoft]} start={{x:0,y:0}} end={{x:1,y:1}} style={s.header}>
       <Pressable style={s.backButton} onPress={()=>router.back()}><Ionicons name="chevron-back" size={25} color={c.text}/></Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={`View ${friendName} profile`} onPress={()=>router.push({pathname:"/profile",params:{userId:friendId}})} style={s.avatar}>{friendAvatar?<Image source={{uri:friendAvatar}} style={{width:44,height:44,borderRadius:16}}/>:<Text style={s.avatarText}>{friendName.slice(0,1).toUpperCase()}</Text>}</Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={tr("View {name} profile",{name:friendName})} onPress={()=>router.push({pathname:"/profile",params:{userId:friendId}})} style={s.avatar}>{friendAvatar?<Image source={{uri:friendAvatar}} style={{width:44,height:44,borderRadius:16}}/>:<Text style={s.avatarText}>{friendName.slice(0,1).toUpperCase()}</Text>}</Pressable>
       <View style={{flex:1}}><Text style={s.headerName} numberOfLines={1}>{friendName}</Text><Text style={s.headerSub}>Your private study chat</Text></View>
       <Pressable style={s.headerAction} onPress={()=>Alert.alert("Chat safety","Only chat with people you know. You can remove this friend from the Friends screen.")}><Ionicons name="shield-checkmark-outline" size={20} color={c.accent}/></Pressable>
     </LinearGradient>
@@ -160,7 +163,7 @@ export default function Chat() {
     <View style={{flex:1}}>
       <ScrollView ref={scrollRef} contentContainerStyle={s.messageList} keyboardShouldPersistTaps="handled" onContentSizeChange={()=>scrollRef.current?.scrollToEnd({animated:true})}>
         <View style={s.chatNotice}><View style={s.noticeIcon}><Ionicons name="lock-closed" size={12} color={c.accent}/></View><View><Text style={s.noticeTitle}>YOUR PRIVATE STUDY SPACE</Text><Text style={s.noticeText}>Chat, share notes and learn together.</Text></View></View>
-        {loading ? <ActivityIndicator color={c.accent} style={{marginTop:40}}/> : messages.length===0 ? <View style={s.empty}><Text style={s.emptyEmoji}>💬</Text><Text style={s.emptyTitle}>Say hey to {friendName.split(" ")[0]}!</Text><Text style={s.emptyText}>Share a question, send a note photo, or drop a little gift.</Text></View> : messages.map(message=>{
+        {loading ? <ActivityIndicator color={c.accent} style={{marginTop:40}}/> : messages.length===0 ? <View style={s.empty}><Text style={s.emptyEmoji}>💬</Text><Text style={s.emptyTitle}>{tr("Say hey to {name}!",{name:friendName.split(" ")[0]})}</Text><Text style={s.emptyText}>Share a question, send a note photo, or drop a little gift.</Text></View> : messages.map(message=>{
           const mine=message.sender_id===userId;
           const gift=message.gift_code?GIFTS[message.gift_code]:null;
           const replied=message.reply_to?messages.find(item=>item.id===message.reply_to):null;
@@ -179,7 +182,7 @@ export default function Chat() {
             </View>
           </View>;
         })}
-        {friendTyping&&<View style={s.typingRow}><View style={s.typingAvatar}><Text style={s.avatarText}>{friendName.slice(0,1).toUpperCase()}</Text></View><View style={s.typingBubble}><Text style={s.typingDots}>•••</Text><Text style={s.typingLabel}>{friendName.split(" ")[0]} is typing</Text></View></View>}
+        {friendTyping&&<View style={s.typingRow}><View style={s.typingAvatar}><Text style={s.avatarText}>{friendName.slice(0,1).toUpperCase()}</Text></View><View style={s.typingBubble}><Text style={s.typingDots}>•••</Text><Text style={s.typingLabel}>{tr("{name} is typing",{name:friendName.split(" ")[0]})}</Text></View></View>}
       </ScrollView>
       {giftPicker&&<View style={s.giftTray}>{Object.entries(GIFTS).map(([code,gift])=><Pressable key={code} style={s.giftChoice} onPress={()=>sendGift(code)}><Text style={s.giftChoiceEmoji}>{gift.emoji}</Text><Text style={s.giftChoiceLabel}>{gift.label}</Text></Pressable>)}</View>}
       {(replyTo||editingMessageId)&&<View style={s.composerBanner}><View style={{flex:1}}><Text style={s.composerBannerTitle}>{editingMessageId?"Editing message":"Replying to message"}</Text><Text numberOfLines={1} style={s.composerBannerText}>{editingMessageId?messages.find(m=>m.id===editingMessageId)?.body:messages.find(m=>m.id===replyTo)?.body}</Text></View><Pressable onPress={()=>{setReplyTo(null);setEditingMessageId(null);setDraft("");}}><Ionicons name="close-circle" size={21} color={c.subtle}/></Pressable></View>}

@@ -4,15 +4,26 @@ import { LocalizedText as Text } from "./LocalizedText";
 import { buyPlan, manageSubscription, restorePurchases, subscribeStoreResults } from "../lib/billing";
 import type { StorePlan } from "../lib/billing.types";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import type { PlusEntitlement } from "../lib/plus";
 import { useTheme } from "../lib/theme";
 
-const COPY = {
-  en: { subscribe: "Subscribe to", switch: "Switch to", month: "month", current: "This is your current plan.", web: "You already subscribe through the SnapStudy website. Manage it there so you aren't charged twice.", restore: "Restore purchases", manage: "Manage in Google Play", renews: "Renews monthly until you cancel in Google Play.", done: "Payment confirmed. Your plan is active.", pending: "Google Play is still processing your payment. Your plan unlocks when it completes.", cancelled: "Purchase cancelled. You haven't been charged.", none: "No active Google Play subscription was found for this SnapStudy account.", unavailable: "Couldn't load plans from Google Play.", retry: "Try again" },
-  sv: { subscribe: "Prenumerera på", switch: "Byt till", month: "månad", current: "Det här är din nuvarande plan.", web: "Du prenumererar redan via SnapStudys webbplats. Hantera det där så att du inte betalar två gånger.", restore: "Återställ köp", manage: "Hantera i Google Play", renews: "Förnyas varje månad tills du säger upp i Google Play.", done: "Betalningen är bekräftad. Din plan är aktiv.", pending: "Google Play behandlar fortfarande betalningen. Planen låses upp när den är klar.", cancelled: "Köpet avbröts. Du har inte debiterats.", none: "Ingen aktiv Google Play-prenumeration hittades för det här SnapStudy-kontot.", unavailable: "Kunde inte hämta planer från Google Play.", retry: "Försök igen" },
-  ar: { subscribe: "اشترك في", switch: "التبديل إلى", month: "شهر", current: "هذه هي خطتك الحالية.", web: "أنت مشترك بالفعل عبر موقع SnapStudy. أدر اشتراكك هناك حتى لا تدفع مرتين.", restore: "استعادة المشتريات", manage: "الإدارة في Google Play", renews: "يتجدد شهرياً حتى تلغيه من Google Play.", done: "تم تأكيد الدفع. خطتك مفعّلة.", pending: "لا يزال Google Play يعالج الدفع. تُفتح خطتك عند اكتماله.", cancelled: "تم إلغاء الشراء. لم يتم خصم أي مبلغ.", none: "لا يوجد اشتراك نشط في Google Play لحساب SnapStudy هذا.", unavailable: "تعذر تحميل الخطط من Google Play.", retry: "حاول مرة أخرى" },
-  tr: { subscribe: "Abone ol:", switch: "Geçiş yap:", month: "ay", current: "Bu, mevcut planın.", web: "SnapStudy web sitesinden zaten abonesin. İki kez ödememek için oradan yönet.", restore: "Satın alımları geri yükle", manage: "Google Play'de yönet", renews: "Google Play'den iptal edene kadar her ay yenilenir.", done: "Ödeme onaylandı. Planın etkin.", pending: "Google Play ödemeni hâlâ işliyor. Tamamlanınca planın açılacak.", cancelled: "Satın alma iptal edildi. Ücret alınmadı.", none: "Bu SnapStudy hesabı için etkin bir Google Play aboneliği bulunamadı.", unavailable: "Planlar Google Play'den yüklenemedi.", retry: "Tekrar dene" },
-};
+const copyFor = () => ({
+  subscribe: tr("Subscribe to"),
+  switch: tr("Switch to"),
+  month: tr("month"),
+  current: tr("This is your current plan."),
+  web: tr("You already subscribe through the SnapStudy website. Manage it there so you aren't charged twice."),
+  restore: tr("Restore purchases"),
+  manage: tr("Manage in Google Play"),
+  renews: tr("Renews monthly until you cancel in Google Play."),
+  done: tr("Payment confirmed. Your plan is active."),
+  pending: tr("Google Play is still processing your payment. Your plan unlocks when it completes."),
+  cancelled: tr("Purchase cancelled. You haven't been charged."),
+  none: tr("No active Google Play subscription was found for this SnapStudy account."),
+  unavailable: tr("Couldn't load plans from Google Play."),
+  retry: tr("Try again"),
+});
 
 type Props = {
   plan: StorePlan;
@@ -27,8 +38,8 @@ type Props = {
 
 export default function StorePurchase({ plan, price, entitlement, ready, storeFailed, onRetry, onChanged }: Props) {
   const { colors: c } = useTheme();
-  const { language } = useLanguage();
-  const text = COPY[language as keyof typeof COPY] ?? COPY.en;
+  useLanguage(); // redraw when the language changes
+  const text = copyFor();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 

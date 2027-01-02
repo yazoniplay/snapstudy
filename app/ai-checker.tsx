@@ -6,14 +6,15 @@ import {LocalizedText as Text} from "../components/LocalizedText";
 import {loadStudyData} from "../lib/cloud-study-data";
 import {supabase} from "../lib/supabase";
 import {useTheme} from "../lib/theme";
-import {useLanguage} from "../lib/language";
+import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 
 export default function AIAnswerChecker(){
  const {colors:c}=useTheme();const {language}=useLanguage();const sv=language==="sv";
  const [question,setQuestion]=useState(""),[answer,setAnswer]=useState(""),[subject,setSubject]=useState(""),[result,setResult]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const s=styles(c);
  async function check(){
-  if(question.trim().length<5||answer.trim().length<5){setError(sv?"Lägg till frågan och ditt eget svar först.":"Add the question and your own attempt first.");return;}
+  if(question.trim().length<5||answer.trim().length<5){setError(tr("Add the question and your own attempt first."));return;}
   setBusy(true);setError("");setResult("");
   try{
    const [sessions,weakTopics]=await Promise.all([loadStudyData<any[]>("sessions",[]),loadStudyData<any[]>("weakTopics",[])]);
@@ -22,24 +23,24 @@ export default function AIAnswerChecker(){
    const {data,error:invokeError}=await supabase.functions.invoke("study-chat",{body:{messages:[{role:"user",content:prompt}],context:{...context,answerChecker:true}}});
    if(invokeError)throw invokeError;
    const message=typeof data?.message==="string"?data.message:typeof data?.reply==="string"?data.reply:"";
-   if(!message.trim())throw new Error(sv?"AI gav inget svar. Försök igen.":"The AI returned an empty response. Try again.");
+   if(!message.trim())throw new Error(tr("The AI returned an empty response. Try again."));
    setResult(message);
   }catch(e:any){setError(e?.message||"Could not check this answer. Try again.");}
   finally{setBusy(false);}
  }
  return <SafeAreaView style={s.safe}><View style={s.page}>
-  <View style={s.header}><Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={21} color={c.text}/></Pressable><View style={{flex:1}}><Text style={s.kicker}>OPENMINDE AI · SNAPSTUDY</Text><Text style={s.title}>{sv?"AI-svarskontroll":"AI Answer Checker"}</Text><Text style={s.subtitle}>{sv?"Få tydlig feedback på ditt eget svar.":"Get precise feedback on your own attempt."}</Text></View><View style={s.headerIcon}><Ionicons name="checkmark-done-outline" size={22} color={c.accent}/></View></View>
+  <View style={s.header}><Pressable onPress={()=>router.back()} style={s.back}><Ionicons name="chevron-back" size={21} color={c.text}/></Pressable><View style={{flex:1}}><Text style={s.kicker}>OPENMINDE AI · SNAPSTUDY</Text><Text style={s.title}>{tr("AI Answer Checker")}</Text><Text style={s.subtitle}>{tr("Get precise feedback on your own attempt.")}</Text></View><View style={s.headerIcon}><Ionicons name="checkmark-done-outline" size={22} color={c.accent}/></View></View>
   <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-   <View style={s.intro}><Text style={s.introTitle}>{sv?"Förstå vad som saknas":"Understand what you're missing"}</Text><Text style={s.introText}>{sv?"Skriv in uppgiften och försök själv först. AI:n granskar ditt svar och förklarar hur du kan förbättra det.":"Paste the question and your own attempt. AI checks the reasoning, points out gaps, and shows how to improve."}</Text></View>
+   <View style={s.intro}><Text style={s.introTitle}>{tr("Understand what you're missing")}</Text><Text style={s.introText}>{tr("Paste the question and your own attempt. AI checks the reasoning, points out gaps, and shows how to improve.")}</Text></View>
    <View style={s.formCard}>
-    <Text style={s.label}>{sv?"ÄMNE (VALFRITT)":"SUBJECT (OPTIONAL)"}</Text><TextInput value={subject} onChangeText={setSubject} placeholder={sv?"T.ex. biologi":"e.g. Biology"} placeholderTextColor={c.subtle} style={s.input}/>
-    <Text style={s.label}>{sv?"FRÅGA / UPPGIFT":"QUESTION / PROMPT"}</Text><TextInput value={question} onChangeText={setQuestion} multiline placeholder={sv?"Klistra in frågan här…":"Paste the question here…"} placeholderTextColor={c.subtle} style={[s.input,s.multiline]}/>
-    <Text style={s.label}>{sv?"DITT SVAR":"YOUR ANSWER"}</Text><TextInput value={answer} onChangeText={setAnswer} multiline placeholder={sv?"Skriv ditt eget försök här…":"Write your own attempt here…"} placeholderTextColor={c.subtle} style={[s.input,s.multiline,s.answerInput]}/>
+    <Text style={s.label}>{tr("SUBJECT (OPTIONAL)")}</Text><TextInput value={subject} onChangeText={setSubject} placeholder={tr("e.g. Biology")} placeholderTextColor={c.subtle} style={s.input}/>
+    <Text style={s.label}>{tr("QUESTION / PROMPT")}</Text><TextInput value={question} onChangeText={setQuestion} multiline placeholder={tr("Paste the question here…")} placeholderTextColor={c.subtle} style={[s.input,s.multiline]}/>
+    <Text style={s.label}>{tr("YOUR ANSWER")}</Text><TextInput value={answer} onChangeText={setAnswer} multiline placeholder={tr("Write your own attempt here…")} placeholderTextColor={c.subtle} style={[s.input,s.multiline,s.answerInput]}/>
     {error?<Text style={s.error}>{error}</Text>:null}
-    <Pressable onPress={check} disabled={busy} style={[s.submit,busy&&{opacity:.65}]}>{busy?<ActivityIndicator color={c.onAccent}/>:<><Ionicons name="sparkles" size={17} color={c.onAccent}/><Text style={s.submitText}>{sv?"Kontrollera mitt svar":"Check my answer"}</Text><Ionicons name="arrow-forward" size={16} color={c.onAccent}/></>}</Pressable>
+    <Pressable onPress={check} disabled={busy} style={[s.submit,busy&&{opacity:.65}]}>{busy?<ActivityIndicator color={c.onAccent}/>:<><Ionicons name="sparkles" size={17} color={c.onAccent}/><Text style={s.submitText}>{tr("Check my answer")}</Text><Ionicons name="arrow-forward" size={16} color={c.onAccent}/></>}</Pressable>
    </View>
-   {result?<View style={s.resultCard}><View style={s.resultHeader}><View style={s.resultIcon}><Ionicons name="clipboard" size={19} color={c.accent}/></View><View style={{flex:1}}><Text style={s.resultEyebrow}>{sv?"DIN FEEDBACK":"YOUR FEEDBACK"}</Text><Text style={s.resultTitle}>{sv?"Svaranalys":"Answer review"}</Text></View><Pressable onPress={()=>setResult("")} style={s.clear}><Ionicons name="close" size={17} color={c.muted}/></Pressable></View><Text selectable style={s.resultText}>{result}</Text></View>:null}
-   <Pressable onPress={()=>router.push("/ai")} style={s.chatLink}><Ionicons name="chatbubbles-outline" size={18} color={c.accent}/><Text style={s.chatText}>{sv?"Öppna AI-chatten":"Open AI chat"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></Pressable>
+   {result?<View style={s.resultCard}><View style={s.resultHeader}><View style={s.resultIcon}><Ionicons name="clipboard" size={19} color={c.accent}/></View><View style={{flex:1}}><Text style={s.resultEyebrow}>{tr("YOUR FEEDBACK")}</Text><Text style={s.resultTitle}>{tr("Answer review")}</Text></View><Pressable onPress={()=>setResult("")} style={s.clear}><Ionicons name="close" size={17} color={c.muted}/></Pressable></View><Text selectable style={s.resultText}>{result}</Text></View>:null}
+   <Pressable onPress={()=>router.push("/ai")} style={s.chatLink}><Ionicons name="chatbubbles-outline" size={18} color={c.accent}/><Text style={s.chatText}>{tr("Open AI chat")}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></Pressable>
   </ScrollView>
  </View></SafeAreaView>;
 }

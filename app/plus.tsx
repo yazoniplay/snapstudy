@@ -7,6 +7,7 @@ import { Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, View } from 
 import { router, useLocalSearchParams } from "expo-router";
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr, locale } from "../lib/i18n/translate";
 import { NO_PLUS_ENTITLEMENT, hasPlusFeature, loadPlusEntitlement, loadPlusTrialStatus, startPlusTrial, type PlusEntitlement, type PlusTrialStatus } from "../lib/plus";
 import { supabase } from "../lib/supabase";
 import StorePurchase from "../components/StorePurchase";
@@ -148,11 +149,11 @@ export default function Plus() {
       <Text style={s.priceNote}>{storePrices.plus ? "Monthly subscription through Google Play" : "Monthly subscription · Swedish kronor (SEK)"}</Text>
       <View style={{gap:10,marginTop:18}}>
         <Pressable onPress={()=>setSelectedPlan("plus")} style={{padding:15,borderRadius:15,borderWidth:2,borderColor:selectedPlan==="plus"?c.accent:c.border,backgroundColor:selectedPlan==="plus"?c.accentSoft:c.bg}}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Plus · {plusPrice}/month</Text><Ionicons name={selectedPlan==="plus"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="plus"?c.accent:c.muted}/></View>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Plus · {tr("{price}/month",{price:plusPrice})}</Text><Ionicons name={selectedPlan==="plus"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="plus"?c.accent:c.muted}/></View>
           <Text style={{color:c.muted,fontSize:11,lineHeight:17,marginTop:6}}>More daily AI credits, longer study history, Smart Insights, exports and an ad-free study space.</Text>
         </Pressable>
         <Pressable onPress={()=>setSelectedPlan("pro")} style={{padding:15,borderRadius:15,borderWidth:2,borderColor:selectedPlan==="pro"?c.accent:c.border,backgroundColor:selectedPlan==="pro"?c.accentSoft:c.bg}}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Pro · {proPrice}/month</Text><Ionicons name={selectedPlan==="pro"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="pro"?c.accent:c.muted}/></View>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:15,fontWeight:"900"}}>Pro · {tr("{price}/month",{price:proPrice})}</Text><Ionicons name={selectedPlan==="pro"?"radio-button-on":"radio-button-off"} size={20} color={selectedPlan==="pro"?c.accent:c.muted}/></View>
           <Text style={{color:c.muted,fontSize:11,lineHeight:17,marginTop:6}}>Everything in Plus, plus advanced AI tutoring, guided exam preparation and the highest AI allowance.</Text>
         </Pressable>
       </View>
@@ -160,17 +161,17 @@ export default function Plus() {
         <View style={s.trialTop}>
           <View style={s.trialIcon}><Ionicons name={trialStatus.active ? "checkmark-circle" : "sparkles"} size={22} color="#FFFFFF" /></View>
           <View style={{flex:1}}>
-            <Text style={s.trialTitle}>{trialStatus.active ? (language==="sv" ? "Din 2-dagars Pro-testperiod är aktiv" : language==="ar" ? "الفترة التجريبية لمدة يومين نشطة" : "Your 2-day Pro trial is active") : trialStatus.used ? (language==="sv" ? "Testperioden har redan använts" : language==="ar" ? "تم استخدام الفترة التجريبية" : "Your trial has already been used") : (language==="sv" ? "Pro gratis i 2 dagar" : language==="ar" ? "جرّب برو مجانًا لمدة يومين" : "Try Pro free for 2 days")}</Text>
-            <Text style={s.trialBody}>{trialStatus.active ? (language==="sv" ? "Inga betalningar. Pro-förhandsvisningen avslutas automatiskt." : language==="ar" ? "لا توجد مدفوعات. تنتهي التجربة تلقائيًا." : "No payment or card required. Preview access expires automatically.") : trialStatus.used ? (language==="sv" ? "Den här enhetens testperiod kan inte startas igen." : language==="ar" ? "لا يمكن بدء التجربة مرة أخرى على هذا الجهاز." : "The free preview can only be started once on this device.") : (language==="sv" ? "48 timmar med Pro-funktioner. Inget kort och ingen automatisk debitering." : language==="ar" ? "48 ساعة من ميزات برو. بدون بطاقة أو رسوم تلقائية." : "48 hours of Pro preview. No card and no automatic charge.")}</Text>
+            <Text style={s.trialTitle}>{trialStatus.active ? (tr("Your 2-day Pro trial is active")) : trialStatus.used ? (tr("Your trial has already been used")) : (tr("Try Pro free for 2 days"))}</Text>
+            <Text style={s.trialBody}>{trialStatus.active ? (tr("No payment or card required. Preview access expires automatically.")) : trialStatus.used ? (tr("The free preview can only be started once on this device.")) : (tr("48 hours of Pro preview. No card and no automatic charge."))}</Text>
           </View>
         </View>
-        {trialStatus.active && trialStatus.expiresAt ? <Text style={s.trialExpiry}>{language==="sv" ? "Slutar " : language==="ar" ? "تنتهي " : "Ends "}{new Date(trialStatus.expiresAt).toLocaleString()}</Text> : null}
-        {!trialStatus.used ? <Pressable style={s.trialButton} disabled={trialBusy} onPress={beginTrial}><Text style={s.trialButtonText}>{trialBusy ? (language==="sv" ? "Startar…" : language==="ar" ? "جارٍ البدء…" : "Starting…") : (language==="sv" ? "Starta gratis testperiod →" : language==="ar" ? "ابدأ التجربة المجانية ←" : "Start my free trial →")}</Text></Pressable> : null}
+        {trialStatus.active && trialStatus.expiresAt ? <Text style={s.trialExpiry}>{tr("Ends {date}", { date: new Date(trialStatus.expiresAt).toLocaleString(locale()) })}</Text> : null}
+        {!trialStatus.used ? <Pressable style={s.trialButton} disabled={trialBusy} onPress={beginTrial}><Text style={s.trialButtonText}>{trialBusy ? (tr("Starting…")) : (tr("Start my free trial →"))}</Text></Pressable> : null}
       </LinearGradient>
       {params.plus === "success" ? <View style={s.notice}><Text style={s.noticeText}>Checkout complete. Your Plus access will appear after the payment confirmation is verified.</Text></View> : null}
       {params.plus === "cancelled" ? <View style={s.notice}><Text style={s.noticeText}>Checkout was cancelled. You haven&apos;t been charged.</Text></View> : null}
     </View>
-    <View style={s.statusCard}><Text style={s.statusLabel}>{t("plusStatusTitle")}</Text><Text style={s.statusTitle}>{trialStatus.active ? (language==="sv" ? "Gratis Pro-testperiod aktiv" : language==="ar" ? "الفترة التجريبية المجانية نشطة" : "Free Pro trial active") : plusActive ? (entitlement.plan === "pro" ? "SnapStudy Pro active" : t("plusActiveStatus")) : t("freePlanActive")}</Text><Text style={s.statusText}>{trialStatus.active ? (language==="sv" ? "Du har Pro-förhandsvisning i 48 timmar. Den avslutas automatiskt utan debitering." : language==="ar" ? "لديك تجربة برو لمدة 48 ساعة وتنتهي تلقائيًا دون رسوم." : "Your 48-hour Pro preview is active. It expires automatically with no charge.") : plusActive ? t("plusActiveBody") : t("plusNotActive")}</Text></View>
+    <View style={s.statusCard}><Text style={s.statusLabel}>{t("plusStatusTitle")}</Text><Text style={s.statusTitle}>{trialStatus.active ? (tr("Free Pro trial active")) : plusActive ? (entitlement.plan === "pro" ? "SnapStudy Pro active" : t("plusActiveStatus")) : t("freePlanActive")}</Text><Text style={s.statusText}>{trialStatus.active ? (tr("Your 48-hour Pro preview is active. It expires automatically with no charge.")) : plusActive ? t("plusActiveBody") : t("plusNotActive")}</Text></View>
     <View style={s.statusCard}><Text style={s.statusLabel}>DAILY AI LIMITS</Text><Text style={s.statusTitle}>Daily AI credits</Text><Text style={s.statusText}>Free · 5 credits/day · Plus · 60 credits/day · Pro · 150 credits/day. Chat and study generation share one daily pool.</Text></View>
     <Text style={s.sectionTitle}>{t("freeTitle")}</Text>
     <View style={s.featureCard}>
@@ -219,7 +220,7 @@ export default function Plus() {
       storeFailed={storeFailed} onRetry={refreshPrices}
       onChanged={async () => setEntitlement(await loadPlusEntitlement())}
     /> : Platform.OS === "web" ? <>
-      <Pressable style={[s.primary,checkoutBusy&&s.primaryDisabled]} disabled={checkoutBusy} onPress={startCheckout}><Text style={s.primaryText}>{checkoutBusy ? "Opening secure checkout…" : "Subscribe to " + (selectedPlan === "pro" ? "Pro · 130 kr/month" : "Plus · 79 kr/month")}</Text></Pressable>
+      <Pressable style={[s.primary,checkoutBusy&&s.primaryDisabled]} disabled={checkoutBusy} onPress={startCheckout}><Text style={s.primaryText}>{checkoutBusy ? "Opening secure checkout…" : tr("Subscribe to {plan}", { plan: (selectedPlan === "pro" ? "Pro · 130 kr/month" : "Plus · 79 kr/month") })}</Text></Pressable>
       {checkoutError ? <Text accessibilityRole="alert" style={s.error}>{checkoutError}</Text> : null}
       <Text style={s.small}>Recurring monthly payment. Manage or cancel through the payment provider.</Text>
     </> : <View style={s.nativeNotice}><Text style={s.nativeNoticeText}>In-app purchases are coming soon</Text></View>}

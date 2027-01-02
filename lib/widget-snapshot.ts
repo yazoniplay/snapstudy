@@ -1,3 +1,4 @@
+import { tr, type AppLanguage } from "./i18n/translate";
 /** What the widget needs to work out today's streak on its own, without the app running. */
 export type WidgetSnapshot = { lastDay: string | null; streak: number; freezes: number; language: string };
 export type WidgetView = { count: number; lit: boolean; label: string; line: string };
@@ -37,20 +38,20 @@ export function snapshotFromState(state: WidgetGamificationState, language: stri
   return { lastDay, streak, freezes: state.streakFreezes, language };
 }
 
-const COPY = {
-  en: { label: () => "day streak", done: "Done for today", risk: "Study today to keep it", start: "Start a streak today" },
-  sv: { label: (n: number) => (n === 1 ? "dags streak" : "dagars streak"), done: "Klart för idag", risk: "Plugga idag för att behålla den", start: "Starta en streak idag" },
-  ar: { label: () => "أيام متتالية", done: "أنجزت اليوم", risk: "ادرس اليوم للحفاظ عليها", start: "ابدأ سلسلة اليوم" },
-  tr: { label: () => "günlük seri", done: "Bugün tamam", risk: "Seriyi korumak için bugün çalış", start: "Bugün bir seri başlat" },
-};
 
 /** Worked out when the widget is drawn, so it stays right after midnight. */
 export function widgetView(snapshot: WidgetSnapshot | null, today = localDate()): WidgetView {
-  const copy = COPY[snapshot?.language as keyof typeof COPY] ?? COPY.en;
+  const language = (snapshot?.language || "en") as AppLanguage;
+  const copy = {
+    label: tr("day streak", undefined, language),
+    done: tr("Done for today", undefined, language),
+    risk: tr("Study today to keep it", undefined, language),
+    start: tr("Start a streak today", undefined, language),
+  };
   const gap = snapshot?.lastDay ? dayNumber(today) - dayNumber(snapshot.lastDay) : Infinity;
   // Freezes cover missed days the next time the app opens, so the streak is still alive.
   const alive = gap <= 1 || gap - 1 <= (snapshot?.freezes ?? 0);
   const count = snapshot && alive ? snapshot.streak : 0;
   const lit = gap <= 0;
-  return { count, lit, label: copy.label(count), line: lit ? copy.done : count > 0 ? copy.risk : copy.start };
+  return { count, lit, label: copy.label, line: lit ? copy.done : count > 0 ? copy.risk : copy.start };
 }

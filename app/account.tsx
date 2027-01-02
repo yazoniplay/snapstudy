@@ -18,7 +18,8 @@ import { useReminders } from "../lib/reminders";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { countWords, countUsernameCharacters, MAX_PROFILE_BIO_LENGTH, MAX_PROFILE_BIO_WORDS, MAX_USERNAME_GRAPHEMES, normalizeUsername } from "../lib/input-validation";
-import { useLanguage, type AppLanguage } from "../lib/language";
+import { useLanguage } from "../lib/language";
+import { type AppLanguage, tr, locale } from "../lib/i18n/translate";
 import PlusUpsell from "../components/PlusUpsell";
 import { forgetPushToken } from "../lib/push";
 import { addStreakWidget, widgetSupported } from "../widgets/sync";
@@ -252,7 +253,7 @@ export default function Account() {
     else Alert.alert("Check your email","We sent a password reset link to your account email.");
   }
 
-  if (loading) return <SafeAreaView style={s.safe}><View style={s.center}><Text style={s.muted}>{t("loadingAccount")}</Text></View><ConfirmActionModal visible={confirmSignOut} title={language==="sv"?"Vill du logga ut?":"Sign out?"} message={language==="sv"?"Du behöver logga in igen för att fortsätta använda SnapStudy. Dina sparade studier raderas inte.":"You’ll need to sign in again to use SnapStudy. Your saved study data will not be deleted."} confirmLabel={language==="sv"?"Logga ut":"Sign out"} cancelLabel={language==="sv"?"Stanna kvar":"Stay signed in"} busy={signingOut} onCancel={()=>setConfirmSignOut(false)} onConfirm={signOut}/>
+  if (loading) return <SafeAreaView style={s.safe}><View style={s.center}><Text style={s.muted}>{t("loadingAccount")}</Text></View><ConfirmActionModal visible={confirmSignOut} title={tr("Sign out?")} message={tr("You’ll need to sign in again to use SnapStudy. Your saved study data will not be deleted.")} confirmLabel={tr("Sign out")} cancelLabel={tr("Stay signed in")} busy={signingOut} onCancel={()=>setConfirmSignOut(false)} onConfirm={signOut}/>
     </SafeAreaView>;
 
   const show = (key: string) => (wideSettings ? selectedSettings === key : openSection === key);
@@ -267,8 +268,8 @@ export default function Account() {
     { title: "Account", subtitle: "Security and sign out", icon: "shield-checkmark-outline" as const },
   ];
 
-  const categoryLabel=(value:string)=>language==="sv"?(({"Profile":"Profil","Study activity":"Studieaktivitet","Study preferences":"Studieinställningar","Language":"Språk","Appearance":"Utseende","Customization":"Anpassning","About & credits":"Om och krediter","Account":"Konto"} as Record<string,string>)[value]||value):language==="ar"?(({"Profile":"الملف الشخصي","Study activity":"نشاط الدراسة","Study preferences":"تفضيلات الدراسة","Language":"اللغة","Appearance":"المظهر","Customization":"التخصيص","About & credits":"حول التطبيق والشكر","Account":"الحساب"} as Record<string,string>)[value]||value):value;
-  const categorySubtitle=(value:string)=>language==="sv"?(({"Name, username and photo":"Namn, användarnamn och foto","Streaks and leaderboard":"Studievanor och ranking","Goals and focus timing":"Mål och fokustid","App and learning language":"Appens språk och studiespråk","Theme, motion and colors":"Tema, animationer och färger","Layout, text size and study language":"Layout, textstorlek och studiespråk","Creator and open-source attribution":"Skapare och attribution av öppen källkod","Security and sign out":"Säkerhet och utloggning"} as Record<string,string>)[value]||value):language==="ar"?(({"Name, username and photo":"الاسم واسم المستخدم والصورة","Streaks and leaderboard":"سلسلة الدراسة والترتيب","Goals and focus timing":"الأهداف ومدة التركيز","App and learning language":"لغة التطبيق والتعلم","Theme, motion and colors":"السمة والحركة والألوان","Layout, text size and study language":"التخطيط وحجم النص ولغة الدراسة","Creator and open-source attribution":"المطوّر وشكر المشاريع المفتوحة","Security and sign out":"الأمان وتسجيل الخروج"} as Record<string,string>)[value]||value):value;
+  const categoryLabel=(value:string)=>tr(value);
+  const categorySubtitle=(value:string)=>tr(value);
 
   return (
     <SafeAreaView style={s.safe}>
@@ -286,10 +287,10 @@ export default function Account() {
           <Pressable onPress={() => router.replace("/")} style={s.sidebarBack}><Ionicons name="arrow-back-outline" size={17} color={c.muted}/><Text style={s.sidebarBackText}>{t("back")}</Text></Pressable>
         </View>}
         <Animated.ScrollView style={{ flex: 1, opacity: sectionMotion, transform: [{ translateY: sectionMotion.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }} contentContainerStyle={[s.container, wideSettings ? s.desktopContent : s.phoneContent]}>
-          {!wideSettings && <SpringPressable onPress={() => (openSection ? setOpenSection(null) : router.replace("/"))} style={s.backLink} accessibilityRole="button"><Text style={s.back}>{openSection ? "‹ " + (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings") : t("back")}</Text></SpringPressable>}
+          {!wideSettings && <SpringPressable onPress={() => (openSection ? setOpenSection(null) : router.replace("/"))} style={s.backLink} accessibilityRole="button"><Text style={s.back}>{openSection ? "‹ " + (tr("Settings")) : t("back")}</Text></SpringPressable>}
           {wideSettings?<Text style={s.eyebrow}>{t("accountEyebrow")}</Text>:null}
-          <Text style={s.title}>{wideSettings ? categoryLabel(selectedSettings) : openSection ? categoryLabel(openSection) : (language==="sv"?"Inställningar":language==="ar"?"الإعدادات":"Settings")}</Text>
-          <Text style={s.sub}>{wideSettings ? categorySubtitle(settingsCategories.find(item => item.title === selectedSettings)?.subtitle || "") : openSection ? categorySubtitle(settingsCategories.find(item => item.title === openSection)?.subtitle || "") : (language==="sv"?"Anpassa din studieplats och ditt konto.":language==="ar"?"خصّص مساحة الدراسة وحسابك.":"Personalize your study space and account.")}</Text>
+          <Text style={s.title}>{wideSettings ? categoryLabel(selectedSettings) : openSection ? categoryLabel(openSection) : (tr("Settings"))}</Text>
+          <Text style={s.sub}>{wideSettings ? categorySubtitle(settingsCategories.find(item => item.title === selectedSettings)?.subtitle || "") : openSection ? categorySubtitle(settingsCategories.find(item => item.title === openSection)?.subtitle || "") : (tr("Personalize your study space and account."))}</Text>
           {(wideSettings || openSection === null) && <PlusUpsell />}
 
         {!wideSettings && openSection === null && (<>
@@ -314,7 +315,7 @@ export default function Account() {
         <Pressable style={s.avatarWrap} onPress={chooseAvatar} disabled={avatarBusy}><View style={s.avatar}>{avatarUrl ? <Image source={{uri:avatarUrl}} style={s.avatarImage}/> : <Text style={s.avatarText}>{(name || email)[0]?.toUpperCase() ?? "S"}</Text>}</View><Text style={s.avatarEdit}>{avatarBusy ? "Uploading…" : "Change photo ↗"}</Text></Pressable>
 
         <View style={s.card}>
-          <Text style={s.cardTitle}>{language==="sv"?"Profilförhandsvisning":language==="ar"?"معاينة الملف الشخصي":"Profile preview"}</Text>
+          <Text style={s.cardTitle}>{tr("Profile preview")}</Text>
           <LinearGradient colors={(profileBanner==="ocean"?["#0EA5E9","#2563EB"]:profileBanner==="sunset"?["#F97316","#DB2777"]:profileBanner==="forest"?["#10B981","#047857"]:["#8B5CF6","#4F46E5"]) as [string,string]} style={{borderRadius:18,padding:16,minHeight:150,justifyContent:"flex-end",overflow:"hidden"}}>
             <View style={{flexDirection:"row",alignItems:"center",gap:12}}>
               <View style={{padding:avatarEffect==="glow"?4:2,borderRadius:40,borderWidth:avatarEffect==="none"?0:2,borderColor:avatarEffect==="glow"?"#FFFFFFCC":avatarEffect==="aura"?"#FDE68A":"transparent",backgroundColor:avatarEffect==="glow"?"#FFFFFF33":"transparent"}}>
@@ -324,14 +325,14 @@ export default function Account() {
             </View>
             {!!profileAbout.trim()&&<Text numberOfLines={2} style={{color:"#FFFFFF",fontSize:12,marginTop:10}}>{profileAbout}</Text>}
           </LinearGradient>
-          <Text style={s.cardText}>{language==="sv"?"Profilbanner":"Profile banner"}</Text>
+          <Text style={s.cardText}>{tr("Profile banner")}</Text>
           <SegmentedControl accessibilityLabel="Profile banner" value={profileBanner} onChange={value=>{setProfileBanner(value);supabase.auth.updateUser({data:{profile_banner:value}}).catch(()=>{});}} options={[{value:"violet",label:"Violet"},{value:"ocean",label:"Ocean"},{value:"sunset",label:"Sunset"},{value:"forest",label:"Forest"}]}/>
-          <Text style={s.cardText}>{language==="sv"?"Avatar-effekt":"Avatar effect"}</Text>
-          <SegmentedControl accessibilityLabel="Avatar effect" value={avatarEffect} onChange={value=>{setAvatarEffect(value);supabase.auth.updateUser({data:{avatar_effect:value}}).catch(()=>{});}} options={[{value:"none",label:language==="sv"?"Ingen":"None"},{value:"glow",label:language==="sv"?"Glöd":"Glow"},{value:"aura",label:"Aura"}]}/>
+          <Text style={s.cardText}>{tr("Avatar effect")}</Text>
+          <SegmentedControl accessibilityLabel="Avatar effect" value={avatarEffect} onChange={value=>{setAvatarEffect(value);supabase.auth.updateUser({data:{avatar_effect:value}}).catch(()=>{});}} options={[{value:"none",label:tr("None")},{value:"glow",label:tr("Glow")},{value:"aura",label:"Aura"}]}/>
         </View>
         <View style={s.card}>
-          <Text style={s.label}>{language==="sv"?"Status":"Status"}</Text><TextInput value={profileStatus} onChangeText={setProfileStatus} maxLength={48} placeholder={language==="sv"?"Redo att plugga":"Ready to study"} placeholderTextColor={c.subtle} style={s.input}/>
-          <Text style={s.label}>{language==="sv"?"Om mig":"About me"}</Text><Text style={s.cardText}>{countWords(profileAbout).toLocaleString()} / 5,000 words</Text><TextInput value={profileAbout} onChangeText={setProfileAbout} maxLength={MAX_PROFILE_BIO_LENGTH} multiline placeholder={language==="sv"?"Skriv något om dig…":"Write up to 5,000 words about yourself…"} placeholderTextColor={c.subtle} style={[s.input,{minHeight:180,textAlignVertical:"top"}]}/>
+          <Text style={s.label}>{tr("Status")}</Text><TextInput value={profileStatus} onChangeText={setProfileStatus} maxLength={48} placeholder={tr("Ready to study")} placeholderTextColor={c.subtle} style={s.input}/>
+          <Text style={s.label}>{tr("About me")}</Text><Text style={s.cardText}>{tr("{count} / {max} words",{count:countWords(profileAbout).toLocaleString(locale()),max:(5000).toLocaleString(locale())})}</Text><TextInput value={profileAbout} onChangeText={setProfileAbout} maxLength={MAX_PROFILE_BIO_LENGTH} multiline placeholder={tr("Write up to 5,000 words about yourself…")} placeholderTextColor={c.subtle} style={[s.input,{minHeight:180,textAlignVertical:"top"}]}/>
           <Text style={s.label}>{t("name")}</Text>
           <TextInput value={name} onChangeText={setName} placeholder={t("yourName")} placeholderTextColor={c.subtle} style={s.input} />
           <Text style={s.label}>{t("usernameLabel")}</Text><TextInput value={handle} onChangeText={setHandle} placeholder="your_handle or 🧠📚" autoCapitalize="none" autoCorrect={false} placeholderTextColor={c.subtle} style={s.input} /><Text style={s.label}>{t("email")}</Text>
@@ -398,8 +399,8 @@ export default function Account() {
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("appearance")}</Text>
           <Text style={s.cardText}>{t("appearanceSub")}</Text>
-          <Text style={[s.cardTitle,{marginTop:14}]}>{language==="sv"?"Appspråk":language==="ar"?"لغة التطبيق":"App language"}</Text>
-          <Text style={s.cardText}>{language==="sv"?"Välj språket för SnapStudy. Ditt val synkas till andra enheter.":language==="ar"?"اختر لغة التطبيق. تتم مزامنة اختيارك مع أجهزتك الأخرى.":"Choose SnapStudy's interface language. Your choice syncs to your other devices."}</Text>
+          <Text style={[s.cardTitle,{marginTop:14}]}>{tr("App language")}</Text>
+          <Text style={s.cardText}>{tr("Choose SnapStudy's interface language. Your choice syncs to your other devices.")}</Text>
           <View style={s.choiceRow}>
             {([{value:"en",label:"English"},{value:"sv",label:"Svenska"},{value:"ar",label:"العربية"}] as const).map(option=><Pressable key={option.value} accessibilityRole="button" accessibilityState={{selected:language===option.value}} style={[s.choiceChip,language===option.value&&s.choiceChipActive]} onPress={()=>{setLanguage(option.value);supabase.auth.updateUser({data:{app_language:option.value}}).catch(()=>{});}}><Text style={[s.choiceText,language===option.value&&s.choiceTextActive]}>{option.label}</Text></Pressable>)}
           </View>
@@ -411,7 +412,7 @@ export default function Account() {
           <Text style={s.cardTitle}>{t("accentColor")}</Text>
           <Text style={s.cardText}>{t("accentHelp")}</Text>
           <View style={s.swatchGrid}>
-            {colorPresets.map(color => <Pressable accessibilityLabel={`Use accent color ${color}`} key={color} onPress={() => { setColorDraft(color); setAccentColor(color); supabase.auth.updateUser({data:{accent_color:color}}).catch(()=>{}); }} style={[s.swatch,{backgroundColor:color},accentColor.toUpperCase()===color&&s.swatchSelected]} />)}
+            {colorPresets.map(color => <Pressable accessibilityLabel={tr("Use accent color {color}",{color:color})} key={color} onPress={() => { setColorDraft(color); setAccentColor(color); supabase.auth.updateUser({data:{accent_color:color}}).catch(()=>{}); }} style={[s.swatch,{backgroundColor:color},accentColor.toUpperCase()===color&&s.swatchSelected]} />)}
           </View>
           <View style={s.colorInputRow}>
             <View style={[s.colorPreview,{backgroundColor:/^#[0-9A-Fa-f]{6}$/.test(colorDraft)?colorDraft:c.accent}]} />
@@ -428,22 +429,22 @@ export default function Account() {
 
         </>)}
         {show("Customization") && (<>
-        <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="options-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>{language==="sv"?"Anpassning":"Customization"}</Text><Text style={s.sectionSub}>{language==="sv"?"Gör studieupplevelsen personlig":"Tune your study experience"}</Text></View></View>
+        <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="options-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>{tr("Customization")}</Text><Text style={s.sectionSub}>{tr("Tune your study experience")}</Text></View></View>
         <View style={s.card}>
-          <Text style={s.cardTitle}>{language==="sv"?"Kortlayout":"Card layout"}</Text><Text style={s.cardText}>{language==="sv"?"Välj hur tätt korten visas på startsidan.":"Choose how compact dashboard cards appear."}</Text>
-          <SegmentedControl accessibilityLabel="Card density" value={cardDensity} onChange={value=>{setCardDensity(value);AsyncStorage.setItem("snapstudy:card-density",value).catch(()=>{});supabase.auth.updateUser({data:{cardDensity:value}}).catch(()=>{});}} options={[{value:"comfortable",label:language==="sv"?"Luftig":"Comfortable"},{value:"compact",label:language==="sv"?"Kompakt":"Compact"}]}/>
+          <Text style={s.cardTitle}>{tr("Card layout")}</Text><Text style={s.cardText}>{tr("Choose how compact dashboard cards appear.")}</Text>
+          <SegmentedControl accessibilityLabel="Card density" value={cardDensity} onChange={value=>{setCardDensity(value);AsyncStorage.setItem("snapstudy:card-density",value).catch(()=>{});supabase.auth.updateUser({data:{cardDensity:value}}).catch(()=>{});}} options={[{value:"comfortable",label:tr("Comfortable")},{value:"compact",label:tr("Compact")}]}/>
           <View style={s.preferenceDivider}/>
-          <Text style={s.cardTitle}>{language==="sv"?"Textstorlek":"Text size"}</Text><Text style={s.cardText}>{language==="sv"?"Välj en storlek som är lätt att läsa.":"Choose a comfortable reading size."}</Text>
-          <SegmentedControl accessibilityLabel="Text size" value={fontScale} onChange={value=>{setFontScale(value);supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}} options={[{value:"small",label:language==="sv"?"Liten":"Small"},{value:"normal",label:"Normal"},{value:"large",label:language==="sv"?"Stor":"Large"},{value:"extra-large",label:language==="sv"?"Extra stor":"Extra large"}]}/>
+          <Text style={s.cardTitle}>{tr("Text size")}</Text><Text style={s.cardText}>{tr("Choose a comfortable reading size.")}</Text>
+          <SegmentedControl accessibilityLabel="Text size" value={fontScale} onChange={value=>{setFontScale(value);supabase.auth.updateUser({data:{fontScale:value}}).catch(()=>{});}} options={[{value:"small",label:tr("Small")},{value:"normal",label:"Normal"},{value:"large",label:tr("Large")},{value:"extra-large",label:tr("Extra large")}]}/>
           <View style={s.preferenceDivider}/>
-          <Text style={s.cardTitle}>{language==="sv"?"Språk för studiematerial":"Study material language"}</Text><Text style={s.cardText}>{language==="sv"?"Välj om AI ska följa anteckningarnas språk eller använda ett valt språk.":"Choose whether AI follows your notes or uses a preferred language."}</Text>
-          <View style={s.choiceRow}>{(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"] as const).map(value=><Pressable key={value} style={[s.choiceChip,contentLanguage===value&&s.choiceChipActive]} onPress={()=>{setContentLanguage(value);AsyncStorage.setItem("snapstudy:content-language",value).catch(()=>{});supabase.auth.updateUser({data:{studyContentLanguage:value}}).catch(()=>{});}}><Text style={[s.choiceText,contentLanguage===value&&s.choiceTextActive]}>{({"auto":language==="sv"?"Automatiskt":"Auto","en":"English","sv":"Svenska","ar":"العربية","es":"Español","fr":"Français","de":"Deutsch","pt":"Português","hi":"हिन्दी","zh":"中文","ja":"日本語","tr":"Türkçe"} as Record<string,string>)[value]}</Text></Pressable>)}</View>
-          <Text style={[s.cardText,{marginTop:9}]}>{language==="sv"?"Automatiskt behåller språket från dina anteckningar. Fler språk för studiematerial och gränssnitt läggs till i kommande uppdateringar.":"Auto preserves the language of your notes. More study and interface languages are being added in future updates."}</Text>
+          <Text style={s.cardTitle}>{tr("Study material language")}</Text><Text style={s.cardText}>{tr("Choose whether AI follows your notes or uses a preferred language.")}</Text>
+          <View style={s.choiceRow}>{(["auto","en","sv","ar","es","fr","de","pt","hi","zh","ja","tr"] as const).map(value=><Pressable key={value} style={[s.choiceChip,contentLanguage===value&&s.choiceChipActive]} onPress={()=>{setContentLanguage(value);AsyncStorage.setItem("snapstudy:content-language",value).catch(()=>{});supabase.auth.updateUser({data:{studyContentLanguage:value}}).catch(()=>{});}}><Text style={[s.choiceText,contentLanguage===value&&s.choiceTextActive]}>{({"auto":tr("Auto"),"en":"English","sv":"Svenska","ar":"العربية","es":"Español","fr":"Français","de":"Deutsch","pt":"Português","hi":"हिन्दी","zh":"中文","ja":"日本語","tr":"Türkçe"} as Record<string,string>)[value]}</Text></Pressable>)}</View>
+          <Text style={[s.cardText,{marginTop:9}]}>{tr("Auto preserves the language of your notes. More study and interface languages are being added in future updates.")}</Text>
         </View>
         </>)}
         {show("About & credits") && (<>
-        <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="information-circle-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>{language==="sv"?"Om SnapStudy och krediter":language==="ar"?"حول سناب ستدي والشكر":"About SnapStudy & credits"}</Text><Text style={s.sectionSub}>{language==="sv"?"Om skaparen och tekniken bakom appen":language==="ar"?"عن المطوّر والتقنيات المستخدمة":"Creator and technology attribution"}</Text></View></View>
-        <View style={s.card}><Text style={s.cardTitle}>{language==="sv"?"Krediter och attribution":language==="ar"?"الشكر ونسب الفضل":"Credits & attribution"}</Text><Text style={s.cardText}>{language==="sv"?"Se information om SnapStudy, skaparen och de verktyg och open source-projekt som används.":language==="ar"?"اطّلع على معلومات سناب ستدي والمطوّر وأدوات ومشاريع المصدر المفتوح المستخدمة.":"Learn about SnapStudy, its creator, and the tools and open-source projects it uses."}</Text><Pressable style={s.secondary} onPress={()=>router.push("/credits")}><Text style={s.secondaryText}>{language==="sv"?"Öppna krediter":"Open credits"}</Text><Ionicons name="arrow-forward" size={16} color={c.accent}/></Pressable></View>
+        <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="information-circle-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>{tr("About SnapStudy & credits")}</Text><Text style={s.sectionSub}>{tr("Creator and technology attribution")}</Text></View></View>
+        <View style={s.card}><Text style={s.cardTitle}>{tr("Credits & attribution")}</Text><Text style={s.cardText}>{tr("Learn about SnapStudy, its creator, and the tools and open-source projects it uses.")}</Text><Pressable style={s.secondary} onPress={()=>router.push("/credits")}><Text style={s.secondaryText}>{tr("Open credits")}</Text><Ionicons name="arrow-forward" size={16} color={c.accent}/></Pressable></View>
         </>)}
         {show("Account") && (<>
         <View style={s.sectionHeading}><View style={s.sectionIcon}><Ionicons name="shield-checkmark-outline" size={19} color={c.accent}/></View><View style={s.sectionCopy}><Text style={s.sectionTitle}>Account & security</Text><Text style={s.sectionSub}>Your sign-in and account controls</Text></View></View>
@@ -452,11 +453,11 @@ export default function Account() {
         <View style={s.card}>
           <Text style={s.cardTitle}>{t("session")}</Text>
           <Text style={s.cardText}>{t("sessionSub")}</Text>
-          <Pressable style={s.secondary} onPress={sendPasswordReset}><Text style={s.secondaryText}>{language==="sv"?"Skicka länk för lösenordsåterställning":"Send password reset link"}</Text></Pressable>
+          <Pressable style={s.secondary} onPress={sendPasswordReset}><Text style={s.secondaryText}>{tr("Send password reset link")}</Text></Pressable>
           <Pressable style={s.secondary} onPress={()=>router.push("/privacy")}><Text style={s.secondaryText}>Privacy policy</Text></Pressable>
           <Pressable style={s.secondary} onPress={withdrawCoachConsent}><Text style={s.secondaryText}>Withdraw AI Study Coach consent</Text></Pressable>
-          <Pressable style={s.secondary} onPress={exportStudyData}><Text style={s.secondaryText}>{language==="sv"?"Exportera mina studiedata":"Export my study data"}</Text></Pressable>
-          <Text style={s.cardText}>{language==="sv"?"Exporten innehåller lokalt sparade SnapStudy-inställningar och studiedata.":"This export contains local preferences and study data only. Full cloud profile and chat export is not yet available."}</Text>
+          <Pressable style={s.secondary} onPress={exportStudyData}><Text style={s.secondaryText}>{tr("Export my study data")}</Text></Pressable>
+          <Text style={s.cardText}>{tr("This export contains local preferences and study data only. Full cloud profile and chat export is not yet available.")}</Text>
           <Pressable style={s.danger} onPress={()=>setConfirmDeleteData(true)}><Text style={s.dangerText}>Delete my data</Text></Pressable>
           <Pressable style={s.danger} onPress={()=>setConfirmSignOut(true)}><Text style={s.dangerText}>{t("signOut")}</Text></Pressable>
         </View>

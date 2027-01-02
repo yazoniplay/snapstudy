@@ -11,6 +11,7 @@ import XPRewardSplash from "../components/XPRewardSplash";
 import StreakMilestoneSplash from "../components/StreakMilestoneSplash";
 import { ThemeProvider, useTheme } from "../lib/theme";
 import { LanguageProvider, useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import { LocalizedText as Text } from "../components/LocalizedText";
 import { supabase } from "../lib/supabase";
 import { getHomeLoading, subscribeHomeLoading } from "../lib/home-loading-state";
@@ -149,11 +150,11 @@ function AppStack() {
         <Pressable
           onPress={() => router.replace("/")}
           accessibilityRole="button"
-          accessibilityLabel={language === "sv" ? "Till startsidan" : language === "ar" ? "العودة إلى الرئيسية" : "Back home"}
+          accessibilityLabel={tr("Back home")}
           style={{ position: "absolute", right: 16, bottom: Math.max(insets.bottom, 10) + 14, minHeight: 44, paddingHorizontal: 15, borderRadius: 15, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, shadowColor: "#071827", shadowOpacity: 0.16, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 8, zIndex: 100 }}
         >
           <Ionicons name="home" size={17} color={colors.accent} />
-          <Text style={{ color: colors.text, fontSize: 12, fontWeight: "800" }}>{language === "sv" ? "Hem" : language === "ar" ? "الرئيسية" : "Home"}</Text>
+          <Text style={{ color: colors.text, fontSize: 12, fontWeight: "800" }}>{tr("Home")}</Text>
         </Pressable>
       ) : null}
       <MessageNotification />

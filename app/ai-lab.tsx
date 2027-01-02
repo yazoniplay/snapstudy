@@ -8,6 +8,7 @@ import { saveAIStudyActivity } from "../lib/ai-study-activities";
 import { supabase } from "../lib/supabase";
 import { useTheme } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr } from "../lib/i18n/translate";
 import DailyAIUsage from "../components/DailyAIUsage";
 
 type Session = { id:string; topic:string; summary?:string; createdAt:number };
@@ -17,39 +18,50 @@ type KnowledgeMap = { title:string; overview:string; nodes:MapNode[] };
 type RevisionBlock = { durationMinutes:15|20; activity:string; studySetId:string|null };
 type RevisionPlan = { title:string; goal:string; examDate?:string; days:{day:string;focus:string;blocks?:RevisionBlock[];tasks?:string[]}[] };
 
-const copy = {
- en: {
-  title:"AI Learning Lab", subtitle:"Turn your study history into a smarter learning system.",
-  map:"Knowledge map", mapDesc:"See how concepts connect and where your understanding is weak.",
-  adaptive:"Adaptive practice", adaptiveDesc:"Get a diagnostic quiz that adjusts to your knowledge gaps.",
-  revision:"Smart revision", revisionDesc:"Build a focused revision schedule from your study material.",
-  source:"Study material", choose:"Choose a saved study set", none:"No saved study sets yet. Paste your notes below.",
-  notes:"Add notes or extra context (optional)", placeholder:"Paste class notes, a topic, or exam objectives…", examDate:"Exam date", examDatePlaceholder:"YYYY-MM-DD", revisionNeedsDate:"Enter your exam date to build a day-by-day plan.", revisionNeedsSet:"Choose a saved study set so each revision block can open its material.", reading:"Reading your study set", extracting:"Extracting key concepts", building:"Building your learning tool", validating:"Checking the structured result",
-  runMap:"Build knowledge map", runAdaptive:"Start adaptive quiz", runRevision:"Build revision plan",
-  loading:"Analysing your learning context…", empty:"Choose a study set or add notes first.",
-  mapOverview:"CONCEPT OVERVIEW", connections:"Connections", strong:"Strong", developing:"Developing", review:"Needs review",
-  revisionGoal:"REVISION GOAL", day:"Day", noData:"No result yet", back:"Back to dashboard",
-  error:"Something went wrong. Please try again.", saved:"Saved to your AI study library.",
-  adaptiveReady:"Your adaptive quiz is ready. Opening it now…", retry:"Try again",
- },
- sv: {
-  title:"AI Learning Lab", subtitle:"Gör din studiehistorik till ett smartare studiesystem.",
-  map:"Kunskapskarta", mapDesc:"Se hur begrepp hänger ihop och var din förståelse brister.",
-  adaptive:"Adaptiv övning", adaptiveDesc:"Gör ett diagnostiskt quiz utifrån dina kunskapsluckor.",
-  revision:"Smart repetition", revisionDesc:"Skapa ett fokuserat repetitionsschema från ditt studiematerial.",
-  source:"Studiematerial", choose:"Välj ett sparat studiepaket", none:"Inga sparade studiepaket ännu. Klistra in anteckningar nedan.",
-  notes:"Lägg till anteckningar eller sammanhang (valfritt)", placeholder:"Klistra in anteckningar, ett ämne eller provmål…", examDate:"Provdatum", examDatePlaceholder:"ÅÅÅÅ-MM-DD", revisionNeedsDate:"Ange provdatum för att skapa ett schema dag för dag.", revisionNeedsSet:"Välj ett sparat studiepaket så att varje repetitionspass kan öppna materialet.", reading:"Läser ditt studiepaket", extracting:"Hämtar viktiga begrepp", building:"Bygger ditt studieverktyg", validating:"Kontrollerar resultatet",
-  runMap:"Skapa kunskapskarta", runAdaptive:"Starta adaptivt quiz", runRevision:"Skapa repetitionsplan",
-  loading:"Analyserar ditt studiematerial…", empty:"Välj ett studiepaket eller lägg till anteckningar först.",
-  mapOverview:"ÄMNESÖVERSIKT", connections:"Samband", strong:"Starkt", developing:"Under utveckling", review:"Behöver repeteras",
-  revisionGoal:"REPETITIONS MÅL", day:"Dag", noData:"Inget resultat ännu", back:"Till startsidan",
-  error:"Något gick fel. Försök igen.", saved:"Sparat i ditt AI-bibliotek.",
-  adaptiveReady:"Ditt adaptiva quiz är klart. Öppnar det nu…", retry:"Försök igen",
- }
-};
+const copyFor = () => ({
+  title: tr("AI Learning Lab"),
+  subtitle: tr("Turn your study history into a smarter learning system."),
+  map: tr("Knowledge map"),
+  mapDesc: tr("See how concepts connect and where your understanding is weak."),
+  adaptive: tr("Adaptive practice"),
+  adaptiveDesc: tr("Get a diagnostic quiz that adjusts to your knowledge gaps."),
+  revision: tr("Smart revision"),
+  revisionDesc: tr("Build a focused revision schedule from your study material."),
+  source: tr("Study material"),
+  choose: tr("Choose a saved study set"),
+  none: tr("No saved study sets yet. Paste your notes below."),
+  notes: tr("Add notes or extra context (optional)"),
+  placeholder: tr("Paste class notes, a topic, or exam objectives…"),
+  examDate: tr("Exam date"),
+  examDatePlaceholder: tr("YYYY-MM-DD"),
+  revisionNeedsDate: tr("Enter your exam date to build a day-by-day plan."),
+  revisionNeedsSet: tr("Choose a saved study set so each revision block can open its material."),
+  reading: tr("Reading your study set"),
+  extracting: tr("Extracting key concepts"),
+  building: tr("Building your learning tool"),
+  validating: tr("Checking the structured result"),
+  runMap: tr("Build knowledge map"),
+  runAdaptive: tr("Start adaptive quiz"),
+  runRevision: tr("Build revision plan"),
+  loading: tr("Analysing your learning context…"),
+  empty: tr("Choose a study set or add notes first."),
+  mapOverview: tr("CONCEPT OVERVIEW"),
+  connections: tr("Connections"),
+  strong: tr("Strong"),
+  developing: tr("Developing"),
+  review: tr("Needs review"),
+  revisionGoal: tr("REVISION GOAL"),
+  day: tr("Day"),
+  noData: tr("No result yet"),
+  back: tr("Back to dashboard"),
+  error: tr("Something went wrong. Please try again."),
+  saved: tr("Saved to your AI study library."),
+  adaptiveReady: tr("Your adaptive quiz is ready. Opening it now…"),
+  retry: tr("Try again"),
+});
 
 export default function AILearningLab(){
- const {colors:c}=useTheme();const {language}=useLanguage();const sv=language==="sv";const t=sv?copy.sv:copy.en;
+ const {colors:c}=useTheme();const {language}=useLanguage();const sv=language==="sv";const t=copyFor();
  const params=useLocalSearchParams<{tool?:string}>();const [tool,setTool]=useState<Tool>(params.tool==="adaptive"||params.tool==="revision"?params.tool:"map");
  const [sessions,setSessions]=useState<Session[]>([]);const [selectedId,setSelectedId]=useState("");
  const [extra,setExtra]=useState("");const [examDate,setExamDate]=useState("");const [busy,setBusy]=useState(false);const [progressIndex,setProgressIndex]=useState(0);const [error,setError]=useState("");const [notice,setNotice]=useState("");
@@ -117,9 +129,9 @@ export default function AILearningLab(){
     {busy?<View style={s.progressCard}>{progressLabels.map((label,i)=><View key={label} style={s.progressRow}><Ionicons name={i<progressIndex?"checkmark-circle":i===progressIndex?"sync-circle":"ellipse-outline"} size={16} color={i<=progressIndex?c.accent:c.subtle}/><Text style={[s.progressText,{color:i<=progressIndex?c.text:c.subtle}]}>{label}</Text></View>)}</View>:null}
     {error?<View><Text style={s.error}>{error}</Text><Pressable onPress={()=>void generate()} style={s.retry}><Ionicons name="refresh" size={15} color={c.accent}/><Text style={s.retryText}>{t.retry}</Text></Pressable></View>:null}{notice?<Text style={s.notice}>{notice}</Text>:null}
    </View>
-   {tool==="map"&&activeMap?<View style={s.resultCard}><Text style={s.resultKicker}>{t.mapOverview}</Text><Text style={s.resultTitle}>{activeMap.title}</Text><Text style={s.resultBody}>{activeMap.overview}</Text>{activeMap.nodes.map((node,i)=><View key={node.id} style={[s.nodeRow,node.parentId&&{marginLeft:18,borderLeftWidth:2,borderLeftColor:c.border,paddingLeft:12}]}><View style={s.nodeRail}><View style={[s.nodeDot,{backgroundColor:node.mastery==="strong"?"#20BFC0":node.mastery==="review"?"#D69A50":"#167FA6"}]}/>{i<activeMap.nodes.length-1?<View style={s.nodeLine}/>:null}</View><View style={s.nodeContent}><View style={s.nodeHeading}><Text style={s.nodeTitle}>{node.title}</Text><Text style={[s.mastery,{color:node.badge==="Weak spot"?"#D69A50":"#167FA6"}]}>{node.badge==="Weak spot"?(sv?"Svag punkt":"Weak spot"):(sv?"Viktig insikt":"Key takeaway")}</Text></View><Text style={s.nodeDesc}>{node.explanation}</Text>{node.connections.length?<View style={s.connectionWrap}><Text style={s.connection}>{t.connections}</Text><View style={s.connectionChips}>{node.connections.map((id)=><View key={id} style={s.connectionPill}><Ionicons name="git-branch-outline" size={11} color={c.accent}/><Text style={s.connectionPillText}>{activeMap.nodes.find((target)=>target.id===id)?.title||id}</Text></View>)}</View></View>:null}</View></View>)}</View>:null}
-   {tool==="revision"&&activePlan?<View style={s.resultCard}><Text style={s.resultKicker}>{t.revisionGoal}</Text><Text style={s.resultTitle}>{activePlan.title}</Text><Text style={s.resultBody}>{activePlan.goal}</Text>{activePlan.days.map((d,i)=><View key={i} style={s.dayCard}><Text style={s.dayLabel}>{t.day} {i+1} · {d.day}</Text><Text style={s.dayFocus}>{d.focus}</Text>{(d.blocks||[]).map((block,j)=><Pressable key={j} onPress={()=>block.studySetId&&router.push({pathname:"/study",params:{id:block.studySetId}})} style={s.taskRow}><Ionicons name="time-outline" size={17} color={c.accent}/><View style={{flex:1}}><Text style={s.taskText}>{block.activity}</Text><Text style={s.blockMeta}>{block.durationMinutes} min · {sv?"Öppna studiepaket":"Open study set"}</Text></View><Ionicons name="arrow-up-right-box" size={15} color={c.accent}/></Pressable>)}{(d.tasks||[]).map((task,j)=><View key={"task-"+j} style={s.taskRow}><Ionicons name="checkbox-outline" size={17} color={c.accent}/><Text style={s.taskText}>{task}</Text></View>)}</View>)}</View>:null}
-   <Pressable onPress={()=>router.push("/ai")} style={s.chatLink}><Ionicons name="chatbubbles-outline" size={18} color={c.accent}/><Text style={s.chatLinkText}>{sv?"Öppna SnapStudy AI-chat":"Open SnapStudy AI chat"}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></Pressable>
+   {tool==="map"&&activeMap?<View style={s.resultCard}><Text style={s.resultKicker}>{t.mapOverview}</Text><Text style={s.resultTitle}>{activeMap.title}</Text><Text style={s.resultBody}>{activeMap.overview}</Text>{activeMap.nodes.map((node,i)=><View key={node.id} style={[s.nodeRow,node.parentId&&{marginLeft:18,borderLeftWidth:2,borderLeftColor:c.border,paddingLeft:12}]}><View style={s.nodeRail}><View style={[s.nodeDot,{backgroundColor:node.mastery==="strong"?"#20BFC0":node.mastery==="review"?"#D69A50":"#167FA6"}]}/>{i<activeMap.nodes.length-1?<View style={s.nodeLine}/>:null}</View><View style={s.nodeContent}><View style={s.nodeHeading}><Text style={s.nodeTitle}>{node.title}</Text><Text style={[s.mastery,{color:node.badge==="Weak spot"?"#D69A50":"#167FA6"}]}>{node.badge==="Weak spot"?(tr("Weak spot")):(tr("Key takeaway"))}</Text></View><Text style={s.nodeDesc}>{node.explanation}</Text>{node.connections.length?<View style={s.connectionWrap}><Text style={s.connection}>{t.connections}</Text><View style={s.connectionChips}>{node.connections.map((id)=><View key={id} style={s.connectionPill}><Ionicons name="git-branch-outline" size={11} color={c.accent}/><Text style={s.connectionPillText}>{activeMap.nodes.find((target)=>target.id===id)?.title||id}</Text></View>)}</View></View>:null}</View></View>)}</View>:null}
+   {tool==="revision"&&activePlan?<View style={s.resultCard}><Text style={s.resultKicker}>{t.revisionGoal}</Text><Text style={s.resultTitle}>{activePlan.title}</Text><Text style={s.resultBody}>{activePlan.goal}</Text>{activePlan.days.map((d,i)=><View key={i} style={s.dayCard}><Text style={s.dayLabel}>{t.day} {i+1} · {d.day}</Text><Text style={s.dayFocus}>{d.focus}</Text>{(d.blocks||[]).map((block,j)=><Pressable key={j} onPress={()=>block.studySetId&&router.push({pathname:"/study",params:{id:block.studySetId}})} style={s.taskRow}><Ionicons name="time-outline" size={17} color={c.accent}/><View style={{flex:1}}><Text style={s.taskText}>{block.activity}</Text><Text style={s.blockMeta}>{tr("{count} min",{count:block.durationMinutes})} · {tr("Open study set")}</Text></View><Ionicons name="arrow-up-right-box" size={15} color={c.accent}/></Pressable>)}{(d.tasks||[]).map((task,j)=><View key={"task-"+j} style={s.taskRow}><Ionicons name="checkbox-outline" size={17} color={c.accent}/><Text style={s.taskText}>{task}</Text></View>)}</View>)}</View>:null}
+   <Pressable onPress={()=>router.push("/ai")} style={s.chatLink}><Ionicons name="chatbubbles-outline" size={18} color={c.accent}/><Text style={s.chatLinkText}>{tr("Open SnapStudy AI chat")}</Text><Ionicons name="arrow-forward" size={15} color={c.accent}/></Pressable>
   </ScrollView>
  </View></SafeAreaView>;
 }

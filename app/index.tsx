@@ -17,6 +17,7 @@ import { supabase } from "../lib/supabase";
 
 import { useTheme, type ThemeColors } from "../lib/theme";
 import { useLanguage } from "../lib/language";
+import { tr, locale } from "../lib/i18n/translate";
 import { setHomeLoading } from "../lib/home-loading-state";
 import { springTo } from "../lib/motion";
 import KeyboardLift from "../components/KeyboardLift";
@@ -31,13 +32,13 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
         <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: c.accentSoft, alignItems: "center", justifyContent: "center" }}>
           <Ionicons name="alert-circle-outline" size={25} color={c.accent} />
         </View>
-        <Text style={{ color: c.text, fontSize: 19, fontWeight: "800" }}>{language === "sv" ? "Instrumentpanelen kunde inte laddas" : language === "ar" ? "تعذر تحميل لوحة الدراسة" : "The dashboard couldn't load"}</Text>
-        <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>{language === "sv" ? "Ett fel stoppade sidan. Försök igen." : language === "ar" ? "حدث خطأ أثناء تحميل الصفحة. حاول مرة أخرى." : "An error stopped this screen from rendering. Try again."}</Text>
+        <Text style={{ color: c.text, fontSize: 19, fontWeight: "800" }}>{tr("The dashboard couldn't load")}</Text>
+        <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>{tr("An error stopped this screen from rendering. Try again.")}</Text>
         <Text selectable style={{ color: c.subtle, fontSize: 10, lineHeight: 15 }}>{error.message}</Text>
         {error.stack ? <Text selectable style={{ color: c.subtle, fontSize: 9, lineHeight: 13 }}>{error.stack.split("\n").slice(0, 18).join("\n")}</Text> : null}
         {(error as Error & { componentStack?: string }).componentStack ? <Text selectable style={{ color: c.subtle, fontSize: 9, lineHeight: 13 }}>React component stack:\n{(error as Error & { componentStack?: string }).componentStack}</Text> : null}
         <Pressable onPress={retry} style={{ minHeight: 46, borderRadius: 13, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: "800" }}>{language === "sv" ? "Försök igen" : language === "ar" ? "حاول مرة أخرى" : "Try again"}</Text>
+          <Text style={{ color: c.onAccent, fontSize: 13, fontWeight: "800" }}>{tr("Try again")}</Text>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -85,7 +86,7 @@ export default function Home() {
     return () => { resultListener.remove(); startListener.remove(); endListener.remove(); errorListener.remove(); };
   }, []);
   useEffect(() => { let active=true; loadGamification().then(value=>{if(active)setGameState(value);}).catch(()=>{}); return ()=>{active=false}; }, []);
-  useFocusEffect(useCallback(()=>{const greetings=language==="sv"?["Hej, "+firstName+"!","Redo att nå nästa nivå, "+firstName+"?","Nu kör vi, "+firstName+"!"]:language==="ar"?["مرحبًا، "+firstName+"!","هل أنت مستعد للتقدم، "+firstName+"؟","هيا نتعلم، "+firstName+"!"]:["Hey, "+firstName+"!","Ready to level up, "+firstName+"?","Let’s get learning, "+firstName+"!"];setWelcomeLine(greetings[Math.floor(Math.random()*greetings.length)]);},[language,firstName]));
+  useFocusEffect(useCallback(()=>{const greetings=[tr("Hey, {name}!",{name:firstName}),tr("Ready to level up, {name}?",{name:firstName}),tr("Let’s get learning, {name}!",{name:firstName})];setWelcomeLine(greetings[Math.floor(Math.random()*greetings.length)]);},[language,firstName]));
 
   useEffect(() => {
     let active = true;
@@ -137,7 +138,7 @@ export default function Home() {
 
   async function makeStudyFromText(source=pastedNotes){
     const notes=source.trim();
-    if(notes.length<20){Alert.alert(language==="sv"?"Lägg till anteckningar":"Add your notes",language==="sv"?"Klistra in några rader först.":"Paste at least a few lines first.");return;}
+    if(notes.length<20){Alert.alert(tr("Add your notes"),tr("Paste at least a few lines first."));return;}
     try{setBusy(true);const storage=await import("@react-native-async-storage/async-storage");await storage.default.setItem("snapstudy:pending-notes",notes);setNotesModal(false);router.push("/study?notes=1");}
     catch{Alert.alert("Couldn’t save notes","Please try again.");}
     finally{setBusy(false);}
@@ -148,7 +149,7 @@ export default function Home() {
       const permissionResult=await ExpoSpeechRecognitionModule.requestPermissionsAsync();
       if(!permissionResult.granted){Alert.alert("Microphone permission needed","Allow microphone access to dictate your notes, or type them instead.");return;}
       setVoiceNotes("");
-      ExpoSpeechRecognitionModule.start({lang:language==="sv"?"sv-SE":language==="ar"?"ar-SA":"en-US",interimResults:true,continuous:true,maxAlternatives:1});
+      ExpoSpeechRecognitionModule.start({lang:locale(),interimResults:true,continuous:true,maxAlternatives:1});
     }catch(error:any){setRecording(false);Alert.alert("Microphone unavailable",error?.message||"Speech recognition could not start on this device.");}
   }
   async function makeStudyFromYouTube(){
@@ -235,13 +236,13 @@ export default function Home() {
     <Modal visible={notesModal} transparent statusBarTranslucent animationType="fade" onRequestClose={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setNotesModal(false);}}>
       <KeyboardLift style={{flex:1,backgroundColor:"rgba(5,8,18,0.72)",justifyContent:"center",padding:22}}>
         <View style={{backgroundColor:c.surface,borderColor:c.border,borderWidth:1,borderRadius:24,padding:20,gap:13}}>
-          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:19,fontWeight:"900"}}>{language==="sv"?"Skapa studiepaket":"Create a study set"}</Text><Pressable onPress={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setNotesModal(false);}}><Ionicons name="close" size={24} color={c.muted}/></Pressable></View>
+          <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between"}}><Text style={{color:c.text,fontSize:19,fontWeight:"900"}}>{tr("Create a study set")}</Text><Pressable onPress={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setNotesModal(false);}}><Ionicons name="close" size={24} color={c.muted}/></Pressable></View>
           <View style={{flexDirection:"row",gap:6}}>
-            {(["text","youtube","voice"] as const).map((mode)=><Pressable key={mode} onPress={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setCreateMode(mode);}} style={{flex:1,paddingVertical:10,borderRadius:11,alignItems:"center",backgroundColor:createMode===mode?c.accentSoft:c.input,borderWidth:1,borderColor:createMode===mode?c.accent:c.border}}><Text style={{fontSize:11,fontWeight:"800",color:createMode===mode?c.accent:c.muted}}>{mode==="text"?(language==="sv"?"Text":"Text"):mode==="youtube"?"YouTube":(language==="sv"?"Röst":"Voice")}</Text></Pressable>)}
+            {(["text","youtube","voice"] as const).map((mode)=><Pressable key={mode} onPress={()=>{if(recording)ExpoSpeechRecognitionModule.stop();setCreateMode(mode);}} style={{flex:1,paddingVertical:10,borderRadius:11,alignItems:"center",backgroundColor:createMode===mode?c.accentSoft:c.input,borderWidth:1,borderColor:createMode===mode?c.accent:c.border}}><Text style={{fontSize:11,fontWeight:"800",color:createMode===mode?c.accent:c.muted}}>{mode==="text"?(tr("Text")):mode==="youtube"?"YouTube":(tr("Voice"))}</Text></Pressable>)}
           </View>
           {createMode==="text"?<>
-            <Text style={{color:c.muted,fontSize:12}}>{language==="sv"?"Klistra in anteckningar så skapar SnapStudy ett studiepaket.":"Paste your notes and SnapStudy will turn them into a study set."}</Text>
-            <TextInput value={pastedNotes} onChangeText={setPastedNotes} multiline textAlignVertical="top" placeholder={language==="sv"?"Klistra in anteckningar här…":"Paste notes here…"} placeholderTextColor={c.subtle} style={{minHeight:150,maxHeight:260,padding:14,borderRadius:15,borderWidth:1,borderColor:c.border,backgroundColor:c.input,color:c.text,fontSize:13,lineHeight:20}}/>
+            <Text style={{color:c.muted,fontSize:12}}>{tr("Paste your notes and SnapStudy will turn them into a study set.")}</Text>
+            <TextInput value={pastedNotes} onChangeText={setPastedNotes} multiline textAlignVertical="top" placeholder={tr("Paste notes here…")} placeholderTextColor={c.subtle} style={{minHeight:150,maxHeight:260,padding:14,borderRadius:15,borderWidth:1,borderColor:c.border,backgroundColor:c.input,color:c.text,fontSize:13,lineHeight:20}}/>
             <Pressable onPress={()=>makeStudyFromText()} disabled={busy||pastedNotes.trim().length<20} style={{minHeight:48,borderRadius:14,backgroundColor:pastedNotes.trim().length>=20?c.accent:c.border,alignItems:"center",justifyContent:"center",flexDirection:"row",gap:8}}><Ionicons name="sparkles" size={17} color={pastedNotes.trim().length>=20?c.onAccent:c.muted}/><Text style={{color:pastedNotes.trim().length>=20?c.onAccent:c.muted,fontSize:12,fontWeight:"900"}}>{busy?"Preparing…":"Create study set"}</Text></Pressable>
           </>:null}
           {createMode==="youtube"?<>
