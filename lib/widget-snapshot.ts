@@ -1,7 +1,7 @@
 import { tr, type AppLanguage } from "./i18n/translate";
 /** What the widget needs to work out today's streak on its own, without the app running. */
 export type WidgetSnapshot = { lastDay: string | null; streak: number; freezes: number; language: string };
-export type WidgetView = { count: number; lit: boolean; label: string; line: string };
+export type WidgetView = { count: number; lit: boolean; label: string; line: string; mascot: "cheer" | "surprised" | "sleep" };
 
 type WidgetGamificationState = {
   events: Array<{ id: string; xp: number; kind: string; date: string }>;
@@ -53,5 +53,5 @@ export function widgetView(snapshot: WidgetSnapshot | null, today = localDate())
   const alive = gap <= 1 || gap - 1 <= (snapshot?.freezes ?? 0);
   const count = snapshot && alive ? snapshot.streak : 0;
   const lit = gap <= 0;
-  return { count, lit, label: copy.label, line: lit ? copy.done : count > 0 ? copy.risk : copy.start };
+  return { count, lit, label: copy.label, line: lit ? copy.done : count > 0 ? copy.risk : copy.start, mascot: lit ? "cheer" : count > 0 ? "surprised" : "sleep" };
 }

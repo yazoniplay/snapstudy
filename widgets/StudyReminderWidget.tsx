@@ -1,9 +1,10 @@
 "use no memo";
-import { FlexWidget, TextWidget } from "react-native-android-widget";
+import { FlexWidget, ImageWidget, TextWidget } from "react-native-android-widget";
+import { WIDGET_MASCOT } from "./mascot";
 
 export const REMINDER_WIDGET = "StudyReminder";
 
-export type ReminderCopy = { eyebrow: string; message: string; detail: string };
+export type ReminderCopy = { eyebrow: string; message: string; detail: string; heading: string; action: string; mascot: keyof typeof WIDGET_MASCOT };
 
 export function StudyReminderWidget({ copy }: { copy: ReminderCopy }) {
   return (
@@ -14,14 +15,17 @@ export function StudyReminderWidget({ copy }: { copy: ReminderCopy }) {
     >
       <FlexWidget style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <TextWidget text="✦ SNAPSTUDY" style={{ fontSize: 10, fontWeight: "bold", color: "#087E9B" }} />
-        <TextWidget text="STUDY MOMENT" style={{ fontSize: 9, fontWeight: "bold", color: "#4D7484" }} />
+        <TextWidget text={copy.heading} style={{ fontSize: 9, fontWeight: "bold", color: "#4D7484" }} />
       </FlexWidget>
-      <FlexWidget style={{ flexDirection: "column", flex: 1, justifyContent: "center" }}>
+      <FlexWidget style={{ flexDirection: "row", flex: 1, alignItems: "center", width: "match_parent" }}>
+      <FlexWidget style={{ flexDirection: "column", flex: 1, justifyContent: "center", marginRight: 8 }}>
         <TextWidget text={copy.eyebrow} style={{ fontSize: 12, fontWeight: "bold", color: "#087E9B" }} />
         <TextWidget text={copy.message} maxLines={3} truncate="END" style={{ fontSize: 19, fontWeight: "bold", color: "#102B50", marginTop: 7 }} />
         <TextWidget text={copy.detail} maxLines={2} truncate="END" style={{ fontSize: 12, color: "#496B7B", marginTop: 6 }} />
       </FlexWidget>
-      <TextWidget text="TAP TO OPEN →" style={{ fontSize: 10, fontWeight: "bold", color: "#087E9B" }} />
+      <ImageWidget image={WIDGET_MASCOT[copy.mascot]} imageWidth={68} imageHeight={68} />
+      </FlexWidget>
+      <TextWidget text={copy.action} style={{ fontSize: 10, fontWeight: "bold", color: "#087E9B" }} />
     </FlexWidget>
   );
 }

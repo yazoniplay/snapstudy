@@ -15,9 +15,9 @@ describe("streak widget", () => {
   });
 
   it("is lit on a studied day, asks for study the next, and resets after a missed one", () => {
-    expect(widgetView(snapshot, "2026-12-30")).toMatchObject({ count: 3, lit: true, line: "Done for today" });
+    expect(widgetView(snapshot, "2026-12-30")).toMatchObject({ count: 3, lit: true, line: "Done for today", mascot: "cheer" });
     expect(widgetView(snapshot, "2026-12-31")).toMatchObject({ count: 3, lit: false, line: "Study today to keep it" });
-    expect(widgetView(snapshot, "2027-01-01")).toMatchObject({ count: 0, lit: false, line: "Start a streak today" });
+    expect(widgetView(snapshot, "2027-01-01")).toMatchObject({ count: 0, lit: false, line: "Start a streak today", mascot: "sleep" });
   });
 
   it("keeps the streak while freezes cover the gap", () => {
